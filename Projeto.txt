@@ -146,3 +146,7 @@ rápido e bem animado
         -Anti cristo
         -Dragão
 
+itens:
+    sistema de cura (cruz)
+    terço
+    água benta (garrafas de agua benta arremessaveis)

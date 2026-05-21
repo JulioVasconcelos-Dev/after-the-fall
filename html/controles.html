@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>After The Fall - Controles</title>
+
+    <style>
+        body {
+            background-color: #0b0d11;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            user-select: none;
+        }
+
+        .fundo-atmosfera {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #151a26 0%, #0b0d11 100%);
+            z-index: 1;
+        }
+
+        .particula {
+            position: absolute;
+            background: rgba(225, 6, 6, 0.12);
+            border-radius: 50%;
+            filter: blur(55px);
+            animation: flutuarNevoas 16s infinite alternate ease-in-out;
+        }
+
+        .p1 {
+            width: 360px;
+            height: 360px;
+            top: 4%;
+            left: -6%;
+        }
+
+        .p2 {
+            width: 460px;
+            height: 460px;
+            right: -8%;
+            bottom: -12%;
+            animation-duration: 22s;
+        }
+
+        @keyframes flutuarNevoas {
+            from {
+                transform: translate(0, 0) scale(1);
+            }
+
+            to {
+                transform: translate(45px, 35px) scale(1.08);
+            }
+        }
+
+        .container-controles {
+            position: relative;
+            z-index: 10;
+            width: 85%;
+            max-width: 950px;
+            margin: 8vh auto 140px;
+            padding: 45px;
+            box-sizing: border-box;
+            background: rgba(14, 18, 24, 0.96);
+            border: 1px solid #202736;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+        }
+
+        .titulo-controles {
+            margin: 0;
+            color: #e10606;
+            font-size: 42px;
+            letter-spacing: 6px;
+            text-align: center;
+            text-shadow: 0 0 15px rgba(225, 6, 6, 0.5);
+        }
+
+        .subtitulo-controles {
+            margin: 10px 0 45px;
+            color: #566175;
+            font-size: 13px;
+            text-transform: uppercase;
+            text-align: center;
+            letter-spacing: 4px;
+        }
+
+        .grade-controles {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+        }
+
+        .controle {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 18px 20px;
+            background: rgba(8, 11, 16, 0.85);
+            border: 1px solid rgba(114, 123, 140, 0.18);
+            border-left: 4px solid rgba(114, 123, 140, 0.45);
+            transition: 0.25s;
+        }
+
+        .controle:hover {
+            border-left-color: #e10606;
+            transform: translateX(6px);
+            background: rgba(18, 23, 31, 0.95);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .tecla {
+            min-width: 86px;
+            padding: 12px 10px;
+            text-align: center;
+            color: #ffffff;
+            background: #111722;
+            border: 1px solid #30394a;
+            box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .tecla-longa {
+            min-width: 130px;
+        }
+
+        .acao {
+            flex: 1;
+        }
+
+        .nome-acao {
+            color: #e2e8f0;
+            font-size: 18px;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .descricao-acao {
+            color: #727b8c;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .secao-planejados {
+            margin-top: 38px;
+            padding-top: 25px;
+            border-top: 1px dashed #202736;
+        }
+
+        .titulo-secao {
+            margin-bottom: 20px;
+            color: #ffcc00;
+            font-size: 17px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .botao-voltar {
+            position: fixed;
+            bottom: 35px;
+            left: 35px;
+            z-index: 20;
+        }
+
+        .estilo-botao-voltar {
+            color: #d1d1d1;
+            font-size: 22px;
+            letter-spacing: 3px;
+            text-decoration: none;
+            transition: 0.3s;
+            display: inline-block;
+            padding: 10px 25px 10px 40px;
+            background-color: rgba(15, 18, 24, 0.9);
+            border-left: 4px solid rgba(114, 123, 140, 0.4);
+        }
+
+        .estilo-botao-voltar:hover {
+            color: #ffffff;
+            border-left-color: #e10606;
+            transform: translateX(8px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+        }
+
+        @media (max-width: 760px) {
+            body {
+                overflow: auto;
+            }
+
+            .container-controles {
+                width: 92%;
+                margin: 30px auto 110px;
+                padding: 30px 22px;
+            }
+
+            .titulo-controles {
+                font-size: 30px;
+                letter-spacing: 4px;
+            }
+
+            .grade-controles {
+                grid-template-columns: 1fr;
+            }
+
+            .controle {
+                align-items: flex-start;
+            }
+
+            .tecla {
+                min-width: 72px;
+                font-size: 15px;
+            }
+
+            .tecla-longa {
+                min-width: 100px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="fundo-atmosfera">
+        <div class="particula p1"></div>
+        <div class="particula p2"></div>
+    </div>
+
+    <main class="container-controles">
+        <h1 class="titulo-controles">CONTROLES</h1>
+        <p class="subtitulo-controles">After The Fall</p>
+
+        <section class="grade-controles">
+            <div class="controle">
+                <div class="tecla">A</div>
+                <div class="acao">
+                    <div class="nome-acao">Mover para esquerda</div>
+                    <div class="descricao-acao">Desloca o personagem para trás.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla">D</div>
+                <div class="acao">
+                    <div class="nome-acao">Mover para direita</div>
+                    <div class="descricao-acao">Avança pelo cenário destruído.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla">W</div>
+                <div class="acao">
+                    <div class="nome-acao">Pular</div>
+                    <div class="descricao-acao">Usado para alcançar plataformas e evitar obstáculos.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla tecla-longa">ESPAÇO</div>
+                <div class="acao">
+                    <div class="nome-acao">Pular</div>
+                    <div class="descricao-acao">Alternativa ao W para realizar o salto.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla">E</div>
+                <div class="acao">
+                    <div class="nome-acao">Inventário</div>
+                    <div class="descricao-acao">Abre ou fecha o inventário do personagem.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="secao-planejados">
+            <div class="titulo-secao">Controles planejados</div>
+
+            <div class="grade-controles">
+                <div class="controle">
+                    <div class="tecla tecla-longa">SHIFT</div>
+                    <div class="acao">
+                        <div class="nome-acao">Correr</div>
+                        <div class="descricao-acao">Aumenta temporariamente a velocidade do personagem.</div>
+                    </div>
+                </div>
+
+                <div class="controle">
+                    <div class="tecla tecla-longa">MOUSE</div>
+                    <div class="acao">
+                        <div class="nome-acao">Atacar</div>
+                        <div class="descricao-acao">Clique esquerdo para atacar inimigos próximos.</div>
+                    </div>
+                </div>
+
+                <div class="controle">
+                    <div class="tecla">Q</div>
+                    <div class="acao">
+                        <div class="nome-acao">Usar item</div>
+                        <div class="descricao-acao">Atalho reservado para itens rápidos.</div>
+                    </div>
+                </div>
+
+                <div class="controle">
+                    <div class="tecla">ESC</div>
+                    <div class="acao">
+                        <div class="nome-acao">Pausar</div>
+                        <div class="descricao-acao">Abre o menu de pausa durante o jogo.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="botao-voltar">
+        <a href="Pg_inicial.html" class="estilo-botao-voltar">&larr; Voltar</a>
+    </div>
+</body>
+</html>
