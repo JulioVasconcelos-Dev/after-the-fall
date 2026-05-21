@@ -5,3 +5,11 @@ Botoes iniciais funcionando
 Redirecionamento pro jogo funcionando
 Protótipo de movimentação funcionando
     ->bloco branco e chão com física criados
+
+(11:58)Bug infernal do player colidir no meio da tela
+
+(12:56)Origem do bug encontrada
+    Câmera não esta seguindo corretamente
+
+(13:30)Conclusão: Não era bug.
+    O gênio que estava codando esqueceu que se você tem um chão plano parece que o player ta parado

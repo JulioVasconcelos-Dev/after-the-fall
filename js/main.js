@@ -1,6 +1,7 @@
-let player;
+let player; //player
 let cursors;
-let ground;
+let ground; //chão
+let jumpKey; // pular com espaço
 console.log("JS FUNCIONANDO");
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
@@ -16,7 +17,7 @@ const config = {  //Configurações do jogo
         default: "arcade",
         arcade: {
             gravity: { y: 1000 },
-            debug: false
+            debug: true //debug
         }
     },
 
@@ -42,9 +43,9 @@ function preload() {
 function create() {
     //chão
     ground = this.add.rectangle(
-        640, //X
+        3000, //X
         680, //Y
-        1280, //largura
+        6000, //largura
         80, //altura
         0xffffff
     );
@@ -54,24 +55,61 @@ function create() {
 
     // colisão com o mundo
     player = this.add.rectangle(
-        200,
+        1000,
         300,
         50,
         50,
         0xffffff
     );
 
-    //adiciona física
     this.physics.add.existing(player);
 
+    player.body.setAllowGravity(true);
+
+    player.body.setCollideWorldBounds(true);
+
+    this.physics.world.setBounds( //define onde começa e onde termina
+        0,
+        0,
+        6000,
+        720
+    );
+
+    
+    //adiciona física
+    player.allowGravity = true;
+    
     //colisão com o mundo (impede de fugir da tela)
     player.body.setCollideWorldBounds(true);
+    
+    //camera acompanha player (bug)
+    this.cameras.main.startFollow(player, true, 0.06, 0.06); //ativa smoth
+    this.cameras.main.setDeadzone(300, 200); //"folga"
+    this.cameras.main.setBounds(0, 0, 6000, 720); //
+    this.cameras.main.roundPixels = true;
+    this.cameras.main.followOffset.set(-50, 30);
+
+    //limita a camera ao mundo 
+    this.cameras.main.setBounds(
+        0,
+        0,
+        6000,
+        720
+    );
 
     //colisao chão
     this.physics.add.collider(player, ground)
 
     //teclado
-    cursors = this.input.keyboard.createCursorKeys();
+    cursors = this.input.keyboard.addKeys({
+        up: Phaser.Input.Keyboard.KeyCodes.W,
+        left: Phaser.Input.Keyboard.KeyCodes.A,
+        down: Phaser.Input.Keyboard.KeyCodes.S,
+        right: Phaser.Input.Keyboard.KeyCodes.D
+    });
+    jumpKey = this.input.keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.SPACE
+    );
 }
 //=========================
 // roda 60fps, movimento, ia, controles
@@ -97,18 +135,15 @@ function update() {
         player.body.setVelocityX(300);
 
     }
-
-
-
     //=========================
     // PULO
     //=========================
 
     if (
-        cursors.up.isDown &&
-        player.body.touching.down //(pergunta se ta no)
+        //  W              ou  space
+        (cursors.up.isDown || jumpKey.isDown) &&
+        player.body.touching.down
     ) {
-
         player.body.setVelocityY(-500);
 
     }
