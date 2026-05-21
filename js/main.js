@@ -2,6 +2,11 @@ let player; //player
 let cursors;
 let ground; //chão
 let jumpKey; // pular com espaço
+let inventory = []; //inventario
+let inventoryText;
+let inventoryOpen = false;
+let inventoryKey; //tecla do inventario
+let items;
 console.log("JS FUNCIONANDO");
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
@@ -125,6 +130,39 @@ function create() {
     jumpKey = this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.SPACE
     );
+
+ // tecla do inventário
+    inventoryKey = this.input.keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.E
+    );
+    // fundo da janela do inventário
+inventoryBox = this.add.graphics();
+
+inventoryBox.fillStyle(0x111111, 0.90);
+inventoryBox.fillRoundedRect(30, 30, 330, 230, 18);
+
+inventoryBox.lineStyle(3, 0xffffff, 1);
+inventoryBox.strokeRoundedRect(30, 30, 330, 230, 18);
+
+inventoryBox.setScrollFactor(0);
+inventoryBox.setVisible(false);
+
+// texto do inventário
+inventoryText = this.add.text(
+    55,
+    55,
+    "",
+    {
+        fontSize: "18px",
+        fill: "#ffffff",
+        wordWrap: {
+            width: 280
+        }
+    }
+);
+
+inventoryText.setScrollFactor(0);
+inventoryText.setVisible(false);
 }
 //=========================
 // roda 60fps, movimento, ia, controles
@@ -160,4 +198,32 @@ function update() {
         player.body.setVelocityY(-500);
 
     }
+
+
+// abrir/fechar inventário
+if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+    inventoryOpen = !inventoryOpen;
+
+    inventoryBox.setVisible(inventoryOpen);
+    inventoryText.setVisible(inventoryOpen);
+
+    updateInventoryText();
+}
+    //=========================
+// Atualiza texto do inventário
+//=========================
+function updateInventoryText() {
+    if (inventory.length === 0) {
+        inventoryText.setText("Inventário\n\nVazio");
+        return;
+    }
+
+    let text = "Inventário\n\n";
+
+    inventory.forEach(function(item, index) {
+        text += (index + 1) + ". " + item + "\n";
+    });
+
+    inventoryText.setText(text);
+}
 }
