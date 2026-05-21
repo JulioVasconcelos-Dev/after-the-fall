@@ -65,6 +65,7 @@ function create() {
 
     //plataformas
     let platforms = [];
+    this.physics.add.existing(player);
 
     platforms.push(
         this.add.rectangle(1200, 550, 200, 30, 0xffffff),
@@ -77,7 +78,6 @@ function create() {
         this.physics.add.collider(player, p); //colisão com player
     }); 
 
-    this.physics.add.existing(player);
 
     player.body.setAllowGravity(true);
 
