@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>After The Fall - Créditos</title>
+    
+    <style>
+        /* ============================================================
+           CSS - DESIGN COMPLETO COM SUPORTE A INTERAÇÕES
+           ============================================================ */
+        body {
+            background-color: #0b0d11 !important;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+        }
+
+        /* Fundo Atmosférico */
+        .fundo-atmosfera {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+            z-index: 1;
+            background: radial-gradient(circle at center, #151a26 0%, #0b0d11 100%);
+        }
+
+        .particula {
+            position: absolute;
+            background: rgba(138, 43, 226, 0.12);
+            border-radius: 50%;
+            filter: blur(50px);
+            animation: flutuarNevoas 15s infinite alternate ease-in-out;
+        }
+        .p1 { width: 350px; height: 350px; top: 5%; left: -5%; }
+        .p2 { width: 450px; height: 450px; bottom: -10%; right: -5%; animation-duration: 20s; }
+
+        @keyframes flutuarNevoas {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 40px) scale(1.1); }
+        }
+
+        /* CONTAINER DA CAIXA DE CRÉDITOS */
+        .container-creditos {
+            position: relative;
+            width: 85%;
+            max-width: 850px;
+            height: 75vh;
+            overflow: hidden; 
+            background: rgba(14, 18, 24, 0.95) !important;
+            border: 1px solid #202736;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+            padding: 50px;
+            box-sizing: border-box;
+            z-index: 10;
+            text-align: center;
+            cursor: grab;
+        }
+
+        .container-creditos:active {
+            cursor: grabbing;
+        }
+
+        /* Sombras nas bordas */
+        .camada-sombra {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background: linear-gradient(to bottom, #0b0d11 0%, transparent 15%, transparent 85%, #0b0d11 100%);
+            z-index: 5;
+        }
+
+        /* CAIXA INTERNA DO CONTEÚDO */
+        .rolagem-creditos {
+            position: absolute;
+            width: calc(100% - 100px);
+            left: 50%;
+            transform: translateX(-50%);
+            top: 40px; 
+            transition: transform 0.1s ease-out; /* Deixa o scroll e o arrasto bem suaves */
+        }
+
+        /* ESTILIZAÇÃO DE TEXTOS E LAYOUT */
+        .titulo-creditos {
+            color: #e10606 !important;
+            font-size: 42px;
+            letter-spacing: 6px;
+            margin: 0;
+            text-shadow: 0 0 15px rgba(225, 6, 6, 0.5);
+        }
+
+        .subtitulo-creditos {
+            color: #566175;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin: 10px 0 50px 0;
+        }
+
+        .grade-creditos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 35px;
+            text-align: left;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .secao-credito {
+            margin-bottom: 15px;
+        }
+
+        .funcao {
+            color: #727b8c;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(114, 123, 140, 0.2);
+            padding-bottom: 4px;
+        }
+
+        .nome {
+            color: #e2e8f0;
+            font-size: 18px;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .destaque-documentacao {
+            margin-top: 35px;
+            text-align: center;
+        }
+
+        .nome-documentacao {
+            color: #62ffaa;
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .rodape-creditos {
+            margin-top: 70px;
+            border-top: 1px dashed #202736;
+            padding-top: 30px;
+        }
+
+        .rodape-creditos h2 {
+            color: #ffcc00;
+            font-size: 18px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .rodape-creditos p {
+            color: #475569;
+            font-size: 12px;
+        }
+
+        /* BOTÃO VOLTAR */
+        .botao-voltar {
+            position: absolute;
+            bottom: 35px;
+            left: 35px;
+            z-index: 20;
+        }
+
+        .estilo-botao-voltar {
+            color: #d1d1d1;
+            font-size: 22px;
+            letter-spacing: 3px;
+            text-decoration: none;
+            transition: 0.3s;
+            display: inline-block;
+            padding: 10px 25px 10px 40px;
+            background-color: rgba(15, 18, 24, 0.9);
+            border-left: 4px solid rgba(114, 123, 140, 0.4);
+        }
+
+        .estilo-botao-voltar:hover {
+            color: #ffffff;
+            border-left: 4px solid #e10606;
+            transform: translateX(8px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="fundo-atmosfera">
+        <div class="particula p1"></div>
+        <div class="particula p2"></div>
+    </div>
+
+    <div class="container-creditos" id="caixaCreditos">
+        <div class="camada-sombra"></div>
+
+        <div class="rolagem-creditos" id="conteudoCreditos">
+            
+            <h1 class="titulo-creditos">AFTER THE FALL</h1>
+            <p class="subtitulo-creditos">Desenvolvimento & Produção</p>
+
+            <div class="grade-creditos">
+                <div class="secao-credito">
+                    <div class="funcao">Roteiro</div>
+                    <div class="nome">Diogo</div>
+                    <div class="nome">Júlio </div>
+                    <div class="nome">Gabriel A.</div>
+                </div>
+
+                <div class="secao-credito">
+                    <div class="funcao">Design de Jogo</div>
+                    <div class="nome">Júlio</div>
+                    <div class="nome">Enzo</div>
+                    <div class="nome">Julia S.</div>
+                    <div class="nome">Gabriel Batista</div> 
+                </div>
+
+                <div class="secao-credito">
+                    <div class="funcao">Programação</div>
+                    <div class="nome">Júlio</div>
+                    <div class="nome">Pietro</div>
+                    <div class="nome">Diogo</div>
+                    <div class="nome">Matheus R.</div>
+                </div>
+
+                <div class="secao-credito">
+                    <div class="funcao">Ambientação</div>
+                    <div class="nome">Gabriel A.</div>
+                    <div class="nome">Gabriel B.</div>
+                    <div class="nome">Júlio</div>
+                </div>
+            </div>
+
+            <div class="secao-credito destaque-documentacao">
+                <div class="funcao">Documentação Geral</div>
+                <div class="nome-documentacao">Mellanye</div>
+            </div>
+
+            <div class="rodape-creditos">
+                <h2>Obrigado por jogar</h2>
+                <p>© 2026 2A - Jardim Bopeva. Todos os direitos reservados.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="botao-voltar">
+        <a href="Pg_inicial.html" class="estilo-botao-voltar">&larr; Voltar</a>
+    </div>
+
+    <script>
+        const caixa = document.getElementById('caixaCreditos');
+        const conteudo = document.getElementById('conteudoCreditos');
+
+        let estaArrastando = false;
+        let startY;
+        let posYAtual = 40; // Posição vertical inicial do texto
+
+        // Função reutilizável para aplicar a posição validando os limites máximos e mínimos
+        function atualizarPosicao(novaPosicao) {
+            const limiteSuperior = 50; 
+            const limiteInferior = -(conteudo.offsetHeight - caixa.offsetHeight + 50);
+            
+            if (novaPosicao > limiteSuperior) novaPosicao = limiteSuperior;
+            if (novaPosicao < limiteInferior) novaPosicao = limiteInferior;
+
+            posYAtual = novaPosicao;
+            conteudo.style.top = posYAtual + 'px';
+        }
+
+        /* 1. MECÂNICA DE ROLAGEM VIA SCROLL (RODINHA DO MOUSE) */
+        caixa.addEventListener('wheel', (e) => {
+            e.preventDefault(); // Evita que a página inteira se mova se houver barra padrão
+            
+            // e.deltaY entrega números positivos ao rolar para baixo e negativos para cima
+            // Multiplicamos ou ajustamos o valor para controlar a velocidade do scroll (ex: 35px por rotação)
+            const velocidadeScroll = 35;
+            let direcao = e.deltaY > 0 ? -velocidadeScroll : velocidadeScroll;
+            
+            atualizarPosicao(posYAtual + direcao);
+        });
+
+        /* 2. MECÂNICA DE ARRASTO CLÁSSICA (CLIQUE + SEGURE) */
+        caixa.addEventListener('mousedown', (e) => {
+            estaArrastando = true;
+            startY = e.pageY - posYAtual;
+        });
+
+        window.addEventListener('mouseup', () => {
+            estaArrastando = false;
+        });
+
+        caixa.addEventListener('mousemove', (e) => {
+            if (!estaArrastando) return;
+            e.preventDefault();
+            
+            const y = e.pageY;
+            atualizarPosicao(y - startY);
+        });
+    </script>
+
+</body>
+</html>
