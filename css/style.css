@@ -1,9 +1,17 @@
 body{
     margin:0;
-    overflow:hidden;
-    background:rgb(0, 0, 0);
-}
+    overflow: hidden;
+    background: #11141a:
 
-canvas {
-    display:block;
+    /* Centralizar o código no meio*/
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    width: 100vw;
+
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    color: #d1d1d1
+    user-select: none;
 }
