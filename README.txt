@@ -14,5 +14,6 @@ Protótipo de movimentação funcionando
 (13:30)Conclusão: Não era bug.
     O gênio que estava codando esqueceu que se você tem um chão plano parece que o player ta parado
 
-(13:36) TEste de plataformas com fisica
+(13:36) Teste de plataformas com fisica
 (17:52) Feito o efeito de paralaxe na Página Inicial
+(19:29) Botão de Controles feito
