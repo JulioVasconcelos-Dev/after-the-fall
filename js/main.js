@@ -62,6 +62,21 @@ function create() {
         0xffffff
     );
 
+
+    //plataformas
+    let platforms = [];
+
+    platforms.push(
+        this.add.rectangle(1200, 550, 200, 30, 0xffffff),
+        this.add.rectangle(1600, 450, 200, 30, 0xffffff),
+        this.add.rectangle(2000, 350, 200, 30, 0xffffff)
+    );
+
+    platforms.forEach(p => {
+        this.physics.add.existing(p, true);
+        this.physics.add.collider(player, p); //colisão com player
+    }); 
+
     this.physics.add.existing(player);
 
     player.body.setAllowGravity(true);
@@ -117,8 +132,6 @@ function create() {
 function update() {
     // velocidade horizontal
     player.body.setVelocityX(0);
-
-
 
     //=========================
     // MOVIMENTO

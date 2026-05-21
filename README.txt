@@ -13,3 +13,5 @@ Protótipo de movimentação funcionando
 
 (13:30)Conclusão: Não era bug.
     O gênio que estava codando esqueceu que se você tem um chão plano parece que o player ta parado
+
+(13:36) TEste de plataformas com fisica
