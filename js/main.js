@@ -4,6 +4,8 @@ let ground; //chão
 let jumpKey; // pular com espaço
 let inventory = []; //inventario
 let inventoryText;
+let inventoryBox; //borda do inventario
+let inventoryOverlay;
 let inventoryOpen = false;
 let inventoryKey; //tecla do inventario
 let items;
@@ -135,34 +137,48 @@ function create() {
     inventoryKey = this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.E
     );
-    // fundo da janela do inventário
-inventoryBox = this.add.graphics();
 
-inventoryBox.fillStyle(0x111111, 0.90);
-inventoryBox.fillRoundedRect(30, 30, 330, 230, 18);
+    // fundo escuro atrás do inventário
+    inventoryOverlay = this.add.rectangle(
+        640,
+        360,
+        1280,
+        720,
+        0x000000,
+        0.55
+    );
 
-inventoryBox.lineStyle(3, 0xffffff, 1);
-inventoryBox.strokeRoundedRect(30, 30, 330, 230, 18);
+    inventoryOverlay.setScrollFactor(0);
+    inventoryOverlay.setVisible(false);
 
-inventoryBox.setScrollFactor(0);
-inventoryBox.setVisible(false);
+    // janela do inventário
+    inventoryBox = this.add.graphics();
 
-// texto do inventário
-inventoryText = this.add.text(
-    55,
-    55,
-    "",
-    {
-        fontSize: "18px",
-        fill: "#ffffff",
-        wordWrap: {
-            width: 280
+    inventoryBox.fillStyle(0x111111, 0.95);
+    inventoryBox.fillRoundedRect(390, 160, 500, 400, 24);
+
+    inventoryBox.lineStyle(4, 0xffffff, 1);
+    inventoryBox.strokeRoundedRect(390, 160, 500, 400, 24);
+
+    inventoryBox.setScrollFactor(0);
+    inventoryBox.setVisible(false);
+
+    // texto do inventário
+    inventoryText = this.add.text(
+        430,
+        200,
+        "",
+        {
+            fontSize: "24px",
+            fill: "#ffffff",
+            wordWrap: {
+                width: 420
+            }
         }
-    }
-);
+    );
 
-inventoryText.setScrollFactor(0);
-inventoryText.setVisible(false);
+    inventoryText.setScrollFactor(0);
+    inventoryText.setVisible(false);
 }
 //=========================
 // roda 60fps, movimento, ia, controles
@@ -200,30 +216,32 @@ function update() {
     }
 
 
-// abrir/fechar inventário
-if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-    inventoryOpen = !inventoryOpen;
+ // abrir/fechar inventário
+    if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+        inventoryOpen = !inventoryOpen;
 
-    inventoryBox.setVisible(inventoryOpen);
-    inventoryText.setVisible(inventoryOpen);
+        inventoryOverlay.setVisible(inventoryOpen);
+        inventoryBox.setVisible(inventoryOpen);
+        inventoryText.setVisible(inventoryOpen);
 
-    updateInventoryText();
+        updateInventoryText();
+    }
 }
-    //=========================
+
+//=========================
 // Atualiza texto do inventário
 //=========================
 function updateInventoryText() {
     if (inventory.length === 0) {
-        inventoryText.setText("Inventário\n\nVazio");
+        inventoryText.setText("INVENTÁRIO\n\nVazio");
         return;
     }
 
-    let text = "Inventário\n\n";
+    let text = "INVENTÁRIO\n\n";
 
     inventory.forEach(function(item, index) {
         text += (index + 1) + ". " + item + "\n";
     });
 
     inventoryText.setText(text);
-}
 }
