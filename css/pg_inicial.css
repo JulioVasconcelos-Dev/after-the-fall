@@ -1,0 +1,41 @@
+body{
+    margin:0;
+    overflow:hidden;
+    background:#11141a;
+
+    display:flex;
+    align-items:center;
+
+    height:100vh;
+
+    padding-left:80px;
+
+    font-family:Arial, sans-serif;
+}
+
+.menu{
+    display:flex;
+    flex-direction:column;
+
+    gap:35px;
+}
+
+.botao-menu{
+    color:#d1d1d1;
+
+    font-size:29px;
+
+    letter-spacing:5px;
+
+    text-decoration:none;
+
+    transition:0.3s;
+}
+
+.botao-menu:hover{
+    color:white;
+
+    transform:translateX(10px);
+
+    text-shadow:0 0 10px white;
+}
