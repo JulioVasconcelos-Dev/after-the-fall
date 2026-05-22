@@ -17,3 +17,5 @@ Protótipo de movimentação funcionando
 (13:36) Teste de plataformas com fisica
 (17:52) Feito o efeito de paralaxe na Página Inicial
 (19:29) Botão de Controles feito
+
+[21/05](21:35) criaçao do inventario, e esc, com botao menu principal e continuar e pulo duplo e tela cheia, muitos bugs de inventario e bugs de menu de hitbox
