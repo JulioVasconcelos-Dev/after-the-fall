@@ -26,7 +26,7 @@ let playerHealthText; // texto da vida na tela
 let playerCanTakeDamage = true; // evita tomar dano várias vezes seguidas
 let playerDirection = 1; // 1 = direita, -1 = esquerda
 let playerCanAttack = true;
-let attackRange = 90;
+let attackRange = 150;
 let attackCooldown = 450;
 let attackBox;
 console.log("JS FUNCIONANDO");
@@ -135,7 +135,7 @@ function create() {
     });
 
     // dano ao encostar no inimigo
-    this.physics.add.overlap(player, enemies, hitPlayer, null, this);
+    this.physics.add.collider(player, enemies, hitPlayer, null, this);
 
     //adiciona física
     player.allowGravity = true;
@@ -157,21 +157,6 @@ function create() {
         6000,
         720
     );
-
-    // texto da vida fixo na tela
-    playerHealthText = this.add.text(
-        25,
-        25,
-        "Vida: " + playerHealth,
-        {
-            fontSize: "24px",
-            fill: "#ffffff",
-            fontFamily: "Courier New"
-        }
-    );
-
-    playerHealthText.setScrollFactor(0);
-    playerHealthText.setDepth(100);
 
     //colisao chão
     this.physics.add.collider(player, ground)
@@ -196,7 +181,7 @@ function create() {
     attackBox = this.add.rectangle(
         0,
         0,
-        90,
+        150,
         55,
         0xffcc66,
         0.35
@@ -296,15 +281,11 @@ updateEnemies();
     //=========================
 
     if (cursors.left.isDown) {
-
         player.body.setVelocityX(-300);
-
-    }
-
-    else if (cursors.right.isDown) {
-
+        playerDirection = -1;
+    } else if (cursors.right.isDown) {
         player.body.setVelocityX(300);
-
+        playerDirection = 1;
     }
     //=========================
     // PULO
@@ -544,6 +525,8 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX) {
     enemy.body.setAllowGravity(true);
     enemy.body.setCollideWorldBounds(true);
 
+    enemy.body.setImmovable(true);
+
     enemy.speed = 90;
     enemy.patrolMinX = patrolMinX;
     enemy.patrolMaxX = patrolMaxX;
@@ -562,19 +545,17 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX) {
 //=========================
 function updateEnemies() {
     enemies.children.iterate(function(enemy) {
-        if (!enemy) {
+        if (!enemy || !enemy.active) {
             return;
         }
 
         if (enemy.x <= enemy.patrolMinX) {
             enemy.direction = 1;
-            enemy.body.setVelocityX(enemy.speed);
+        } else if (enemy.x >= enemy.patrolMaxX) {
+            enemy.direction = -1;
         }
 
-        if (enemy.x >= enemy.patrolMaxX) {
-            enemy.direction = -1;
-            enemy.body.setVelocityX(-enemy.speed);
-        }
+        enemy.body.setVelocityX(enemy.speed * enemy.direction);
     });
 }
 
@@ -587,7 +568,6 @@ function hitPlayer(playerObject, enemy) {
     }
 
     playerHealth--;
-    playerHealthText.setText("Vida: " + playerHealth);
 
     playerCanTakeDamage = false;
 
@@ -618,7 +598,7 @@ function hitPlayer(playerObject, enemy) {
 //=========================
 function respawnPlayer() {
     playerHealth = 3;
-    playerHealthText.setText("Vida: " + playerHealth);
+
 
     player.setPosition(1000, 300);
     player.body.setVelocity(0, 0);
