@@ -21,3 +21,4 @@ Protótipo de movimentação funcionando
 [21/05](21:35) criaçao do inventario, e esc, com botao menu principal e continuar e pulo duplo e tela cheia, muitos bugs de inventario e bugs de menu de hitbox
 
 (22:36) Inimigos criados, sistema de ataque criado
+(23:10) Foi feito o html de stamina e vida

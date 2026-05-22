@@ -1,38 +1,141 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>After The Fall</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <title>After The Fall - HUD</title>
+    <style>
+        /* CSS INTERNO DO HUD - Design limpo e posicionado */
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent; /* Deixa transparente para ver o jogo do Phaser atrás */
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Container que fixa o HUD no canto superior esquerdo */
+        #hud-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(14, 18, 24, 0.85); /* Fundo escuro sutil */
+            padding: 15px;
+            border: 1px solid #232833;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+            border-radius: 4px;
+            pointer-events: auto;
+        }
+
+        .hud-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hud-label {
+            color: #727b8c;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            width: 60px;
+        }
+
+        .barra-fundo {
+            width: 180px;
+            height: 12px;
+            background-color: rgba(31, 37, 51, 0.6);
+            border: 1px solid #323b4d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .barra-preenchimento {
+            height: 100%;
+            width: 100%; /* Começa 100% cheia */
+            transition: width 0.1s ease-out;
+        }
+
+        #barra-vida {
+            background: linear-gradient(90deg, #990000 0%, #e10606 100%);
+        }
+
+        #barra-stamina {
+            background: linear-gradient(90deg, #b8860b 0%, #ffcc00 100%);
+        }
+
+        .hud-valores {
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Efeito de piscar crítico se tiver 30 de vida ou menos */
+        .vida-critica {
+            animation: piscarCritico 0.6s infinite alternate;
+        }
+        @keyframes piscarCritico {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+    </style>
 </head>
 <body>
-    <div id="HUD">
-        <div class="Bloco-status">
-            <div class="linha-status">
-                <span class="texto-status aparece-vida">VIDA</span>
-                <div class="borda-barra">
-                    <div id="barra-vida" style="width: 100%;"></div>
-                </div>
+
+    <div id="hud-container">
+        <div class="hud-status">
+            <span class="hud-label">VIDA</span>
+            <div class="barra-fundo" id="status-vida-box">
+                <div id="barra-vida" class="barra-preenchimento"></div>
             </div>
-            
-            <div class="linha-status">
-                <span class="texto-status aparece-sanidade">Sanidade</span>
-                <div class="borda-barra">
-                    <div id="barra-sanidade" style="width: 100%;"></div>
-                </div>
-            </div>
+            <span class="hud-valores" id="texto-vida">100/100</span>
         </div>
 
-        <div class="bloco-infos">
-            <div class="linha-info">FASE: <span>CIDADE DESTRUÍDA</span></div>
-            <div class="linha-info">ARMA: <span class="nome-arma">A PALAVRA DE DEUS</span></div>
+        <div class="hud-status">
+            <span class="hud-label">STAMINA</span>
+            <div class="barra-fundo">
+                <div id="barra-stamina" class="barra-preenchimento"></div>
+            </div>
+            <span class="hud-valores" id="texto-stamina">100/100</span>
         </div>
     </div>
 
-<div id="audio-entrada"></div>
-<div id="som-ambiente"></div>
+    <script>
+        // Configurações máximas atualizadas para 100
+        const vidaMaxima = 100;
+        const staminaMaxima = 100;
 
-<script src="js/main.js"></script>
+        // Função que o seu código do Phaser vai chamar para atualizar a vida
+        window.atualizarVida = function(vidaAtual) {
+            let vidaValidada = Math.max(0, Math.min(vidaMaxima, vidaAtual));
+            let porcentagem = (vidaValidada / vidaMaxima) * 100;
+            
+            document.getElementById('barra-vida').style.width = porcentagem + '%';
+            document.getElementById('texto-vida').textContent = Math.round(vidaValidada) + '/' + vidaMaxima;
+            
+            // Ativa o alerta vermelho piscando se a vida cair para 30 ou menos
+            if (vidaValidada <= 30) {
+                document.getElementById('status-vida-box').classList.add('vida-critica');
+            } else {
+                document.getElementById('status-vida-box').classList.remove('vida-critica');
+            }
+        };
+
+        // Função que o seu código do Phaser vai chamar para atualizar a stamina
+        window.atualizarStamina = function(staminaAtual) {
+            let staminaValidada = Math.max(0, Math.min(staminaMaxima, staminaAtual));
+            
+            document.getElementById('barra-stamina').style.width = staminaValidada + '%';
+            document.getElementById('texto-stamina').textContent = Math.round(staminaValidada) + '/100';
+        };
+    </script>
 </body>
 </html>
