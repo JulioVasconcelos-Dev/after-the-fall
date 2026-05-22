@@ -288,7 +288,8 @@ function updateInventoryText() {
     inventoryText.setText(text);
 }
 
-
+// Cria o menu de pausa, mas deixa ele invisível no começo.
+// Esse menu aparece quando o jogador aperta ESC.
 function createPauseMenu(scene) {
     pauseMenu = scene.add.container(0, 0);
 
@@ -366,14 +367,15 @@ updatePauseMenuPosition(scene);
         );
     });
 }
-
+// Atualiza a posição do menu para ficar no centro da câmera.
+// Como a câmera segue o player, usamos scrollX e scrollY.
 function updatePauseMenuPosition(scene) {
     pauseMenu.setPosition(
         scene.cameras.main.scrollX + scene.cameras.main.width / 2,
         scene.cameras.main.scrollY + scene.cameras.main.height / 2
     );
 }
-
+// Cria um botão visual e clicável para o menu.
 function createMenuButton(scene, x, y, text, callback) {
     let button = scene.add.container(x, y);
 
@@ -435,7 +437,7 @@ function createMenuButton(scene, x, y, text, callback) {
     return button;
 }
 
-
+// Abre ou fecha o menu, dependendo do estado atual.
 function togglePauseMenu() {
     if (gamePaused) {
         closePauseMenu();
@@ -443,7 +445,7 @@ function togglePauseMenu() {
         openPauseMenu();
     }
 }
-
+// Abre o menu de pausa.
 function openPauseMenu() {
     gamePaused = true;
 
@@ -454,7 +456,7 @@ function openPauseMenu() {
     pauseMenu.setVisible(true);
     scene.physics.pause();
 }
-
+// Fecha o menu de pausa.
 function closePauseMenu() {
     gamePaused = false;
 
