@@ -23,3 +23,4 @@ Protótipo de movimentação funcionando
 (22:36) Inimigos criados, sistema de ataque criado
 (23:10) Foi feito o html de stamina e vida
 (23:12) ataque melhorado
+(23:49) Foi feito a aprimoração visual da barra de stamina e vida
