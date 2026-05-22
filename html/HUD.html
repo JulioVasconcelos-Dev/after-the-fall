@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>After The Fall - HUD</title>
+    <title>After The Fall - HUD Pós-Apocalíptico</title>
     <style>
-        /* CSS INTERNO DO HUD - Design limpo e posicionado */
+        /* CSS INSPIRADO NA IDENTIDADE VISUAL DO JOGO */
         body {
             margin: 0;
             padding: 0;
-            background: transparent; /* Deixa transparente para ver o jogo do Phaser atrás */
+            background: transparent; /* Mantém transparente para o Phaser aparecer atrás */
             font-family: 'Courier New', Courier, monospace;
             user-select: none;
             overflow: hidden;
@@ -17,74 +17,94 @@
             height: 100vh;
         }
 
-        /* Container que fixa o HUD no canto superior esquerdo */
+        /* PAINEL INDUSTRIAL / SOBREVIVÊNCIA DE FERRO DESGASTADO */
         #hud-container {
             position: absolute;
-            top: 20px;
-            left: 20px;
+            top: 25px;
+            left: 25px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            background: rgba(14, 18, 24, 0.85); /* Fundo escuro sutil */
-            padding: 15px;
-            border: 1px solid #232833;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
-            border-radius: 4px;
-            pointer-events: auto;
+            gap: 12px;
+            
+            /* Fundo escuro opaco, lembrando chapas de ferro ou bunkers */
+            background: #0d0f12; 
+            padding: 16px 22px;
+            
+            /* Borda grossa estilo grade/metal oxidado */
+            border: 2px solid #2d333f;
+            border-left: 6px solid #800000; /* Detalhe em vermelho sangue seco */
+            
+            /* Sombra pesada e rústica */
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.9), 
+                        inset 0 0 10px rgba(0, 0, 0, 0.8);
+            border-radius: 2px;
         }
 
         .hud-status {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 15px;
         }
 
+        /* Fontes em estilo militar/terminal antigo */
         .hud-label {
-            color: #727b8c;
+            color: #a3aed0;
             font-size: 12px;
             font-weight: bold;
-            letter-spacing: 1px;
-            width: 60px;
+            letter-spacing: 2px;
+            width: 75px;
+            text-transform: uppercase;
         }
 
+        /* Moldura de contenção das barras (estilo medidor de radiação/pressão) */
         .barra-fundo {
-            width: 180px;
-            height: 12px;
-            background-color: rgba(31, 37, 51, 0.6);
-            border: 1px solid #323b4d;
+            width: 200px;
+            height: 14px;
+            background-color: #161920;
+            border: 1px solid #3f4756;
             position: relative;
-            overflow: hidden;
+            box-shadow: inset 3px 3px 5px rgba(0, 0, 0, 0.8);
+            padding: 2px; /* Cria um espaçamento interno entre a moldura e a barra */
         }
 
+        /* Preenchimento pixelado/bruto sem suavização excessiva */
         .barra-preenchimento {
             height: 100%;
-            width: 100%; /* Começa 100% cheia */
-            transition: width 0.1s ease-out;
+            width: 100%;
+            transition: width 0.15s ease-in-out;
         }
 
+        /* Vida: Vermelho Escuro / Sangue Oxidado */
         #barra-vida {
-            background: linear-gradient(90deg, #990000 0%, #e10606 100%);
+            background: linear-gradient(90deg, #500000 0%, #990000 70%, #b30000 100%);
+            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
         }
 
+        /* Stamina: Amarelo Queimado / Radiação / Óleo Industrial */
         #barra-stamina {
-            background: linear-gradient(90deg, #b8860b 0%, #ffcc00 100%);
+            background: linear-gradient(90deg, #665200 0%, #b38f00 70%, #cca300 100%);
+            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
         }
 
+        /* Textos numéricos com cor de painel fosco */
         .hud-valores {
-            color: #e2e8f0;
+            color: #d1d5db;
             font-size: 12px;
             font-weight: bold;
             min-width: 60px;
             text-align: right;
+            letter-spacing: 1px;
         }
 
-        /* Efeito de piscar crítico se tiver 30 de vida ou menos */
+        /* Alerta de Vida Crítica: Alarme de Instabilidade (Pulsar Industrial) */
         .vida-critica {
-            animation: piscarCritico 0.6s infinite alternate;
+            animation: alarmeBunker 0.5s infinite alternate;
+            border-color: #990000 !important;
         }
-        @keyframes piscarCritico {
-            0% { opacity: 0.4; }
-            100% { opacity: 1; }
+
+        @keyframes alarmeBunker {
+            0% { background-color: #161920; box-shadow: inset 0 0 5px rgba(153, 0, 0, 0.5); }
+            100% { background-color: #2a1010; box-shadow: inset 0 0 15px rgba(153, 0, 0, 0.9); }
         }
     </style>
 </head>
@@ -109,11 +129,9 @@
     </div>
 
     <script>
-        // Configurações máximas atualizadas para 100
         const vidaMaxima = 100;
         const staminaMaxima = 100;
 
-        // Função que o seu código do Phaser vai chamar para atualizar a vida
         window.atualizarVida = function(vidaAtual) {
             let vidaValidada = Math.max(0, Math.min(vidaMaxima, vidaAtual));
             let porcentagem = (vidaValidada / vidaMaxima) * 100;
@@ -121,7 +139,7 @@
             document.getElementById('barra-vida').style.width = porcentagem + '%';
             document.getElementById('texto-vida').textContent = Math.round(vidaValidada) + '/' + vidaMaxima;
             
-            // Ativa o alerta vermelho piscando se a vida cair para 30 ou menos
+            // Ativa o alarme do bunker se a vida cair para 30 ou menos
             if (vidaValidada <= 30) {
                 document.getElementById('status-vida-box').classList.add('vida-critica');
             } else {
@@ -129,7 +147,6 @@
             }
         };
 
-        // Função que o seu código do Phaser vai chamar para atualizar a stamina
         window.atualizarStamina = function(staminaAtual) {
             let staminaValidada = Math.max(0, Math.min(staminaMaxima, staminaAtual));
             
