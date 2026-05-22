@@ -147,6 +147,7 @@ rápido e bem animado
         -Dragão
 
 itens:
-    sistema de cura (cruz)
+    sistema de cura (cruz) 
     terço
     água benta (garrafas de agua benta arremessaveis)
+

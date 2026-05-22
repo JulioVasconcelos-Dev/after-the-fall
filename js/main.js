@@ -20,6 +20,15 @@ let escKey;
 let gamePaused = false;
 let jumpCount = 0;
 let maxJumps = 2;
+let enemies; // grupo de inimigos
+let playerHealth = 3; // vida do jogador
+let playerHealthText; // texto da vida na tela
+let playerCanTakeDamage = true; // evita tomar dano várias vezes seguidas
+let playerDirection = 1; // 1 = direita, -1 = esquerda
+let playerCanAttack = true;
+let attackRange = 90;
+let attackCooldown = 450;
+let attackBox;
 console.log("JS FUNCIONANDO");
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
@@ -109,7 +118,25 @@ function create() {
         720
     );
 
-    
+    //=========================
+    // INIMIGOS
+    //=========================
+    enemies = this.physics.add.group();
+
+    createEnemy(this, 1500, 610, 1300, 1800);
+    createEnemy(this, 2300, 610, 2100, 2600);
+
+    // colisão dos inimigos com o chão
+    this.physics.add.collider(enemies, ground);
+
+    // colisão dos inimigos com as plataformas
+    platforms.forEach(p => {
+        this.physics.add.collider(enemies, p);
+    });
+
+    // dano ao encostar no inimigo
+    this.physics.add.overlap(player, enemies, hitPlayer, null, this);
+
     //adiciona física
     player.allowGravity = true;
     
@@ -131,6 +158,21 @@ function create() {
         720
     );
 
+    // texto da vida fixo na tela
+    playerHealthText = this.add.text(
+        25,
+        25,
+        "Vida: " + playerHealth,
+        {
+            fontSize: "24px",
+            fill: "#ffffff",
+            fontFamily: "Courier New"
+        }
+    );
+
+    playerHealthText.setScrollFactor(0);
+    playerHealthText.setDepth(100);
+
     //colisao chão
     this.physics.add.collider(player, ground)
 
@@ -149,6 +191,24 @@ function create() {
     inventoryKey = this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.E
     );
+
+    // caixa visual do ataque
+    attackBox = this.add.rectangle(
+        0,
+        0,
+        90,
+        55,
+        0xffcc66,
+        0.35
+    );
+
+    attackBox.setVisible(false);
+    attackBox.setDepth(50);
+
+    // ataque com clique do mouse
+    this.input.on("pointerdown", function() {
+        playerAttack(this);
+    }, this);
 
 // container central do inventário
 inventoryContainer = this.add.container(
@@ -227,6 +287,7 @@ if (gamePaused) {
     player.body.setVelocityX(0);
     return;
 }
+updateEnemies();
     // velocidade horizontal
     player.body.setVelocityX(0);
 
@@ -456,6 +517,7 @@ function openPauseMenu() {
     pauseMenu.setVisible(true);
     scene.physics.pause();
 }
+
 // Fecha o menu de pausa.
 function closePauseMenu() {
     gamePaused = false;
@@ -463,4 +525,177 @@ function closePauseMenu() {
     pauseMenu.setVisible(false);
 
     game.scene.scenes[0].physics.resume();
+}
+
+//=========================
+// Cria um inimigo com patrulha
+//=========================
+function createEnemy(scene, x, y, patrolMinX, patrolMaxX) {
+    let enemy = scene.add.rectangle(
+        x,
+        y,
+        50,
+        50,
+        0xe10606
+    );
+
+    scene.physics.add.existing(enemy);
+
+    enemy.body.setAllowGravity(true);
+    enemy.body.setCollideWorldBounds(true);
+
+    enemy.speed = 90;
+    enemy.patrolMinX = patrolMinX;
+    enemy.patrolMaxX = patrolMaxX;
+    enemy.direction = 1;
+    enemy.health = 2;
+
+    enemy.body.setVelocityX(enemy.speed);
+
+    enemies.add(enemy);
+
+    return enemy;
+}
+
+//=========================
+// Atualiza o movimento dos inimigos
+//=========================
+function updateEnemies() {
+    enemies.children.iterate(function(enemy) {
+        if (!enemy) {
+            return;
+        }
+
+        if (enemy.x <= enemy.patrolMinX) {
+            enemy.direction = 1;
+            enemy.body.setVelocityX(enemy.speed);
+        }
+
+        if (enemy.x >= enemy.patrolMaxX) {
+            enemy.direction = -1;
+            enemy.body.setVelocityX(-enemy.speed);
+        }
+    });
+}
+
+//=========================
+// Dano ao jogador
+//=========================
+function hitPlayer(playerObject, enemy) {
+    if (!playerCanTakeDamage) {
+        return;
+    }
+
+    playerHealth--;
+    playerHealthText.setText("Vida: " + playerHealth);
+
+    playerCanTakeDamage = false;
+
+    player.setFillStyle(0xff7777);
+
+    if (player.x < enemy.x) {
+        player.body.setVelocityX(-350);
+    } else {
+        player.body.setVelocityX(350);
+    }
+
+    player.body.setVelocityY(-250);
+
+    let scene = game.scene.scenes[0];
+
+    scene.time.delayedCall(800, function() {
+        playerCanTakeDamage = true;
+        player.setFillStyle(0xffffff);
+    });
+
+    if (playerHealth <= 0) {
+        respawnPlayer();
+    }
+}
+
+//=========================
+// Reinicia o jogador ao morrer
+//=========================
+function respawnPlayer() {
+    playerHealth = 3;
+    playerHealthText.setText("Vida: " + playerHealth);
+
+    player.setPosition(1000, 300);
+    player.body.setVelocity(0, 0);
+
+    playerCanTakeDamage = true;
+    player.setFillStyle(0xffffff);
+}
+
+//=========================
+// Ataque do jogador
+//=========================
+function playerAttack(scene) {
+    if (!playerCanAttack || gamePaused) {
+        return;
+    }
+
+    playerCanAttack = false;
+
+    let attackX = player.x + (playerDirection * 65);
+
+    attackBox.setPosition(attackX, player.y);
+    attackBox.setVisible(true);
+
+    enemies.children.iterate(function(enemy) {
+        if (!enemy || !enemy.active) {
+            return;
+        }
+
+        let distanceX = Math.abs(enemy.x - player.x);
+        let distanceY = Math.abs(enemy.y - player.y);
+
+        let enemyIsInFront = false;
+
+        if (playerDirection === 1 && enemy.x >= player.x) {
+            enemyIsInFront = true;
+        }
+
+        if (playerDirection === -1 && enemy.x <= player.x) {
+            enemyIsInFront = true;
+        }
+
+        if (
+            enemyIsInFront &&
+            distanceX <= attackRange &&
+            distanceY <= 70
+        ) {
+            damageEnemy(enemy);
+        }
+    });
+
+    scene.time.delayedCall(120, function() {
+        attackBox.setVisible(false);
+    });
+
+    scene.time.delayedCall(attackCooldown, function() {
+        playerCanAttack = true;
+    });
+}
+
+//=========================
+// Dano no inimigo
+//=========================
+function damageEnemy(enemy) {
+    enemy.health--;
+
+    enemy.setFillStyle(0xffcc66);
+
+    let scene = game.scene.scenes[0];
+
+    if (enemy.health <= 0) {
+        enemy.destroy();
+        return;
+    }
+
+    scene.time.delayedCall(150, function() {
+        if (enemy.active) {
+            enemy.setFillStyle(0xe10606);
+        }
+    });
 }
