@@ -30,6 +30,10 @@ let playerCanAttack = true;
 let attackRange = 150;
 let attackCooldown = 450;
 let attackBox;
+let itemsGroup;          // grupo com os itens do chão
+let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
+let nearbyItem = null;   // item que o jogador está perto no momento
+let interactKey;         // tecla F
 // [STAMINA] Variáveis do sistema de stamina
 let stamina = 100;
 let maxStamina = 100;
@@ -186,6 +190,25 @@ function create() {
 // [STAMINA] Registra a tecla Shift para correr
 shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
 
+// Tecla de interação
+interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+
+// Grupo de itens do chão
+itemsGroup = this.physics.add.staticGroup();
+
+// Cria os dois itens (com imagem carregada no preload)
+createItem(this, 1350, 635, "cruz", "Cruz Sagrada");
+createItem(this, 1900, 635, "agua_benta", "Água Benta");
+
+// Texto de prompt — aparece perto do item
+itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
+    fontSize: "16px",
+    fill: "#ffffff",
+    backgroundColor: "#000000",
+    padding: { x: 8, y: 4 }
+});
+itemPromptText.setDepth(200);
+itemPromptText.setVisible(false);
 
  // tecla do inventário
     inventoryKey = this.input.keyboard.addKey(
@@ -267,6 +290,34 @@ escKey = this.input.keyboard.addKey(
 );
 
 createPauseMenu(this);
+
+//=========================
+// Cria um item no chão com imagem
+//=========================
+function createItem(scene, x, y, textureKey, itemName) {
+    // Cria o sprite com a imagem
+    let item = scene.physics.add.staticImage(x, y, textureKey);
+
+    item.setDisplaySize(40, 40); // tamanho visual do item
+    item.itemName = itemName;    // nome que vai pro inventário
+    item.refreshBody();
+
+    itemsGroup.add(item);
+    return item;
+}
+
+//=========================
+// Coleta o item e adiciona ao inventário
+//=========================
+function collectItem(item) {
+    inventory.push(item.itemName); // adiciona ao inventário
+
+    itemPromptText.setVisible(false);
+    nearbyItem = null;
+
+    item.destroy(); // remove o item do chão
+}
+
 }
 //=========================
 // roda 60fps, movimento, ia, controles
@@ -330,6 +381,30 @@ if (
 ) {
     hudFrame.contentWindow.atualizarStamina(stamina);
 }
+
+// Verifica se o jogador está perto de algum item
+nearbyItem = null;
+itemsGroup.children.iterate(function(item) {
+    if (!item || !item.active) return;
+    let dist = Phaser.Math.Distance.Between(player.x, player.y, item.x, item.y);
+    if (dist < 100) {
+        nearbyItem = item;
+    }
+});
+
+// Mostra ou esconde o prompt
+if (nearbyItem) {
+    itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
+    itemPromptText.setVisible(true);
+} else {
+    itemPromptText.setVisible(false);
+}
+
+// Interação com F
+if (Phaser.Input.Keyboard.JustDown(interactKey) && nearbyItem) {
+    collectItem(nearbyItem);
+}
+
     //=========================
     // PULO
     //=========================
