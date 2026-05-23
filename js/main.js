@@ -45,6 +45,40 @@ let shiftKey;                // referência à tecla Shift
 let staminaBar;              // gráfico da barra preenchida
 let staminaBarBg;            // gráfico do fundo da barra
 let staminaBarContainer;     // container fixo na HUD
+// [MAPA] Camadas do mapa com paralaxe
+let mapaFundo;
+let mapaMeio;
+let mapaFrente;
+let nuvens;
+
+let mapWorldWidth = 18000;
+let mapWorldHeight = 720;
+
+// Velocidade do paralaxe
+let fundoParalaxeX = 0.25;
+let fundoParalaxeY = 0.10;
+
+let meioParalaxeX = 1;
+let meioParalaxeY = 1;
+
+let frenteParalaxeX = 1.12;
+let frenteParalaxeY = 1.05;
+
+let nuvensParalaxeX = 0.08;
+let nuvensParalaxeY = 0.03;
+let ventoNuvens = 0.25;
+
+// Tamanho das imagens do mapa
+let fundoEscala = 1.6;
+let meioEscala = 1.4;
+let frenteEscala = 1.9;
+let nuvensEscala = 1.8;
+
+// Ajuste fino vertical das camadas
+let fundoOffsetY = 150;
+let meioOffsetY = 150;
+let frenteOffsetY = 290;
+let nuvensOffsetY = 150;
 console.log("JS FUNCIONANDO");
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
@@ -61,7 +95,7 @@ scale: {
         default: "arcade",
         arcade: {
             gravity: { y: 1000 },
-            debug: true //debug
+            debug: false //debug
         }
     },
 
@@ -79,23 +113,126 @@ const game = new Phaser.Game(config);
 // Sprites, áudio, imagens
 //=========================
 function preload() {
+    // Mostra no console se alguma imagem não carregar
+    this.load.on("loaderror", function(file) {
+        console.log("ERRO AO CARREGAR IMAGEM:", file.key, file.src);
+    });
 
     // Coloca os arquivos cruz.png e agua_benta.png na pasta assets/
     this.load.image("cruz", "../assets/cruz.png");
     this.load.image("agua_benta", "../assets/agua_benta.png");
 
+    //mapa do inicio
+    this.load.image("mapa_fundo", "../assets/maps/cidade_fundo.png?v=10");
+    this.load.image("mapa_meio", "../assets/maps/cidade_meio.png?v=10");
+    this.load.image("mapa_frente", "../assets/maps/cidade_frente.png?v=10");
+    this.load.image("nuvens", "../assets/maps/nuvens.png?v=10");
 }
 //=========================
 // Cria objetos, personagem, chão, mapa
 //=========================
 function create() {
+    //=========================
+    // MAPA EM CAMADAS
+    //=========================
+    nuvens = this.add.tileSprite(
+        0,
+        0,
+        this.scale.width,
+        this.scale.height,
+        "nuvens"
+    );
+    nuvens.setOrigin(0, 0);
+    nuvens.setScrollFactor(0);
+    nuvens.setDepth(-60);
+    nuvens.setTileScale(nuvensEscala, nuvensEscala);
+
+    mapaFundo = this.add.tileSprite(
+        0,
+        0,
+        this.scale.width,
+        this.scale.height,
+        "mapa_fundo"
+    );
+    mapaFundo.setOrigin(0, 0);
+    mapaFundo.setScrollFactor(0);
+    mapaFundo.setDepth(-50);
+    mapaFundo.setTileScale(fundoEscala, fundoEscala);
+
+
+    mapaMeio = this.add.tileSprite(
+        0,
+        0,
+        this.scale.width,
+        this.scale.height,
+        "mapa_meio"
+    );
+    mapaMeio.setOrigin(0, 0);
+    mapaMeio.setScrollFactor(0);
+    mapaMeio.setDepth(-10);
+    mapaMeio.setTileScale(meioEscala, meioEscala);
+
+    mapaFrente = this.add.tileSprite(
+        0,
+        0,
+        this.scale.width,
+        this.scale.height,
+        "mapa_frente"
+    );
+    mapaFrente.setOrigin(0, 0);
+    mapaFrente.setScrollFactor(0);
+    mapaFrente.setDepth(60);
+    mapaFrente.setTileScale(frenteEscala, frenteEscala);
+
+    this.scale.on("resize", function(gameSize) {
+        redimensionarTelaDoJogo(this, gameSize.width, gameSize.height);
+    }, this);
+
+    //=========================
+    // Ajusta as camadas quando a tela muda de tamanho
+    //=========================
+    function redimensionarTelaDoJogo(scene, largura, altura) {
+        scene.cameras.main.setViewport(0, 0, largura, altura);
+        scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
+
+        if (nuvens) {
+            nuvens.setPosition(0, 0);
+            nuvens.setSize(largura, altura);
+        }
+
+        if (mapaFundo) {
+            mapaFundo.setPosition(0, 0);
+            mapaFundo.setSize(largura, altura);
+        }
+
+        if (mapaMeio) {
+            mapaMeio.setPosition(0, 0);
+            mapaMeio.setSize(largura, altura);
+        }
+
+        if (mapaFrente) {
+            mapaFrente.setPosition(0, 0);
+            mapaFrente.setSize(largura, altura);
+        }
+
+        if (inventoryContainer) {
+            inventoryContainer.setPosition(largura / 2, altura / 2);
+        }
+
+        if (pauseMenu) {
+            updatePauseMenuPosition(scene);
+        }
+    }
+
+
     //chão
     ground = this.add.rectangle(
-        3000, //X
-        680, //Y
-        6000, //largura
-        80, //altura
-        0xffffff
+        mapWorldWidth / 2,
+        680,
+        mapWorldWidth,
+        80,
+        0xffffff,
+        0
     );
 
     //transforma em objeto físico (true significa objeto não se move)
@@ -109,7 +246,7 @@ function create() {
         50,
         0xffffff
     );
-
+    player.setDepth(10);
 
     //plataformas
     let platforms = [];
@@ -131,13 +268,12 @@ function create() {
 
     player.body.setCollideWorldBounds(true);
 
-    this.physics.world.setBounds( //define onde começa e onde termina
+    this.physics.world.setBounds( //limites do mundo
         0,
         0,
-        6000,
-        720
+        mapWorldWidth,
+        mapWorldHeight
     );
-
     //=========================
     // INIMIGOS
     //=========================
@@ -166,17 +302,9 @@ function create() {
     //camera acompanha player (bug)
     this.cameras.main.startFollow(player, true, 0.06, 0.06); //ativa smoth
     this.cameras.main.setDeadzone(300, 200); //"folga"
-    this.cameras.main.setBounds(0, 0, 6000, 720); //
+    this.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight); //ate onde a camera vai
     this.cameras.main.roundPixels = true;
     this.cameras.main.followOffset.set(-50, 30);
-
-    //limita a camera ao mundo 
-    this.cameras.main.setBounds(
-        0,
-        0,
-        6000,
-        720
-    );
 
     //colisao chão
     this.physics.add.collider(player, ground)
@@ -294,19 +422,21 @@ escKey = this.input.keyboard.addKey(
 );
 
 createPauseMenu(this);
-
+}
 //=========================
-// Cria um item no chão com imagem
+// Cria um item no chão com sprite
 //=========================
 function createItem(scene, x, y, textureKey, itemName) {
-    // Cria o sprite com a imagem
-    let item = scene.physics.add.staticImage(x, y, textureKey);
+    let item = itemsGroup.create(x, y, textureKey);
 
-    item.setDisplaySize(40, 40); // tamanho visual do item
-    item.itemName = itemName;    // nome que vai pro inventário
+    item.setDisplaySize(40, 40);
+    item.setDepth(20);
+
+    item.itemName = itemName;
+
+    item.body.setSize(40, 40);
     item.refreshBody();
-
-    itemsGroup.add(item);
+    item.setDepth(12);
     return item;
 }
 
@@ -314,28 +444,238 @@ function createItem(scene, x, y, textureKey, itemName) {
 // Coleta o item e adiciona ao inventário
 //=========================
 function collectItem(item) {
-    inventory.push(item.itemName); // adiciona ao inventário
+    if (!item || !item.active) {
+        return;
+    }
+
+    inventory.push(item.itemName);
+
+    updateInventoryText();
 
     itemPromptText.setVisible(false);
     nearbyItem = null;
 
-    item.destroy(); // remove o item do chão
+    item.destroy();
 }
+    //=========================
+    // Ajusta as camadas quando a tela muda de tamanho
+    //=========================
+    function redimensionarTelaDoJogo(scene, largura, altura) {
+        scene.cameras.main.setViewport(0, 0, largura, altura);
+        scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
 
+        if (nuvens) {
+            nuvens.setPosition(0, 0);
+            nuvens.setSize(largura, altura);
+        }
+
+        if (mapaFundo) {
+            mapaFundo.setPosition(0, 0);
+            mapaFundo.setSize(largura, altura);
+        }
+
+        if (mapaMeio) {
+            mapaMeio.setPosition(0, 0);
+            mapaMeio.setSize(largura, altura);
+        }
+
+        if (mapaFrente) {
+            mapaFrente.setPosition(0, 0);
+            mapaFrente.setSize(largura, altura);
+        }
+
+        if (inventoryContainer) {
+            inventoryContainer.setPosition(largura / 2, altura / 2);
+        }
+
+        if (pauseMenu) {
+            updatePauseMenuPosition(scene);
+        }
+    }
+
+    //=========================
+    // roda 60fps, movimento, ia, controles
+    //=========================
+    function update() {
+        if (gamePaused) {
+            updatePauseMenuPosition(game.scene.scenes[0]);
+            player.body.setVelocityX(0);
+            return;
+        }
+
+        //=========================
+        // PARALAXE DO MAPA
+        //=========================
+        let camera = this.cameras.main;
+
+        if (nuvens) {
+            nuvens.tilePositionX =
+                camera.scrollX * nuvensParalaxeX +
+                game.loop.time * ventoNuvens * 0.01;
+
+            nuvens.tilePositionY =
+                camera.scrollY * nuvensParalaxeY +
+                nuvensOffsetY;
+        }
+
+        if (mapaFundo) {
+            mapaFundo.tilePositionX = camera.scrollX * fundoParalaxeX;
+            mapaFundo.tilePositionY = camera.scrollY * fundoParalaxeY + fundoOffsetY;
+        }
+
+        if (mapaMeio) {
+            mapaMeio.tilePositionX = camera.scrollX * meioParalaxeX;
+            mapaMeio.tilePositionY = camera.scrollY * meioParalaxeY + meioOffsetY;
+        }
+
+        if (mapaFrente) {
+            mapaFrente.tilePositionX = camera.scrollX * frenteParalaxeX;
+            mapaFrente.tilePositionY = camera.scrollY * frenteParalaxeY + frenteOffsetY;
+        }
+
+        // botão de menu de pause
+        if (Phaser.Input.Keyboard.JustDown(escKey)) {
+            togglePauseMenu();
+        }
+
+        updateEnemies();
+
+        // velocidade horizontal
+        player.body.setVelocityX(0);
+
+        //=========================
+        // MOVIMENTO
+        //=========================
+        let delta = game.loop.delta / 1000;
+
+        let wantsToRun = shiftKey.isDown;
+        let isMoving = cursors.left.isDown || cursors.right.isDown;
+        let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
+
+        let speed = canRun ? 450 : 300;
+
+        if (cursors.left.isDown) {
+            player.body.setVelocityX(-speed);
+            playerDirection = -1;
+        } else if (cursors.right.isDown) {
+            player.body.setVelocityX(speed);
+            playerDirection = 1;
+        }
+
+        if (canRun) {
+            stamina = Math.max(0, stamina - staminaDrain * delta);
+            if (stamina === 0) isExhausted = true;
+        } else {
+            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+        }
+
+        let hudFrame = document.getElementById("hud-jogo");
+        if (
+            hudFrame &&
+            hudFrame.contentDocument &&
+            hudFrame.contentDocument.readyState === "complete" &&
+            hudFrame.contentWindow.atualizarStamina
+        ) {
+            hudFrame.contentWindow.atualizarStamina(stamina);
+        }
+
+        // Verifica se o jogador está perto de algum item
+        nearbyItem = null;
+        itemsGroup.children.iterate(function(item) {
+            if (!item || !item.active) return;
+
+            let dist = Phaser.Math.Distance.Between(
+                player.x,
+                player.y,
+                item.x,
+                item.y
+            );
+
+            if (dist < 100) {
+                nearbyItem = item;
+            }
+        });
+
+        if (nearbyItem) {
+            itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
+            itemPromptText.setVisible(true);
+        } else {
+            itemPromptText.setVisible(false);
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(interactKey) && nearbyItem) {
+            collectItem(nearbyItem);
+        }
+
+        //=========================
+        // PULO
+        //=========================
+        if (player.body.touching.down) {
+            jumpCount = 0;
+        }
+
+        if (
+            (Phaser.Input.Keyboard.JustDown(cursors.up) ||
+            Phaser.Input.Keyboard.JustDown(jumpKey)) &&
+            jumpCount < maxJumps
+        ) {
+            player.body.setVelocityY(-500);
+            jumpCount++;
+
+            if (jumpCount === 2) {
+                stamina = Math.max(0, stamina - 20);
+                if (stamina === 0) isExhausted = true;
+            }
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+            inventoryOpen = !inventoryOpen;
+            inventoryContainer.setVisible(inventoryOpen);
+            updateInventoryText();
+        }
+
+        let hudFrameInicial = document.getElementById("hud-jogo");
+        if (hudFrameInicial && hudFrameInicial.contentWindow) {
+            hudFrameInicial.contentWindow.atualizarVida(playerHealth);
+        }
 }
-//=========================
-// roda 60fps, movimento, ia, controles
-//=========================
-function update() {
+//final do create==========================================================
+
+
+    //=========================
+    // PARALAXE DO MAPA
+    //=========================
+    let camera = this.cameras.main;
+
+    if (nuvens) {
+        nuvens.tilePositionX =
+            camera.scrollX * nuvensParalaxeX +
+            game.loop.time * ventoNuvens * 0.01;
+
+        nuvens.tilePositionY =
+            camera.scrollY * nuvensParalaxeY +
+            nuvensOffsetY;
+    }
+
+    if (mapaFundo) {
+        mapaFundo.tilePositionX = camera.scrollX * fundoParalaxeX;
+        mapaFundo.tilePositionY = camera.scrollY * fundoParalaxeY + fundoOffsetY;
+    }
+
+    if (mapaMeio) {
+        mapaMeio.tilePositionX = camera.scrollX * meioParalaxeX;
+        mapaMeio.tilePositionY = camera.scrollY * meioParalaxeY + meioOffsetY;
+    }
+
+    if (mapaFrente) {
+        mapaFrente.tilePositionX = camera.scrollX * frenteParalaxeX;
+        mapaFrente.tilePositionY = camera.scrollY * frenteParalaxeY + frenteOffsetY;
+    }
+
     //botao de menu de pause
     if (Phaser.Input.Keyboard.JustDown(escKey)) {
     togglePauseMenu();
-}
-
-if (gamePaused) {
-    updatePauseMenuPosition(game.scene.scenes[0]);
-    player.body.setVelocityX(0);
-    return;
 }
 updateEnemies();
     // velocidade horizontal
@@ -443,7 +783,7 @@ let hudFrameInicial = document.getElementById("hud-jogo");
 if (hudFrameInicial && hudFrameInicial.contentWindow) {
     hudFrameInicial.contentWindow.atualizarVida(playerHealth);
 }
-}
+
 //=========================
 // Atualiza texto do inventário
 //=========================
@@ -668,8 +1008,9 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.body.setVelocityX(enemy.speed);
 
     enemies.add(enemy);
-
+    enemy.setDepth(10);
     return enemy;
+    
 }
 
 //=========================

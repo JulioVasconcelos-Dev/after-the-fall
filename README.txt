@@ -29,4 +29,7 @@ Protótipo de movimentação funcionando
 
 22/05 20:20 fazendo sistema de stamina e vida descer de acordo com o dano do inimigo e staminar descer de acordo que corre e do pulo duplo
 
-[23/05](09:51) Problema no efeito paralax resolvido
+[23/05](09:51) Problema no efeito paralax da tela inicial resolvido
+(18:00) Problema com o inventario, crash ao apertar "f" resolvido
+(18:42) Efeito paralaxe do mapa principal aplicado (fase experimental)
+(19:24) bug com pngs no paralaxe
