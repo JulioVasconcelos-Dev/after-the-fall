@@ -9,20 +9,20 @@
 <body>
     <div class="container-paralaxe">
         <div class="camada-paralaxe teste-fundo" data-velocidade="0.1"></div>
-        
+
         <div class="camada-paralaxe teste-meio" data-velocidade="0.3"></div>
-        
+
         <div class="camada-paralaxe teste-frente" data-velocidade="0.6"></div>
     </div>
 
     <div class="menu">
         <h1 class="titulo-jogo">AFTER<br><span class="sub-titulo">THE FALL</span></h1>
-        
+
         <a href="jogo.html" class="botao-menu">Iniciar Jogo</a>
         <a href="controles.html" class="botao-menu">Controles</a>
         <a href="creditos.html" class="botao-menu">Créditos</a>
     </div>
-    
+
 <div id="audio-entrada"></div>
 <div id="som-ambiente"></div>
 
@@ -36,8 +36,8 @@
 
                 const moverX = (window.innerWidth / 2 - x) * velocidade * 0.05;
                 const moverY = (window.innerHeight / 2 - y) * velocidade * 0.05;
-                
-                camada.style.transform = `translate(${moverX}px, ${moverY}px) scale(1.1)`;
+
+                camada.style.transform = translate(${moverX}px, ${moverY}px) scale(1.1);
             });
         });
     </script>

@@ -21,7 +21,8 @@ let gamePaused = false;
 let jumpCount = 0;
 let maxJumps = 2;
 let enemies; // grupo de inimigos
-let playerHealth = 3; // vida do jogador
+let playerHealth = 100; // vida do jogador (0 a 100)
+let playerMaxHealth = 100; // vida do jogador
 let playerHealthText; // texto da vida na tela
 let playerCanTakeDamage = true; // evita tomar dano várias vezes seguidas
 let playerDirection = 1; // 1 = direita, -1 = esquerda
@@ -29,6 +30,17 @@ let playerCanAttack = true;
 let attackRange = 150;
 let attackCooldown = 450;
 let attackBox;
+// [STAMINA] Variáveis do sistema de stamina
+let stamina = 100;
+let maxStamina = 100;
+let staminaDrain = 25;       // quanto drena por segundo correndo
+let staminaRegen = 10;        // quanto regenera por segundo parado/andando
+let isExhausted = false;     // trava a corrida quando stamina zera
+let exhaustedThreshold = 20; // stamina mínima para poder correr de novo após esgotar
+let shiftKey;                // referência à tecla Shift
+let staminaBar;              // gráfico da barra preenchida
+let staminaBarBg;            // gráfico do fundo da barra
+let staminaBarContainer;     // container fixo na HUD
 console.log("JS FUNCIONANDO");
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
@@ -123,7 +135,7 @@ function create() {
     //=========================
     enemies = this.physics.add.group();
 
-    createEnemy(this, 1500, 610, 1300, 1800);
+    createEnemy(this, 1500, 610, 1300, 1800, 5);
     createEnemy(this, 2300, 610, 2100, 2600);
 
     // colisão dos inimigos com o chão
@@ -171,11 +183,15 @@ function create() {
     jumpKey = this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.SPACE
     );
+// [STAMINA] Registra a tecla Shift para correr
+shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+
 
  // tecla do inventário
     inventoryKey = this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.E
     );
+
 
     // caixa visual do ataque
     attackBox = this.add.rectangle(
@@ -245,13 +261,7 @@ inventoryContainer.add(inventoryBox);
 inventoryContainer.add(inventoryTitle);
 inventoryContainer.add(inventoryText);
 
-// mantém no centro se a tela mudar de tamanho
-this.scale.on("resize", function(gameSize) {
-    inventoryContainer.setPosition(
-        gameSize.width / 2,
-        gameSize.height / 2
-    );
-});
+
 escKey = this.input.keyboard.addKey(
     Phaser.Input.Keyboard.KeyCodes.ESC
 );
@@ -280,13 +290,46 @@ updateEnemies();
     // MOVIMENTO
     //=========================
 
-    if (cursors.left.isDown) {
-        player.body.setVelocityX(-300);
-        playerDirection = -1;
-    } else if (cursors.right.isDown) {
-        player.body.setVelocityX(300);
-        playerDirection = 1;
-    }
+    // [STAMINA] Calcula delta em segundos para drenar/regen frame-independent
+let delta = game.loop.delta / 1000;
+
+// [STAMINA] Só corre se: Shift pressionado + se movendo + tem stamina + não está exausto
+let wantsToRun = shiftKey.isDown;
+let isMoving = cursors.left.isDown || cursors.right.isDown;
+let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
+
+// [STAMINA] Velocidade: 300 normal, 520 correndo
+let speed = canRun ? 450 : 300;
+
+if (cursors.left.isDown) {
+    player.body.setVelocityX(-speed);
+    playerDirection = -1;
+} else if (cursors.right.isDown) {
+    player.body.setVelocityX(speed);
+    playerDirection = 1;
+}
+
+// [STAMINA] Drena stamina enquanto corre
+if (canRun) {
+    stamina = Math.max(0, stamina - staminaDrain * delta);
+    if (stamina === 0) isExhausted = true; // bloqueia corrida ao zerar
+} else {
+    // [STAMINA] Regenera quando não está correndo
+    stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+    // [STAMINA] Desbloqueia corrida após recuperar stamina mínima
+    if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+}
+
+// [STAMINA] Envia o valor atual para a barra do hud.html
+let hudFrame = document.getElementById("hud-jogo");
+if (
+    hudFrame &&
+    hudFrame.contentDocument &&
+    hudFrame.contentDocument.readyState === "complete" &&
+    hudFrame.contentWindow.atualizarStamina
+) {
+    hudFrame.contentWindow.atualizarStamina(stamina);
+}
     //=========================
     // PULO
     //=========================
@@ -302,6 +345,12 @@ if (
 ) {
     player.body.setVelocityY(-500);
     jumpCount++;
+
+    // [STAMINA] Pulo duplo (segundo pulo) gasta 20 de stamina
+    if (jumpCount === 2) {
+        stamina = Math.max(0, stamina - 20);
+        if (stamina === 0) isExhausted = true;
+    }
 }
 
 if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
@@ -310,6 +359,10 @@ if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
     inventoryContainer.setVisible(inventoryOpen);
 
     updateInventoryText();
+}
+let hudFrameInicial = document.getElementById("hud-jogo");
+if (hudFrameInicial && hudFrameInicial.contentWindow) {
+    hudFrameInicial.contentWindow.atualizarVida(playerHealth);
 }
 }
 //=========================
@@ -511,7 +564,7 @@ function closePauseMenu() {
 //=========================
 // Cria um inimigo com patrulha
 //=========================
-function createEnemy(scene, x, y, patrolMinX, patrolMaxX) {
+function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     let enemy = scene.add.rectangle(
         x,
         y,
@@ -532,7 +585,7 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX) {
     enemy.patrolMaxX = patrolMaxX;
     enemy.direction = 1;
     enemy.health = 2;
-
+    enemy.damage = damage;
     enemy.body.setVelocityX(enemy.speed);
 
     enemies.add(enemy);
@@ -567,7 +620,19 @@ function hitPlayer(playerObject, enemy) {
         return;
     }
 
-    playerHealth--;
+    // Usa o dano específico do inimigo, ou 25 se não tiver definido
+playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));
+
+// Atualiza a barra de vida no hud
+let hudFrame = document.getElementById("hud-jogo");
+if (
+    hudFrame &&
+    hudFrame.contentDocument &&
+    hudFrame.contentDocument.readyState === "complete" &&
+    hudFrame.contentWindow.atualizarVida
+) {
+    hudFrame.contentWindow.atualizarVida(playerHealth);
+}
 
     playerCanTakeDamage = false;
 
@@ -597,7 +662,13 @@ function hitPlayer(playerObject, enemy) {
 // Reinicia o jogador ao morrer
 //=========================
 function respawnPlayer() {
-    playerHealth = 3;
+    // Reseta vida para 100 e atualiza a barra
+playerHealth = 100;
+
+let hudFrame = document.getElementById("hud-jogo");
+if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
+    hudFrame.contentWindow.atualizarVida(playerHealth);
+}
 
 
     player.setPosition(1000, 300);
