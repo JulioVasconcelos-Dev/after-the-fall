@@ -80,6 +80,10 @@ const game = new Phaser.Game(config);
 //=========================
 function preload() {
 
+    // Coloca os arquivos cruz.png e agua_benta.png na pasta assets/
+    this.load.image("cruz", "../assets/cruz.png");
+    this.load.image("agua_benta", "../assets/agua_benta.png");
+
 }
 //=========================
 // Cria objetos, personagem, chão, mapa
