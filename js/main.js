@@ -879,14 +879,23 @@ function createPauseMenu(scene) {
     );
 
     mainMenuButton = createMenuButton(
-        scene,
-        0,
-        105,
-        "Menu Principal",
-        function() {
+    scene,
+    0,
+    105,
+    "Menu Principal",
+    function() {
+        // 1. Reativa a física temporariamente para evitar travamento de comandos
+        scene.physics.resume();
+        
+        // 2. Faz a câmera escurecer suavemente em meio segundo (500 milissegundos)
+        scene.cameras.main.fadeOut(500, 0, 0, 0);
+        
+        // 3. Assim que a animação de escurecer terminar, ele muda de página
+        scene.cameras.main.once('camerafadeoutcomplete', () => {
             window.location.href = "../html/pg_inicial.html";
-        }
-    );
+        });
+    }
+);
 
     pauseMenu.add(background);
     pauseMenu.add(innerLine);

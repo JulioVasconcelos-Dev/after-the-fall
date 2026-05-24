@@ -34,3 +34,4 @@ Protótipo de movimentação funcionando
 (18:42) Efeito paralaxe do mapa principal aplicado (fase experimental)
 (19:24) bug com pngs no paralaxe
 (21:17) correções de bugs
+(21:55) Foi criada a tela de loading, para dividir iniciar jogo e entrar no jogo
