@@ -81,6 +81,10 @@ let frenteOffsetY = 290;
 let nuvensOffsetY = 150;
 let margemMapaResize = 300;
 console.log("JS FUNCIONANDO");
+
+//========================================================================
+// NOVA PARTE: CONFIGURAÇÃO DE CENAS ADAPTADA (Preload primeiro, Game depois)
+//========================================================================
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
 
@@ -92,7 +96,7 @@ const config = {  //Configurações do jogo
         mode: Phaser.Scale.RESIZE,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
-    backgroundColor: "#000000",
+    backgroundColor: "#0b0d11", // Cor escura do menu no fundo do loading
 
     //Física do jogo
     physics: {
@@ -103,35 +107,172 @@ const config = {  //Configurações do jogo
         }
     },
 
-    //Cérebro do jogo
-    scene: {
-        preload: preload,
-        create: create,
-        update: update
-    }
+    // Definimos duas cenas baseadas em objetos de funções
+    scene: [
+        {
+            key: 'CenaLoading',
+            preload: loadingPreload,
+            create: loadingCreate
+        },
+        {
+            key: 'CenaJogo',
+            preload: preload, // A sua função preload original (agora vazia de carregamentos pesados)
+            create: create,   // A sua função create original
+            update: update    // A sua função update original
+        }
+    ]
 };
 
 const game = new Phaser.Game(config);
 
-//=========================
-// Sprites, áudio, imagens
-//=========================
-function preload() {
-    // Mostra no console se alguma imagem não carregar
-    this.load.on("loaderror", function(file) {
-        console.log("ERRO AO CARREGAR IMAGEM:", file.key, file.src);
+//========================================================================
+// NOVA PARTE: FUNÇÕES DA TELA DE LOADING (100% Phaser, sem HTML/CSS)
+//========================================================================
+
+    // ========================================================================
+// FUNÇÕES DA TELA DE LOADING CONFIGURADAS PARA SEREM MAIS BONITAS E LENTAS
+// ========================================================================
+let progressoSuave = 0; // Variável global interna para controlar a animação da barra
+
+function loadingPreload() {
+    const largura = this.cameras.main.width;
+    const altura = this.cameras.main.height;
+
+    // 1. FUNDO DA TELA DE LOADING
+    // Um retângulo preto cobrindo tudo para garantir que nada vaze ao fundo
+    let fundoLoading = this.add.graphics();
+    fundoLoading.fillStyle(0x0b0d11, 1);
+    fundoLoading.fillRect(0, 0, largura, altura);
+
+    // 2. TEXTO PRINCIPAL (Efeito estilo terminal de sobrevivência)
+    let textoLoading = this.make.text({
+        x: largura / 2,
+        y: altura / 2 - 60,
+        text: 'CONECTANDO AO SISTEMA...',
+        style: {
+            font: '20px "Courier New", monospace',
+            fill: '#e10606', // Vermelho vivo
+            fontStyle: 'bold',
+            letterSpacing: 3
+        }
+    });
+    textoLoading.setOrigin(0.5);
+
+    // Subtexto dinâmico para dar mais detalhes ao jogador
+    let subTexto = this.add.text(largura / 2, altura / 2 - 30, 'Carregando mapas e texturas...', {
+        font: '13px "Courier New", monospace',
+        fill: '#8a95a5'
+    }).setOrigin(0.5);
+
+    // Texto da porcentagem do lado direito da barra
+    let textoPorcentagem = this.add.text(largura / 2 + 180, altura / 2 + 10, '0%', {
+        font: '16px "Courier New", monospace',
+        fill: '#e10606',
+        fontStyle: 'bold'
+    }).setOrigin(0, 0.5);
+
+    // 3. DESIGN DA BARRA DE CARREGAMENTO (Mais moderna/robusta)
+    let barraFundo = this.add.graphics();
+    let barraContorno = this.add.graphics();
+    let barraProgresso = this.add.graphics();
+
+    // Fundo interno da barra (onde o vermelho vai preencher)
+    barraFundo.fillStyle(0x1a1f2c, 1);
+    barraFundo.fillRoundedRect(largura / 2 - 180, altura / 2, 340, 20, 4);
+
+    // Borda estilizada com brilho simulado (linha vermelha escura)
+    barraContorno.lineStyle(2, 0x3d0b0b, 1);
+    barraContorno.strokeRoundedRect(largura / 2 - 182, altura / 2 - 2, 344, 24, 6);
+
+    // 4. LÓGICA DE ATRAZO DO CARREGAMENTO (Simular lentidão)
+    let progressoReal = 0;
+
+    this.load.on('progress', (value) => {
+        progressoReal = value;
+        
+        // Mudar o subtexto dependendo da porcentagem para ficar mais realista
+        if (value > 0.3 && value < 0.7) {
+            subTexto.setText('Estabelecendo conexão segura...');
+        } else if (value >= 0.7 && value < 0.9) {
+            subTexto.setText('Sincronizando inventário e itens...');
+        } else if (value >= 0.9) {
+            subTexto.setText('Pronto para iniciar.');
+        }
     });
 
-    // Coloca os arquivos cruz.png e agua_benta.png na pasta assets/
+    // Evento de atualização quadro a quadro (Update da própria cena de loading)
+    // Faz a barra subir devagar em vez de dar saltos rápidos
+    this.events.on('update', () => {
+        // Altere o número '0.005' para valores menores se quiser que demore AINDA MAIS
+        if (progressoSuave < progressoReal) {
+            progressoSuave += 0.005; 
+        }
+
+        // Garante que não passe de 100% na animação
+        if (progressoSuave > 1) {
+            progressoSuave = 1;
+        }
+
+        // Atualiza o texto visual de porcentagem
+        textoPorcentagem.setText(Math.floor(progressoSuave * 100) + '%');
+
+        // Desenha a barra preenchendo suavemente
+        barraProgresso.clear();
+        barraProgresso.fillStyle(0xe10606, 1); // Vermelho principal
+        
+        // Só desenha se o tamanho for maior que 0 para não dar erro gráfico
+        if (progressoSuave > 0) {
+            barraProgresso.fillRoundedRect(
+                largura / 2 - 177, 
+                altura / 2 + 3, 
+                334 * progressoSuave, 
+                14, 
+                2
+            );
+        }
+    });
+
+    // 5. SEUS ASSETS REAIS (O Phaser vai carregá-los em segundo plano)
     this.load.image("cruz", "../assets/cruz.png");
     this.load.image("agua_benta", "../assets/agua_benta.png");
-
-    //mapa do inicio
     this.load.image("mapa_fundo", "../assets/maps/cidade_fundo.png?v=10");
     this.load.image("mapa_meio", "../assets/maps/cidade_meio.png?v=10");
     this.load.image("mapa_frente", "../assets/maps/cidade_frente.png?v=10");
     this.load.image("nuvens", "../assets/maps/nuvens.png?v=10");
 }
+
+function loadingCreate() {
+    // 6. ADICIONA UM SEGUNDO ATRASO APÓS OS 100% (Efeito de finalização)
+    // Mesmo após os arquivos baixarem e a animação chegar ao fim, ele espera 1.5 segundos extras
+    let verificarConclusao = this.time.addEvent({
+        delay: 50,
+        callback: () => {
+            if (progressoSuave >= 1) {
+                verificarConclusao.destroy();
+                
+                // Transição suave piscando antes de iniciar o jogo
+                this.cameras.main.fadeOut(500, 0, 0, 0);
+                this.cameras.main.once('camerafadeoutcomplete', () => {
+                    this.scene.start('CenaJogo');
+                });
+            }
+        },
+        loop: true
+    });
+}
+
+    // Quando terminar o loading, inicia a cena do jogo principal
+    this.scene.start('CenaJogo');
+
+
+
+//========================================================================
+// SEU PRELOAD ORIGINAL (Modificado: agora limpo para não duplicar memória)
+//========================================================================
+function preload() {
+    // Fica vazio porque tudo já foi puxado e guardado na memória pela CenaLoading!
+}
+
 //=========================
 // Cria objetos, personagem, chão, mapa
 //=========================
@@ -279,6 +420,8 @@ function create() {
 
     player.body.setCollideWorldBounds(true);
 
+    this.physics.add.collider(player, ground); // Corrigido ponto e vírgula esquecido
+
     this.physics.world.setBounds( //limites do mundo
         0,
         0,
@@ -316,9 +459,6 @@ function create() {
     this.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight); //ate onde a camera vai
     this.cameras.main.roundPixels = true;
     this.cameras.main.followOffset.set(-50, 30);
-
-    //colisao chão
-    this.physics.add.collider(player, ground)
 
     //teclado
     cursors = this.input.keyboard.addKeys({
@@ -435,6 +575,158 @@ escKey = this.input.keyboard.addKey(
 createPauseMenu(this);
 
 }
+//final do create==========================================================
+
+
+//=========================
+// roda 60fps, movimento, ia, controles
+//=========================
+function update() {
+    if (gamePaused) {
+        updatePauseMenuPosition(game.scene.scenes[1]); // Mudado para scenes[1] pois a do jogo virou a segunda
+        player.body.setVelocityX(0);
+        return;
+    }
+
+    //=========================
+    // PARALAXE DO MAPA
+    //=========================
+    let camera = this.cameras.main;
+
+    if (nuvens) {
+        nuvens.tilePositionX =
+            camera.scrollX * nuvensParalaxeX +
+            game.loop.time * ventoNuvens * 0.01;
+
+        nuvens.tilePositionY =
+            camera.scrollY * nuvensParalaxeY +
+            nuvensOffsetY;
+    }
+
+    if (mapaFundo) {
+        mapaFundo.tilePositionX = camera.scrollX * fundoParalaxeX;
+        mapaFundo.tilePositionY = camera.scrollY * fundoParalaxeY + fundoOffsetY;
+    }
+
+    if (mapaMeio) {
+        mapaMeio.tilePositionX = camera.scrollX * meioParalaxeX;
+        mapaMeio.tilePositionY = camera.scrollY * meioParalaxeY + meioOffsetY;
+    }
+
+    if (mapaFrente) {
+        mapaFrente.tilePositionX = camera.scrollX * frenteParalaxeX;
+        mapaFrente.tilePositionY = camera.scrollY * frenteParalaxeY + frenteOffsetY;
+    }
+
+    // botão de menu de pause
+    if (Phaser.Input.Keyboard.JustDown(escKey)) {
+        togglePauseMenu();
+    }
+
+    updateEnemies();
+
+    // velocidade horizontal
+    player.body.setVelocityX(0);
+
+    //=========================
+    // MOVIMENTO
+    //=========================
+    let delta = game.loop.delta / 1000;
+
+    let wantsToRun = shiftKey.isDown;
+    let isMoving = cursors.left.isDown || cursors.right.isDown;
+    let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
+
+    let speed = canRun ? 450 : 300;
+
+    if (cursors.left.isDown) {
+        player.body.setVelocityX(-speed);
+        playerDirection = -1;
+    } else if (cursors.right.isDown) {
+        player.body.setVelocityX(speed);
+        playerDirection = 1;
+    }
+
+    if (canRun) {
+        stamina = Math.max(0, stamina - staminaDrain * delta);
+        if (stamina === 0) isExhausted = true;
+    } else {
+        stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+        if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+    }
+
+    let hudFrame = document.getElementById("hud-jogo");
+    if (
+        hudFrame &&
+        hudFrame.contentDocument &&
+        hudFrame.contentDocument.readyState === "complete" &&
+        hudFrame.contentWindow.atualizarStamina
+    ) {
+        hudFrame.contentWindow.atualizarStamina(stamina);
+    }
+
+    // Verifica se o jogador está perto de algum item
+    nearbyItem = null;
+    itemsGroup.children.iterate(function(item) {
+        if (!item || !item.active) return;
+
+        let dist = Phaser.Math.Distance.Between(
+            player.x,
+            player.y,
+            item.x,
+            item.y
+        );
+
+        if (dist < 100) {
+            nearbyItem = item;
+        }
+    });
+
+    if (nearbyItem) {
+        itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
+        itemPromptText.setVisible(true);
+    } else {
+        itemPromptText.setVisible(false);
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(interactKey) && nearbyItem) {
+        collectItem(nearbyItem);
+    }
+
+    //=========================
+    // PULO
+    //=========================
+    if (player.body.touching.down) {
+        jumpCount = 0;
+    }
+
+    if (
+        (Phaser.Input.Keyboard.JustDown(cursors.up) ||
+        Phaser.Input.Keyboard.JustDown(jumpKey)) &&
+        jumpCount < maxJumps
+    ) {
+        player.body.setVelocityY(-500);
+        jumpCount++;
+
+        if (jumpCount === 2) {
+            stamina = Math.max(0, stamina - 20);
+            if (stamina === 0) isExhausted = true;
+        }
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+        inventoryOpen = !inventoryOpen;
+        inventoryContainer.setVisible(inventoryOpen);
+        updateInventoryText();
+    }
+
+    let hudFrameInicial = document.getElementById("hud-jogo");
+    if (hudFrameInicial && hudFrameInicial.contentWindow) {
+        hudFrameInicial.contentWindow.atualizarVida(playerHealth);
+    }
+}
+
+
 //=========================
 // Cria um item no chão com sprite
 //=========================
@@ -512,157 +804,6 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     }
 }
 
-
-    //=========================
-    // roda 60fps, movimento, ia, controles
-    //=========================
-    function update() {
-        if (gamePaused) {
-            updatePauseMenuPosition(game.scene.scenes[0]);
-            player.body.setVelocityX(0);
-            return;
-        }
-
-        //=========================
-        // PARALAXE DO MAPA
-        //=========================
-        let camera = this.cameras.main;
-
-        if (nuvens) {
-            nuvens.tilePositionX =
-                camera.scrollX * nuvensParalaxeX +
-                game.loop.time * ventoNuvens * 0.01;
-
-            nuvens.tilePositionY =
-                camera.scrollY * nuvensParalaxeY +
-                nuvensOffsetY;
-        }
-
-        if (mapaFundo) {
-            mapaFundo.tilePositionX = camera.scrollX * fundoParalaxeX;
-            mapaFundo.tilePositionY = camera.scrollY * fundoParalaxeY + fundoOffsetY;
-        }
-
-        if (mapaMeio) {
-            mapaMeio.tilePositionX = camera.scrollX * meioParalaxeX;
-            mapaMeio.tilePositionY = camera.scrollY * meioParalaxeY + meioOffsetY;
-        }
-
-        if (mapaFrente) {
-            mapaFrente.tilePositionX = camera.scrollX * frenteParalaxeX;
-            mapaFrente.tilePositionY = camera.scrollY * frenteParalaxeY + frenteOffsetY;
-        }
-
-        // botão de menu de pause
-        if (Phaser.Input.Keyboard.JustDown(escKey)) {
-            togglePauseMenu();
-        }
-
-        updateEnemies();
-
-        // velocidade horizontal
-        player.body.setVelocityX(0);
-
-        //=========================
-        // MOVIMENTO
-        //=========================
-        let delta = game.loop.delta / 1000;
-
-        let wantsToRun = shiftKey.isDown;
-        let isMoving = cursors.left.isDown || cursors.right.isDown;
-        let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
-
-        let speed = canRun ? 450 : 300;
-
-        if (cursors.left.isDown) {
-            player.body.setVelocityX(-speed);
-            playerDirection = -1;
-        } else if (cursors.right.isDown) {
-            player.body.setVelocityX(speed);
-            playerDirection = 1;
-        }
-
-        if (canRun) {
-            stamina = Math.max(0, stamina - staminaDrain * delta);
-            if (stamina === 0) isExhausted = true;
-        } else {
-            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
-            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
-        }
-
-        let hudFrame = document.getElementById("hud-jogo");
-        if (
-            hudFrame &&
-            hudFrame.contentDocument &&
-            hudFrame.contentDocument.readyState === "complete" &&
-            hudFrame.contentWindow.atualizarStamina
-        ) {
-            hudFrame.contentWindow.atualizarStamina(stamina);
-        }
-
-        // Verifica se o jogador está perto de algum item
-        nearbyItem = null;
-        itemsGroup.children.iterate(function(item) {
-            if (!item || !item.active) return;
-
-            let dist = Phaser.Math.Distance.Between(
-                player.x,
-                player.y,
-                item.x,
-                item.y
-            );
-
-            if (dist < 100) {
-                nearbyItem = item;
-            }
-        });
-
-        if (nearbyItem) {
-            itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
-            itemPromptText.setVisible(true);
-        } else {
-            itemPromptText.setVisible(false);
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(interactKey) && nearbyItem) {
-            collectItem(nearbyItem);
-        }
-
-        //=========================
-        // PULO
-        //=========================
-        if (player.body.touching.down) {
-            jumpCount = 0;
-        }
-
-        if (
-            (Phaser.Input.Keyboard.JustDown(cursors.up) ||
-            Phaser.Input.Keyboard.JustDown(jumpKey)) &&
-            jumpCount < maxJumps
-        ) {
-            player.body.setVelocityY(-500);
-            jumpCount++;
-
-            if (jumpCount === 2) {
-                stamina = Math.max(0, stamina - 20);
-                if (stamina === 0) isExhausted = true;
-            }
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-            inventoryOpen = !inventoryOpen;
-            inventoryContainer.setVisible(inventoryOpen);
-            updateInventoryText();
-        }
-
-        let hudFrameInicial = document.getElementById("hud-jogo");
-        if (hudFrameInicial && hudFrameInicial.contentWindow) {
-            hudFrameInicial.contentWindow.atualizarVida(playerHealth);
-        }
-}
-//final do create==========================================================
-
-
 //=========================
 // Atualiza texto do inventário
 //=========================
@@ -682,11 +823,10 @@ function updateInventoryText() {
 }
 
 // Cria o menu de pausa, mas deixa ele invisível no começo.
-// Esse menu aparece quando o jogador aperta ESC.
 function createPauseMenu(scene) {
     pauseMenu = scene.add.container(0, 0);
 
-updatePauseMenuPosition(scene);
+    updatePauseMenuPosition(scene);
     pauseMenu.setVisible(false);
 
     let background = scene.add.graphics();
@@ -760,15 +900,14 @@ updatePauseMenuPosition(scene);
         );
     });
 }
-// Atualiza a posição do menu para ficar no centro da câmera.
-// Como a câmera segue o player, usamos scrollX e scrollY.
+
 function updatePauseMenuPosition(scene) {
     pauseMenu.setPosition(
         scene.cameras.main.scrollX + scene.cameras.main.width / 2,
         scene.cameras.main.scrollY + scene.cameras.main.height / 2
     );
 }
-// Cria um botão visual e clicável para o menu.
+
 function createMenuButton(scene, x, y, text, callback) {
     let button = scene.add.container(x, y);
 
@@ -830,7 +969,6 @@ function createMenuButton(scene, x, y, text, callback) {
     return button;
 }
 
-// Abre ou fecha o menu, dependendo do estado atual.
 function togglePauseMenu() {
     if (gamePaused) {
         closePauseMenu();
@@ -838,14 +976,11 @@ function togglePauseMenu() {
         openPauseMenu();
     }
 }
-// Abre o menu de pausa.
+
 function openPauseMenu() {
     gamePaused = true;
-
-    let scene = game.scene.scenes[0];
-
+    let scene = game.scene.scenes[1]; // Mudado para scenes[1]
     updatePauseMenuPosition(scene);
-
     pauseMenu.setVisible(true);
     scene.physics.pause();
 }
@@ -853,10 +988,8 @@ function openPauseMenu() {
 // Fecha o menu de pausa.
 function closePauseMenu() {
     gamePaused = false;
-
     pauseMenu.setVisible(false);
-
-    game.scene.scenes[0].physics.resume();
+    game.scene.scenes[1].physics.resume(); // Mudado para scenes[1]
 }
 
 //=========================
@@ -889,7 +1022,6 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemies.add(enemy);
     enemy.setDepth(10);
     return enemy;
-    
 }
 
 //=========================
@@ -919,21 +1051,20 @@ function hitPlayer(playerObject, enemy) {
         return;
     }
 
-    // Usa o dano específico do inimigo, ou 25 se não tiver definido
-playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));
+    playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));
 
-// Atualiza a barra de vida no hud
-let hudFrame = document.getElementById("hud-jogo");
-if (
-    hudFrame &&
-    hudFrame.contentDocument &&
-    hudFrame.contentDocument.readyState === "complete" &&
-    hudFrame.contentWindow.atualizarVida
-) {
-    hudFrame.contentWindow.atualizarVida(playerHealth);
-}
+    let hudFrame = document.getElementById("hud-jogo");
+    if (
+        hudFrame &&
+        hudFrame.contentDocument &&
+        hudFrame.contentDocument.readyState === "complete" &&
+        hudFrame.contentWindow.atualizarVida
+    ) {
+        hudFrame.contentWindow.atualizarVida(playerHealth);
+    }
 
     playerCanTakeDamage = false;
+    player.setSize(50, 50); // Mantém estabilidade visual no hitbox plano
 
     player.setFillStyle(0xff7777);
 
@@ -945,7 +1076,7 @@ if (
 
     player.body.setVelocityY(-250);
 
-    let scene = game.scene.scenes[0];
+    let scene = game.scene.scenes[1]; // Mudado para scenes[1]
 
     scene.time.delayedCall(800, function() {
         playerCanTakeDamage = true;
@@ -961,14 +1092,12 @@ if (
 // Reinicia o jogador ao morrer
 //=========================
 function respawnPlayer() {
-    // Reseta vida para 100 e atualiza a barra
-playerHealth = 100;
+    playerHealth = 100;
 
-let hudFrame = document.getElementById("hud-jogo");
-if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
-    hudFrame.contentWindow.atualizarVida(playerHealth);
-}
-
+    let hudFrame = document.getElementById("hud-jogo");
+    if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
+        hudFrame.contentWindow.atualizarVida(playerHealth);
+    }
 
     player.setPosition(1000, 300);
     player.body.setVelocity(0, 0);
@@ -1033,10 +1162,9 @@ function playerAttack(scene) {
 //=========================
 function damageEnemy(enemy) {
     enemy.health--;
-
     enemy.setFillStyle(0xffcc66);
 
-    let scene = game.scene.scenes[0];
+    let scene = game.scene.scenes[1]; // Mudado para scenes[1]
 
     if (enemy.health <= 0) {
         enemy.destroy();
