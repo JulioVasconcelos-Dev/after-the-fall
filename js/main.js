@@ -55,14 +55,14 @@ let mapWorldWidth = 18000;
 let mapWorldHeight = 720;
 
 // Velocidade do paralaxe
-let fundoParalaxeX = 0.25;
+let fundoParalaxeX = 0.15;
 let fundoParalaxeY = 0.10;
 
 let meioParalaxeX = 1;
 let meioParalaxeY = 1;
 
-let frenteParalaxeX = 1.12;
-let frenteParalaxeY = 1.05;
+let frenteParalaxeX = 1.40;
+let frenteParalaxeY = 1.25;
 
 let nuvensParalaxeX = 0.08;
 let nuvensParalaxeY = 0.03;
@@ -75,10 +75,11 @@ let frenteEscala = 1.9;
 let nuvensEscala = 1.8;
 
 // Ajuste fino vertical das camadas
-let fundoOffsetY = 150;
+let fundoOffsetY = 200;
 let meioOffsetY = 150;
 let frenteOffsetY = 290;
 let nuvensOffsetY = 150;
+let margemMapaResize = 300;
 console.log("JS FUNCIONANDO");
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
@@ -188,6 +189,13 @@ function create() {
         redimensionarTelaDoJogo(this, gameSize.width, gameSize.height);
     }, this);
 
+    window.addEventListener("resize", () => {
+    setTimeout(() => {
+        redimensionarTelaDoJogo(this, window.innerWidth, window.innerHeight);
+    }, 80);
+    });
+
+    redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
     //=========================
     // Ajusta as camadas quando a tela muda de tamanho
     //=========================
@@ -457,41 +465,49 @@ function collectItem(item) {
 
     item.destroy();
 }
-    //=========================
-    // Ajusta as camadas quando a tela muda de tamanho
-    //=========================
-    function redimensionarTelaDoJogo(scene, largura, altura) {
-        scene.cameras.main.setViewport(0, 0, largura, altura);
-        scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
 
-        if (nuvens) {
-            nuvens.setPosition(0, 0);
-            nuvens.setSize(largura, altura);
-        }
+//=========================
+// Ajusta as camadas quando a tela muda de tamanho
+//=========================
+function redimensionarTelaDoJogo(scene, largura, altura) {
+    let larguraFinal = largura || window.innerWidth;
+    let alturaFinal = altura || window.innerHeight;
 
-        if (mapaFundo) {
-            mapaFundo.setPosition(0, 0);
-            mapaFundo.setSize(largura, altura);
-        }
+    scene.cameras.main.setViewport(0, 0, larguraFinal, alturaFinal);
+    scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
 
-        if (mapaMeio) {
-            mapaMeio.setPosition(0, 0);
-            mapaMeio.setSize(largura, altura);
-        }
+    let alturaCamada = alturaFinal + margemMapaResize;
+    let yCamada = -margemMapaResize / 2;
 
-        if (mapaFrente) {
-            mapaFrente.setPosition(0, 0);
-            mapaFrente.setSize(largura, altura);
-        }
-
-        if (inventoryContainer) {
-            inventoryContainer.setPosition(largura / 2, altura / 2);
-        }
-
-        if (pauseMenu) {
-            updatePauseMenuPosition(scene);
-        }
+    if (nuvens) {
+        nuvens.setPosition(0, yCamada);
+        nuvens.setSize(larguraFinal, alturaCamada);
     }
+
+    if (mapaFundo) {
+        mapaFundo.setPosition(0, yCamada);
+        mapaFundo.setSize(larguraFinal, alturaCamada);
+    }
+
+    if (mapaMeio) {
+        mapaMeio.setPosition(0, yCamada);
+        mapaMeio.setSize(larguraFinal, alturaCamada);
+    }
+
+    if (mapaFrente) {
+        mapaFrente.setPosition(0, yCamada);
+        mapaFrente.setSize(larguraFinal, alturaCamada);
+    }
+
+    if (inventoryContainer) {
+        inventoryContainer.setPosition(larguraFinal / 2, alturaFinal / 2);
+    }
+
+    if (pauseMenu) {
+        updatePauseMenuPosition(scene);
+    }
+}
+
 
     //=========================
     // roda 60fps, movimento, ia, controles
@@ -642,147 +658,6 @@ function collectItem(item) {
 }
 //final do create==========================================================
 
-
-    //=========================
-    // PARALAXE DO MAPA
-    //=========================
-    let camera = this.cameras.main;
-
-    if (nuvens) {
-        nuvens.tilePositionX =
-            camera.scrollX * nuvensParalaxeX +
-            game.loop.time * ventoNuvens * 0.01;
-
-        nuvens.tilePositionY =
-            camera.scrollY * nuvensParalaxeY +
-            nuvensOffsetY;
-    }
-
-    if (mapaFundo) {
-        mapaFundo.tilePositionX = camera.scrollX * fundoParalaxeX;
-        mapaFundo.tilePositionY = camera.scrollY * fundoParalaxeY + fundoOffsetY;
-    }
-
-    if (mapaMeio) {
-        mapaMeio.tilePositionX = camera.scrollX * meioParalaxeX;
-        mapaMeio.tilePositionY = camera.scrollY * meioParalaxeY + meioOffsetY;
-    }
-
-    if (mapaFrente) {
-        mapaFrente.tilePositionX = camera.scrollX * frenteParalaxeX;
-        mapaFrente.tilePositionY = camera.scrollY * frenteParalaxeY + frenteOffsetY;
-    }
-
-    //botao de menu de pause
-    if (Phaser.Input.Keyboard.JustDown(escKey)) {
-    togglePauseMenu();
-}
-updateEnemies();
-    // velocidade horizontal
-    player.body.setVelocityX(0);
-
-    //=========================
-    // MOVIMENTO
-    //=========================
-
-    // [STAMINA] Calcula delta em segundos para drenar/regen frame-independent
-let delta = game.loop.delta / 1000;
-
-// [STAMINA] Só corre se: Shift pressionado + se movendo + tem stamina + não está exausto
-let wantsToRun = shiftKey.isDown;
-let isMoving = cursors.left.isDown || cursors.right.isDown;
-let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
-
-// [STAMINA] Velocidade: 300 normal, 520 correndo
-let speed = canRun ? 450 : 300;
-
-if (cursors.left.isDown) {
-    player.body.setVelocityX(-speed);
-    playerDirection = -1;
-} else if (cursors.right.isDown) {
-    player.body.setVelocityX(speed);
-    playerDirection = 1;
-}
-
-// [STAMINA] Drena stamina enquanto corre
-if (canRun) {
-    stamina = Math.max(0, stamina - staminaDrain * delta);
-    if (stamina === 0) isExhausted = true; // bloqueia corrida ao zerar
-} else {
-    // [STAMINA] Regenera quando não está correndo
-    stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
-    // [STAMINA] Desbloqueia corrida após recuperar stamina mínima
-    if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
-}
-
-// [STAMINA] Envia o valor atual para a barra do hud.html
-let hudFrame = document.getElementById("hud-jogo");
-if (
-    hudFrame &&
-    hudFrame.contentDocument &&
-    hudFrame.contentDocument.readyState === "complete" &&
-    hudFrame.contentWindow.atualizarStamina
-) {
-    hudFrame.contentWindow.atualizarStamina(stamina);
-}
-
-// Verifica se o jogador está perto de algum item
-nearbyItem = null;
-itemsGroup.children.iterate(function(item) {
-    if (!item || !item.active) return;
-    let dist = Phaser.Math.Distance.Between(player.x, player.y, item.x, item.y);
-    if (dist < 100) {
-        nearbyItem = item;
-    }
-});
-
-// Mostra ou esconde o prompt
-if (nearbyItem) {
-    itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
-    itemPromptText.setVisible(true);
-} else {
-    itemPromptText.setVisible(false);
-}
-
-// Interação com F
-if (Phaser.Input.Keyboard.JustDown(interactKey) && nearbyItem) {
-    collectItem(nearbyItem);
-}
-
-    //=========================
-    // PULO
-    //=========================
-
-    if (player.body.touching.down) {
-    jumpCount = 0;
-}
-
-if (
-    (Phaser.Input.Keyboard.JustDown(cursors.up) ||
-    Phaser.Input.Keyboard.JustDown(jumpKey)) &&
-    jumpCount < maxJumps
-) {
-    player.body.setVelocityY(-500);
-    jumpCount++;
-
-    // [STAMINA] Pulo duplo (segundo pulo) gasta 20 de stamina
-    if (jumpCount === 2) {
-        stamina = Math.max(0, stamina - 20);
-        if (stamina === 0) isExhausted = true;
-    }
-}
-
-if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-    inventoryOpen = !inventoryOpen;
-
-    inventoryContainer.setVisible(inventoryOpen);
-
-    updateInventoryText();
-}
-let hudFrameInicial = document.getElementById("hud-jogo");
-if (hudFrameInicial && hudFrameInicial.contentWindow) {
-    hudFrameInicial.contentWindow.atualizarVida(playerHealth);
-}
 
 //=========================
 // Atualiza texto do inventário
