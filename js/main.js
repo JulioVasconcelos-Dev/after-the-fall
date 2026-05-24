@@ -454,7 +454,7 @@ function create() {
     player.body.setCollideWorldBounds(true);
     
     //camera acompanha player (bug)
-    this.cameras.main.startFollow(player, true, 0.06, 0.06); //ativa smoth
+    this.cameras.main.startFollow(player, false); //ativa smoth
     this.cameras.main.setDeadzone(300, 200); //"folga"
     this.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight); //ate onde a camera vai
     this.cameras.main.roundPixels = true;
@@ -594,28 +594,30 @@ function update() {
     let camera = this.cameras.main;
 
     if (nuvens) {
-        nuvens.tilePositionX =
+        nuvens.tilePositionX = Math.round(
             camera.scrollX * nuvensParalaxeX +
-            game.loop.time * ventoNuvens * 0.01;
+            game.loop.time * ventoNuvens * 0.01
+        );
 
-        nuvens.tilePositionY =
+        nuvens.tilePositionY = Math.round(
             camera.scrollY * nuvensParalaxeY +
-            nuvensOffsetY;
+            nuvensOffsetY
+        );
     }
 
     if (mapaFundo) {
-        mapaFundo.tilePositionX = camera.scrollX * fundoParalaxeX;
-        mapaFundo.tilePositionY = camera.scrollY * fundoParalaxeY + fundoOffsetY;
+        mapaFundo.tilePositionX = Math.round(camera.scrollX * fundoParalaxeX);
+        mapaFundo.tilePositionY = Math.round(camera.scrollY * fundoParalaxeY + fundoOffsetY);
     }
 
     if (mapaMeio) {
-        mapaMeio.tilePositionX = camera.scrollX * meioParalaxeX;
-        mapaMeio.tilePositionY = camera.scrollY * meioParalaxeY + meioOffsetY;
+        mapaMeio.tilePositionX = Math.round(camera.scrollX * meioParalaxeX);
+        mapaMeio.tilePositionY = Math.round(camera.scrollY * meioParalaxeY + meioOffsetY);
     }
 
     if (mapaFrente) {
-        mapaFrente.tilePositionX = camera.scrollX * frenteParalaxeX;
-        mapaFrente.tilePositionY = camera.scrollY * frenteParalaxeY + frenteOffsetY;
+        mapaFrente.tilePositionX = Math.round(camera.scrollX * frenteParalaxeX);
+        mapaFrente.tilePositionY = Math.round(camera.scrollY * frenteParalaxeY + frenteOffsetY);
     }
 
     // botão de menu de pause
