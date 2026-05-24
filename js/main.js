@@ -84,11 +84,14 @@ console.log("JS FUNCIONANDO");
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
 
+    pixelArt: true,
+    roundPixels: true,
+
     //Tamanho da tela
-scale: {
-    mode: Phaser.Scale.RESIZE,
-    autoCenter: Phaser.Scale.CENTER_BOTH
-},
+    scale: {
+        mode: Phaser.Scale.RESIZE,
+        autoCenter: Phaser.Scale.CENTER_BOTH
+    },
     backgroundColor: "#000000",
 
     //Física do jogo
@@ -430,6 +433,7 @@ escKey = this.input.keyboard.addKey(
 );
 
 createPauseMenu(this);
+
 }
 //=========================
 // Cria um item no chão com sprite
