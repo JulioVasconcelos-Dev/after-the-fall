@@ -167,3 +167,4 @@ Adicões artisticas:
     -> duplicar sprites para melhor qualidade
     -> caso pese voltar aos originais
     -> ajustar sprites dos itens
+    
