@@ -45,3 +45,5 @@ Protótipo de movimentação funcionando
     Itens integrados
     Uso dos itens integrados
 
+20:09 sistema de inventario novo, com upgrades de arma.    
+

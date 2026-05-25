@@ -2,16 +2,6 @@ let player; //player
 let cursors;
 let ground; //chão
 let jumpKey; // pular com espaço
-let inventory = []; //inventario
-let inventoryText;
-let inventoryBox; //borda do inventario
-let inventoryOverlay;
-let inventoryOpen = false;
-let inventoryKey; //tecla do inventario
-let items;
-let inventorySlots = [];
-let inventoryTitle;
-let inventoryContainer;
 let pauseMenu;
 let pauseTitle;
 let continueButton;
@@ -393,10 +383,6 @@ function create() {
             mapaFrente.setSize(largura, altura);
         }
 
-        if (inventoryContainer) {
-            inventoryContainer.setPosition(largura / 2, altura / 2);
-        }
-
         if (pauseMenu) {
             updatePauseMenuPosition(scene);
         }
@@ -530,10 +516,6 @@ itemPromptText.setVisible(false);
 createHandHud(this);
 updateSelectedItemText();
 
- // tecla do inventário
-    inventoryKey = this.input.keyboard.addKey(
-        Phaser.Input.Keyboard.KeyCodes.E
-    );
 
 
     // caixa visual do ataque
@@ -554,62 +536,13 @@ updateSelectedItemText();
         useSelectedHandItem(this);
     }, this);
 
-// container central do inventário
-inventoryContainer = this.add.container(
-    this.scale.width / 2,
-    this.scale.height / 2
-);
-
-inventoryContainer.setScrollFactor(0);
-inventoryContainer.setVisible(false);
-
-// janela do inventário
-inventoryBox = this.add.graphics();
-
-inventoryBox.fillStyle(0x111111, 0.96);
-inventoryBox.fillRoundedRect(-350, -250, 700, 500, 28);
-
-inventoryBox.lineStyle(4, 0xffffff, 1);
-inventoryBox.strokeRoundedRect(-350, -250, 700, 500, 28);
-
-// título do inventário
-inventoryTitle = this.add.text(
-    0,
-    -215,
-    "INVENTÁRIO",
-    {
-        fontSize: "30px",
-        fill: "#ffffff"
-    }
-);
-
-inventoryTitle.setOrigin(0.5);
-
-// texto/itens do inventário
-inventoryText = this.add.text(
-    -320,
-    -150,
-    "",
-    {
-        fontSize: "24px",
-        fill: "#ffffff",
-        align: "left",
-        wordWrap: {
-            width: 620
-        }
-    }
-);
-
-inventoryContainer.add(inventoryBox);
-inventoryContainer.add(inventoryTitle);
-inventoryContainer.add(inventoryText);
-
-
 escKey = this.input.keyboard.addKey(
     Phaser.Input.Keyboard.KeyCodes.ESC
 );
 
 createPauseMenu(this);
+
+criarInventario(this);
 
 }
 //final do create==========================================================
@@ -680,6 +613,14 @@ function update() {
     if (Phaser.Input.Keyboard.JustDown(escKey)) {
         togglePauseMenu();
     }
+
+if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+    if (inventoryOpen) {
+        fecharInventario();
+    } else {
+        abrirInventario();
+    }
+}
 
     updateEnemies();
 
@@ -772,17 +713,6 @@ function update() {
         }
     }
 
-    if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-    inventoryOpen = !inventoryOpen;
-    inventoryContainer.setVisible(inventoryOpen);
-    
-    // GARANTE QUE O INVENTÁRIO FICA À FRENTE DO JOGADOR E INIMIGOS
-    if (inventoryOpen) {
-        inventoryContainer.setDepth(999);
-    }
-    
-    updateInventoryText();
-}
 
     let hudFrameInicial = document.getElementById("hud-jogo");
     if (hudFrameInicial && hudFrameInicial.contentWindow) {
@@ -809,24 +739,6 @@ function createItem(scene, x, y, itemKey) {
     return item;
 }
 
-//=========================
-// Coleta o item e adiciona ao inventário
-//=========================
-function collectItem(item) {
-    if (!item || !item.active) {
-        return;
-    }
-
-    inventory.push(item.itemKey);
-
-    updateInventoryText();
-    updateSelectedItemText();
-
-    itemPromptText.setVisible(false);
-    nearbyItem = null;
-
-    item.destroy();
-}
 
 function createHandHud(scene) {
     handHudContainer = scene.add.container(0, 0);
@@ -916,13 +828,9 @@ function createHandHudSlot(scene, itemKey, slotNumber, x, y) {
 
 function getInventoryCount(itemKey) {
     let count = 0;
-
     inventory.forEach(function(item) {
-        if (item === itemKey) {
-            count++;
-        }
+        if (item === itemKey) count++;
     });
-
     return count;
 }
 
@@ -1014,28 +922,18 @@ function selectHandItem(itemKey) {
 
 function removeInventoryItem(itemKey) {
     let index = inventory.indexOf(itemKey);
-
-    if (index === -1) {
-        return false;
-    }
-
+    if (index === -1) return false;
     inventory.splice(index, 1);
-    updateInventoryText();
     updateSelectedItemText();
-
     if (selectedHandItem === itemKey && !hasInventoryItem(itemKey)) {
         selectedHandItem = "espada";
     }
-
     updateSelectedItemText();
-
     return true;
 }
 
 function useSelectedHandItem(scene) {
-    if (gamePaused) {
-        return;
-    }
+    if (gamePaused) return;
 
     if (selectedHandItem === "espada") {
         playerAttack(scene);
@@ -1152,47 +1050,11 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
         mapaFrente.setSize(larguraFinal, alturaCamada);
     }
 
-    if (inventoryContainer) {
-        inventoryContainer.setPosition(larguraFinal / 2, alturaFinal / 2);
-    }
-
     updateHandHudPosition(largura, altura);
 
     if (pauseMenu) {
         updatePauseMenuPosition(scene);
     }
-}
-
-//=========================
-// Atualiza texto do inventário
-//=========================
-function updateInventoryText() {
-    if (inventory.length === 0) {
-        inventoryText.setText("Vazio");
-        return;
-    }
-
-    let counts = {};
-
-    inventory.forEach(function(itemKey) {
-        if (!counts[itemKey]) {
-            counts[itemKey] = 0;
-        }
-
-        counts[itemKey]++;
-    });
-
-    let text = "";
-    let index = 1;
-
-    Object.keys(counts).forEach(function(itemKey) {
-        let itemName = ITEM_DATA[itemKey].name;
-
-        text += index + ". " + itemName + " x" + counts[itemKey] + "\n";
-        index++;
-    });
-
-    inventoryText.setText(text);
 }
 
 // Cria o menu de pausa, mas deixa ele invisível no começo.
@@ -1553,9 +1415,10 @@ function damageEnemy(enemy) {
     let scene = game.scene.scenes[1]; // Mudado para scenes[1]
 
     if (enemy.health <= 0) {
-        enemy.destroy();
-        return;
-    }
+    adicionarAlmas(50);
+    enemy.destroy();
+    return;
+}
 
     scene.time.delayedCall(150, function() {
         if (enemy.active) {

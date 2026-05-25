@@ -129,30 +129,38 @@
     </div>
 
     <script>
-        const vidaMaxima = 100;
-        const staminaMaxima = 100;
+    let vidaMaxima = 100;
+    let staminaMaxima = 100;
 
-        window.atualizarVida = function(vidaAtual) {
-            let vidaValidada = Math.max(0, Math.min(vidaMaxima, vidaAtual));
-            let porcentagem = (vidaValidada / vidaMaxima) * 100;
-            
-            document.getElementById('barra-vida').style.width = porcentagem + '%';
-            document.getElementById('texto-vida').textContent = Math.round(vidaValidada) + '/' + vidaMaxima;
-            
-            // Ativa o alarme do bunker se a vida cair para 30 ou menos
-            if (vidaValidada <= 30) {
-                document.getElementById('status-vida-box').classList.add('vida-critica');
-            } else {
-                document.getElementById('status-vida-box').classList.remove('vida-critica');
-            }
-        };
+    window.atualizarVida = function(vidaAtual) {
+        let vidaValidada = Math.max(0, Math.min(vidaMaxima, vidaAtual));
+        let porcentagem = (vidaValidada / vidaMaxima) * 100;
+        
+        document.getElementById('barra-vida').style.width = porcentagem + '%';
+        document.getElementById('texto-vida').textContent = Math.round(vidaValidada) + '/' + vidaMaxima;
+        
+        if (vidaValidada <= 30) {
+            document.getElementById('status-vida-box').classList.add('vida-critica');
+        } else {
+            document.getElementById('status-vida-box').classList.remove('vida-critica');
+        }
+    };
 
-        window.atualizarStamina = function(staminaAtual) {
-            let staminaValidada = Math.max(0, Math.min(staminaMaxima, staminaAtual));
-            
-            document.getElementById('barra-stamina').style.width = staminaValidada + '%';
-            document.getElementById('texto-stamina').textContent = Math.round(staminaValidada) + '/100';
-        };
-    </script>
+    window.atualizarStamina = function(staminaAtual) {
+        let staminaValidada = Math.max(0, Math.min(staminaMaxima, staminaAtual));
+        let porcentagem = (staminaValidada / staminaMaxima) * 100;
+        
+        document.getElementById('barra-stamina').style.width = porcentagem + '%';
+        document.getElementById('texto-stamina').textContent = Math.round(staminaValidada) + '/' + staminaMaxima;
+    };
+
+    window.atualizarVidaMaxima = function(novoMax) {
+        vidaMaxima = novoMax;
+    };
+
+    window.atualizarStaminaMaxima = function(novoMax) {
+        staminaMaxima = novoMax;
+    };
+</script>
 </body>
 </html>
