@@ -639,7 +639,7 @@ function update() {
     let isMoving = cursors.left.isDown || cursors.right.isDown;
     let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
 
-    let speed = canRun ? 450 : 300;
+    let speed = canRun ? 400 : 160;
 
     if (cursors.left.isDown) {
         player.body.setVelocityX(-speed);

@@ -158,7 +158,7 @@ Adições atuais:
     -> sistema pra mostrar qual item está na mão (espada, agua benta)
     -> botar botão (1,2,3) pra alternar item (tipo cs)
     -> usar agua benta como ataque, paraliza inimigo e da veneno
-    -> diminuir velocidade do personagem andando (pra fazer jus com a animação)
+    -> diminuir velocidade do personagem andando (pra fazer jus com a animação) - FEITO!
 
 Adicões artisticas:
     -> tirar os postes
