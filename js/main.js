@@ -49,7 +49,7 @@ const ITEM_DATA = {
         consumable: true
     },
     cruz: {
-        name: "Terço / Cruz",
+        name: "Cruz",
         consumable: true,
         healAmount: 40
     }
@@ -58,7 +58,7 @@ let handHudContainer;
 let handHudSlots = {};
 let handHudMessageText;
 
-let handHudWidth = 360;
+let handHudWidth = 390;
 let handHudHeight = 155;
 let handHudMargin = 22;
 // [STAMINA] Variáveis do sistema de stamina
@@ -835,7 +835,7 @@ function createHandHud(scene) {
 
     let background = scene.add.graphics();
 
-    background.fillStyle(0x080a0d, 0.55);
+    background.fillStyle(0x080a0d, 0.30);
     background.fillRoundedRect(0, 0, handHudWidth, handHudHeight, 6);
 
     background.lineStyle(2, 0x2d333f, 1);
