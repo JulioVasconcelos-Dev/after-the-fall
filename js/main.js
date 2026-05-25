@@ -34,6 +34,33 @@ let itemsGroup;          // grupo com os itens do chão
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
 let nearbyItem = null;   // item que o jogador está perto no momento
 let interactKey;         // tecla F
+// [ITENS NA MÃO]
+let slotKeys;
+let selectedHandItem = "espada";
+let selectedItemText;
+
+const ITEM_DATA = {
+    espada: {
+        name: "A Palavra de Deus",
+        consumable: false
+    },
+    agua_benta: {
+        name: "Água Benta",
+        consumable: true
+    },
+    cruz: {
+        name: "Terço / Cruz",
+        consumable: true,
+        healAmount: 40
+    }
+};
+let handHudContainer;
+let handHudSlots = {};
+let handHudMessageText;
+
+let handHudWidth = 360;
+let handHudHeight = 155;
+let handHudMargin = 22;
 // [STAMINA] Variáveis do sistema de stamina
 let stamina = 100;
 let maxStamina = 100;
@@ -261,8 +288,7 @@ function loadingCreate() {
     });
 }
 
-    // Quando terminar o loading, inicia a cena do jogo principal
-    this.scene.start('CenaJogo');
+
 
 
 
@@ -476,12 +502,19 @@ shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
 // Tecla de interação
 interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
 
+// Teclas para selecionar item na mão
+slotKeys = this.input.keyboard.addKeys({
+    espada: Phaser.Input.Keyboard.KeyCodes.ONE,
+    aguaBenta: Phaser.Input.Keyboard.KeyCodes.TWO,
+    cruz: Phaser.Input.Keyboard.KeyCodes.THREE
+});
+
 // Grupo de itens do chão
 itemsGroup = this.physics.add.staticGroup();
 
 // Cria os dois itens (com imagem carregada no preload)
-createItem(this, 1350, 635, "cruz", "Cruz Sagrada");
-createItem(this, 1900, 635, "agua_benta", "Água Benta");
+createItem(this, 1350, 635, "cruz");
+createItem(this, 1900, 635, "agua_benta");
 
 // Texto de prompt — aparece perto do item
 itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
@@ -492,6 +525,10 @@ itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
 });
 itemPromptText.setDepth(200);
 itemPromptText.setVisible(false);
+
+// Texto mostrando o item equipado
+createHandHud(this);
+updateSelectedItemText();
 
  // tecla do inventário
     inventoryKey = this.input.keyboard.addKey(
@@ -514,7 +551,7 @@ itemPromptText.setVisible(false);
 
     // ataque com clique do mouse
     this.input.on("pointerdown", function() {
-        playerAttack(this);
+        useSelectedHandItem(this);
     }, this);
 
 // container central do inventário
@@ -586,6 +623,25 @@ function update() {
         updatePauseMenuPosition(game.scene.scenes[1]); // Mudado para scenes[1] pois a do jogo virou a segunda
         player.body.setVelocityX(0);
         return;
+    }
+
+    if (gamePaused) {
+        updatePauseMenuPosition(game.scene.scenes[0]);
+        player.body.setVelocityX(0);
+        return;
+    }
+
+    // Seleção de item na mão
+    if (Phaser.Input.Keyboard.JustDown(slotKeys.espada)) {
+        selectHandItem("espada");
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(slotKeys.aguaBenta)) {
+        selectHandItem("agua_benta");
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(slotKeys.cruz)) {
+        selectHandItem("cruz");
     }
 
     //=========================
@@ -738,17 +794,18 @@ function update() {
 //=========================
 // Cria um item no chão com sprite
 //=========================
-function createItem(scene, x, y, textureKey, itemName) {
-    let item = itemsGroup.create(x, y, textureKey);
+function createItem(scene, x, y, itemKey) {
+    let item = itemsGroup.create(x, y, itemKey);
 
     item.setDisplaySize(40, 40);
-    item.setDepth(20);
+    item.setDepth(12);
 
-    item.itemName = itemName;
+    item.itemKey = itemKey;
+    item.itemName = ITEM_DATA[itemKey].name;
 
     item.body.setSize(40, 40);
     item.refreshBody();
-    item.setDepth(12);
+
     return item;
 }
 
@@ -760,14 +817,306 @@ function collectItem(item) {
         return;
     }
 
-    inventory.push(item.itemName);
+    inventory.push(item.itemKey);
 
     updateInventoryText();
+    updateSelectedItemText();
 
     itemPromptText.setVisible(false);
     nearbyItem = null;
 
     item.destroy();
+}
+
+function createHandHud(scene) {
+    handHudContainer = scene.add.container(0, 0);
+    handHudContainer.setScrollFactor(0);
+    handHudContainer.setDepth(500);
+
+    let background = scene.add.graphics();
+
+    background.fillStyle(0x080a0d, 0.55);
+    background.fillRoundedRect(0, 0, handHudWidth, handHudHeight, 6);
+
+    background.lineStyle(2, 0x2d333f, 1);
+    background.strokeRoundedRect(0, 0, handHudWidth, handHudHeight, 6);
+
+    let title = scene.add.text(14, 10, "EQUIPAMENTO", {
+        fontSize: "13px",
+        fill: "#a3aed0",
+        fontFamily: "Courier New"
+    });
+
+    handHudContainer.add(background);
+    handHudContainer.add(title);
+
+    createHandHudSlot(scene, "espada", 1, 14, 34);
+    createHandHudSlot(scene, "agua_benta", 2, 14, 70);
+    createHandHudSlot(scene, "cruz", 3, 14, 106);
+
+    handHudMessageText = scene.add.text(14, 134, "", {
+        fontSize: "12px",
+        fill: "#ffcc66",
+        fontFamily: "Courier New"
+    });
+
+    handHudContainer.add(handHudMessageText);
+
+    updateHandHudPosition(scene.scale.width, scene.scale.height);
+}
+function updateHandHudPosition(largura, altura) {
+    if (!handHudContainer) {
+        return;
+    }
+
+    handHudContainer.setPosition(
+        largura - handHudWidth - handHudMargin,
+        altura - handHudHeight - handHudMargin
+    );
+}
+function createHandHudSlot(scene, itemKey, slotNumber, x, y) {
+    let slotContainer = scene.add.container(x, y);
+
+    let box = scene.add.graphics();
+
+    let numberText = scene.add.text(10, 6, String(slotNumber), {
+        fontSize: "14px",
+        fill: "#d1d5db",
+        fontFamily: "Courier New"
+    });
+
+    let nameText = scene.add.text(38, 5, "", {
+        fontSize: "13px",
+        fill: "#ffffff",
+        fontFamily: "Courier New"
+    });
+
+    let countText = scene.add.text(285, 6, "", {
+        fontSize: "13px",
+        fill: "#a3aed0",
+        fontFamily: "Courier New"
+    });
+
+    slotContainer.add(box);
+    slotContainer.add(numberText);
+    slotContainer.add(nameText);
+    slotContainer.add(countText);
+
+    handHudContainer.add(slotContainer);
+
+    handHudSlots[itemKey] = {
+        box: box,
+        numberText: numberText,
+        nameText: nameText,
+        countText: countText,
+        itemKey: itemKey
+    };
+}
+
+
+function getInventoryCount(itemKey) {
+    let count = 0;
+
+    inventory.forEach(function(item) {
+        if (item === itemKey) {
+            count++;
+        }
+    });
+
+    return count;
+}
+
+function updateSelectedItemText(extraMessage = "") {
+    if (!handHudContainer) {
+        return;
+    }
+
+    updateHandHudSlot("espada");
+    updateHandHudSlot("agua_benta");
+    updateHandHudSlot("cruz");
+
+    handHudMessageText.setText(extraMessage);
+}
+
+function updateHandHudSlot(itemKey) {
+    let slot = handHudSlots[itemKey];
+
+    if (!slot) {
+        return;
+    }
+
+    let isSelected = selectedHandItem === itemKey;
+    let count = getInventoryCount(itemKey);
+    let hasItem = itemKey === "espada" || count > 0;
+
+    slot.box.clear();
+
+    if (isSelected) {
+        slot.box.fillStyle(0x3a2f15, 0.95);
+        slot.box.lineStyle(2, 0xffcc66, 1);
+    } else {
+        slot.box.fillStyle(0x11151b, 0.92);
+        slot.box.lineStyle(1, 0x2d333f, 1);
+    }
+
+    if (!hasItem) {
+        slot.box.fillStyle(0x07090c, 0.75);
+        slot.box.lineStyle(1, 0x20242c, 1);
+    }
+
+    slot.box.fillRoundedRect(0, 0, 272, 28, 4);
+    slot.box.strokeRoundedRect(0, 0, 272, 28, 4);
+
+    slot.numberText.setColor(isSelected ? "#ffcc66" : "#d1d5db");
+
+    if (itemKey === "espada") {
+        slot.nameText.setText("A PALAVRA DE DEUS");
+        slot.nameText.setColor("#ffffff");
+        slot.countText.setText("PADRÃO");
+        slot.countText.setColor("#a3aed0");
+        return;
+    }
+
+    if (!hasItem) {
+        slot.nameText.setText("VAZIO");
+        slot.nameText.setColor("#606875");
+        slot.countText.setText(ITEM_DATA[itemKey].name.toUpperCase());
+        slot.countText.setColor("#505866");
+        return;
+    }
+
+    slot.nameText.setText(ITEM_DATA[itemKey].name.toUpperCase());
+    slot.nameText.setColor("#ffffff");
+    slot.countText.setText("x" + count);
+    slot.countText.setColor("#ffcc66");
+}
+
+function hasInventoryItem(itemKey) {
+    return inventory.includes(itemKey);
+}
+
+function selectHandItem(itemKey) {
+    if (itemKey === "espada") {
+        selectedHandItem = "espada";
+        updateSelectedItemText();
+        return;
+    }
+
+    if (!hasInventoryItem(itemKey)) {
+        updateSelectedItemText("Você não tem " + ITEM_DATA[itemKey].name);
+        return;
+    }
+
+    selectedHandItem = itemKey;
+    updateSelectedItemText();
+}
+
+
+function removeInventoryItem(itemKey) {
+    let index = inventory.indexOf(itemKey);
+
+    if (index === -1) {
+        return false;
+    }
+
+    inventory.splice(index, 1);
+    updateInventoryText();
+    updateSelectedItemText();
+
+    if (selectedHandItem === itemKey && !hasInventoryItem(itemKey)) {
+        selectedHandItem = "espada";
+    }
+
+    updateSelectedItemText();
+
+    return true;
+}
+
+function useSelectedHandItem(scene) {
+    if (gamePaused) {
+        return;
+    }
+
+    if (selectedHandItem === "espada") {
+        playerAttack(scene);
+        return;
+    }
+
+    if (!hasInventoryItem(selectedHandItem)) {
+        selectedHandItem = "espada";
+        updateSelectedItemText();
+        return;
+    }
+
+    if (selectedHandItem === "cruz") {
+        useCruz();
+        return;
+    }
+
+    if (selectedHandItem === "agua_benta") {
+        useAguaBenta(scene);
+        return;
+    }
+}
+
+function useCruz() {
+    if (playerHealth >= playerMaxHealth) {
+        updateSelectedItemText("Vida cheia");
+        return;
+    }
+
+    playerHealth = Math.min(
+        playerMaxHealth,
+        playerHealth + ITEM_DATA.cruz.healAmount
+    );
+
+    let hudFrame = document.getElementById("hud-jogo");
+
+    if (
+        hudFrame &&
+        hudFrame.contentWindow &&
+        hudFrame.contentWindow.atualizarVida
+    ) {
+        hudFrame.contentWindow.atualizarVida(playerHealth);
+    }
+
+    removeInventoryItem("cruz");
+}
+
+function useAguaBenta(scene) {
+    removeInventoryItem("agua_benta");
+
+    let projectile = scene.add.circle(
+        player.x + playerDirection * 40,
+        player.y,
+        8,
+        0x66ccff
+    );
+
+    projectile.setDepth(25);
+
+    scene.physics.add.existing(projectile);
+
+    projectile.body.setAllowGravity(false);
+    projectile.body.setVelocityX(playerDirection * 550);
+    projectile.body.setVelocityY(-40);
+
+    scene.physics.add.overlap(
+        projectile,
+        enemies,
+        function(proj, enemy) {
+            damageEnemy(enemy);
+            proj.destroy();
+        },
+        null,
+        scene
+    );
+
+    scene.time.delayedCall(800, function() {
+        if (projectile.active) {
+            projectile.destroy();
+        }
+    });
 }
 
 //=========================
@@ -807,6 +1156,8 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
         inventoryContainer.setPosition(larguraFinal / 2, alturaFinal / 2);
     }
 
+    updateHandHudPosition(largura, altura);
+
     if (pauseMenu) {
         updatePauseMenuPosition(scene);
     }
@@ -821,10 +1172,24 @@ function updateInventoryText() {
         return;
     }
 
-    let text = "";
+    let counts = {};
 
-    inventory.forEach(function(item, index) {
-        text += (index + 1) + ". " + item + "\n";
+    inventory.forEach(function(itemKey) {
+        if (!counts[itemKey]) {
+            counts[itemKey] = 0;
+        }
+
+        counts[itemKey]++;
+    });
+
+    let text = "";
+    let index = 1;
+
+    Object.keys(counts).forEach(function(itemKey) {
+        let itemName = ITEM_DATA[itemKey].name;
+
+        text += index + ". " + itemName + " x" + counts[itemKey] + "\n";
+        index++;
     });
 
     inventoryText.setText(text);

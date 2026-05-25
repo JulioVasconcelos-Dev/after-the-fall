@@ -37,3 +37,7 @@ Protótipo de movimentação funcionando
 (21:55) Foi criada a tela de loading, para dividir iniciar jogo e entrar no jogo
 (22:26) Criado o sistema de carregamento de volta para o menu principal, JOGO > Menu principal aparece uma tela preta e logo aparece o menu
     
+[25/05](17:55) Sistema de itens na mão e usar itens adicionado
+(18:11) Sistema de hud integrado
+    Itens integrados
+    Uso dos itens integrados
