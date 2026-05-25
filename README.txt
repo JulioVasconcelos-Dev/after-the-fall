@@ -35,3 +35,5 @@ Protótipo de movimentação funcionando
 (19:24) bug com pngs no paralaxe
 (21:17) correções de bugs
 (21:55) Foi criada a tela de loading, para dividir iniciar jogo e entrar no jogo
+(22:26) Criado o sistema de carregamento de volta para o menu principal, JOGO > Menu principal aparece uma tela preta e logo aparece o menu
+    
