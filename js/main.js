@@ -717,10 +717,16 @@ function update() {
     }
 
     if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-        inventoryOpen = !inventoryOpen;
-        inventoryContainer.setVisible(inventoryOpen);
-        updateInventoryText();
+    inventoryOpen = !inventoryOpen;
+    inventoryContainer.setVisible(inventoryOpen);
+    
+    // GARANTE QUE O INVENTÁRIO FICA À FRENTE DO JOGADOR E INIMIGOS
+    if (inventoryOpen) {
+        inventoryContainer.setDepth(999);
     }
+    
+    updateInventoryText();
+}
 
     let hudFrameInicial = document.getElementById("hud-jogo");
     if (hudFrameInicial && hudFrameInicial.contentWindow) {
@@ -990,9 +996,13 @@ function togglePauseMenu() {
 
 function openPauseMenu() {
     gamePaused = true;
-    let scene = game.scene.scenes[1]; // Mudado para scenes[1]
+    let scene = game.scene.scenes[1]; // Mantido scenes[1] conforme a estrutura do teu projeto
     updatePauseMenuPosition(scene);
+    
+    // TORNA O MENU VISÍVEL E COLOCA-O À FRENTE DE TODOS OS ELEMENTOS DO JOGO
     pauseMenu.setVisible(true);
+    pauseMenu.setDepth(1000); 
+    
     scene.physics.pause();
 }
 
