@@ -36,4 +36,6 @@ Protótipo de movimentação funcionando
 (21:17) correções de bugs
 (21:55) Foi criada a tela de loading, para dividir iniciar jogo e entrar no jogo
 (22:26) Criado o sistema de carregamento de volta para o menu principal, JOGO > Menu principal aparece uma tela preta e logo aparece o menu
-    
+
+[25/05](17:22) Foi mexido na velocidade e no metódo de corrida do personagem para se adequadar com a animação
+(17:45) Agora o menu e o inventario se sobrepõem sobre o personagem    
