@@ -47,3 +47,7 @@ Protótipo de movimentação funcionando
 
 20:09 sistema de inventario novo, com upgrades de arma.    
 
+(21:06) sistema de upgrade integrado com hud de stamina e vida
+    barra de vida dos inimigos adicionada
+    sistema de dano atualizado
+    sistema da agua benta atualizado

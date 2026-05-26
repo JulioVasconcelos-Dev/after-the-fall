@@ -152,13 +152,16 @@ itens:
     água benta (garrafas de agua benta arremessaveis)
 
 Adições atuais:
-    -> adicionar os controles na tela de pause
-    -> inventário com as fotos dos itens
-    -> usar terço pra recuperar vida (coldown de uns 1.5s)
-    -> sistema pra mostrar qual item está na mão (espada, agua benta)
-    -> botar botão (1,2,3) pra alternar item (tipo cs)
-    -> usar agua benta como ataque, paraliza inimigo e da veneno
+    -> inventário com as fotos dos itens === Adicionado
+    -> usar terço pra recuperar vida (coldown de uns 1.5s) === Adicionado
+    -> sistema pra mostrar qual item está na mão (espada, agua benta) === Adicionado
+    -> botar botão (1,2,3) pra alternar item (tipo cs) === Adicionado
     -> diminuir velocidade do personagem andando (pra fazer jus com a animação) - FEITO!
+    -> mostrar barra de vida dos inimigos === Adicionado
+    -> usar agua benta como ataque, paraliza inimigo e da veneno === Adicionado
+    -> adicionar os controles na tela de pause
+    -> Separar arquivos (entidades inimigos)
+    -> fazer ia dos inimigos mais avançada
 
 Adicões artisticas:
     -> tirar os postes
@@ -167,4 +170,5 @@ Adicões artisticas:
     -> duplicar sprites para melhor qualidade
     -> caso pese voltar aos originais
     -> ajustar sprites dos itens
+    -> adicionar sprite dos inimigos
     
