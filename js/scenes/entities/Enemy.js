@@ -9,6 +9,7 @@
 //=========================
 function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
 
+<<<<<<< HEAD
     // Troca scene.add.rectangle por scene.add.sprite
     let enemy = scene.add.sprite(x, y, "fantasma1");
 
@@ -26,6 +27,22 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     // Ajusta o hitbox de colisão (pode ser menor que o sprite visual)
     enemy.body.setSize(36, 44);   // largura, altura do hitbox
     enemy.body.setOffset(6, 4);   // deslocamento para centralizar
+=======
+    let enemy = scene.add.sprite(x, y, "fantasma1");
+    enemy.setDisplaySize(96, 96);
+    enemy.setDepth(10);
+
+    scene.physics.add.existing(enemy);
+
+    enemy.body.setAllowGravity(false);
+    enemy.body.setImmovable(false); // precisa ser false para perseguição funcionar
+    enemy.body.setCollideWorldBounds(true);
+
+    enemy.body.setSize(40, 50);
+    enemy.body.setOffset(12, 7);
+
+    enemy.spawnY = y;
+>>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     enemy.speed = 90;
     enemy.patrolMinX = patrolMinX;
@@ -35,11 +52,15 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.maxHealth = 100;
     enemy.health = 100;
     enemy.damage = damage;
+<<<<<<< HEAD
     enemy.body.setVelocityX(enemy.speed);
+=======
+>>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     enemy.poisoned = false;
     enemy.frozen = false;
 
+<<<<<<< HEAD
     // Inicia a animação de andar imediatamente
     enemy.play("fantasma_andar");
 
@@ -49,6 +70,22 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
 
     // Barra de HP — preenchimento
     enemy.hpBar = scene.add.rectangle(x, y - 38, 54, 8, 0x44dd44);
+=======
+    // [IA] Novos estados e variáveis
+    enemy.iaEstado = "patrulha";     // patrulha | perseguicao | ataque
+    enemy.detectRange = 300;         // distância para detectar o jogador
+    enemy.attackRange = 90;          // distância para atacar
+    enemy.attackCooldown = false;    // evita atacar várias vezes seguidas
+    enemy.attackDelay = 1200;        // milissegundos entre ataques
+
+    enemy.play("fantasma_andar");
+
+    // Barra de HP
+    enemy.hpBarBg = scene.add.rectangle(x, y - 70, 54, 8, 0x222222);
+    enemy.hpBarBg.setDepth(20);
+
+    enemy.hpBar = scene.add.rectangle(x, y - 70, 54, 8, 0x44dd44);
+>>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
     enemy.hpBar.setDepth(21);
     enemy.hpBar.setOrigin(0.5, 0.5);
 
@@ -63,13 +100,46 @@ function updateEnemies() {
     enemies.children.iterate(function(enemy) {
         if (!enemy || !enemy.active) return;
 
+<<<<<<< HEAD
         // Paralisia trava o movimento
         if (!enemy.frozen) {
+=======
+        // Congelado pela água benta — para tudo
+        if (enemy.frozen) {
+            enemy.body.setVelocityX(0);
+            enemy.body.setVelocityY(0);
+            enemy.setPosition(enemy.x, enemy.spawnY);
+            atualizarBarraHP(enemy);
+            return;
+        }
+
+        // Calcula distância até o jogador
+        let distX = player.x - enemy.x;
+        let distAbs = Math.abs(distX);
+        let distY = Math.abs(player.y - enemy.spawnY);
+
+        // Só detecta o jogador se estiver na mesma faixa vertical (evita perseguir pelo ar)
+        let jogadorProximo = distAbs < enemy.detectRange && distY < 200;
+
+        //=========================
+        // MÁQUINA DE ESTADOS DA IA
+        //=========================
+
+        if (enemy.iaEstado === "patrulha") {
+
+            // Transição: detectou o jogador → perseguição
+            if (jogadorProximo) {
+                enemy.iaEstado = "perseguicao";
+            }
+
+            // Movimento de patrulha normal
+>>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
             if (enemy.x <= enemy.patrolMinX) {
                 enemy.direction = 1;
             } else if (enemy.x >= enemy.patrolMaxX) {
                 enemy.direction = -1;
             }
+<<<<<<< HEAD
             enemy.body.setVelocityX(enemy.speed * enemy.direction);
 
             // NOVO: vira o sprite conforme a direção
@@ -107,6 +177,112 @@ function updateEnemies() {
     });
 }
 
+=======
+
+            enemy.body.setVelocityX(enemy.speed * enemy.direction);
+            enemy.body.setVelocityY(0);
+            enemy.setFlipX(enemy.direction === 1);
+
+            if (!enemy.anims.isPlaying || enemy.anims.getName() !== "fantasma_andar") {
+                enemy.play("fantasma_andar");
+            }
+
+        } else if (enemy.iaEstado === "perseguicao") {
+
+            // Transição: perdeu o jogador → volta à patrulha
+            if (!jogadorProximo) {
+                enemy.iaEstado = "patrulha";
+            }
+
+            // Transição: chegou perto o suficiente → ataque
+            if (distAbs < enemy.attackRange) {
+                enemy.iaEstado = "ataque";
+            }
+
+            // Persegue o jogador — vai na direção dele
+            let direcao = distX > 0 ? 1 : -1;
+            enemy.body.setVelocityX(enemy.speed * 1.4 * direcao); // 40% mais rápido na perseguição
+            enemy.body.setVelocityY(0);
+            enemy.setFlipX(direcao === 1);
+
+            if (!enemy.anims.isPlaying || enemy.anims.getName() !== "fantasma_andar") {
+                enemy.play("fantasma_andar");
+            }
+
+        } else if (enemy.iaEstado === "ataque") {
+
+            // Para de se mover ao atacar
+            enemy.body.setVelocityX(0);
+            enemy.body.setVelocityY(0);
+
+            // Transição: jogador saiu do alcance de ataque → perseguição
+            if (distAbs >= enemy.attackRange) {
+                enemy.iaEstado = "perseguicao";
+            }
+
+            // Executa o ataque se não estiver em cooldown
+            if (!enemy.attackCooldown) {
+                enemy.attackCooldown = true;
+
+                // Animação de ataque
+                enemy.play("fantasma_ataque");
+
+                // Dano é aplicado no meio da animação (400ms)
+                let scene = game.scene.scenes[1];
+
+                scene.time.delayedCall(400, function() {
+                    if (!enemy || !enemy.active) return;
+
+                    // Checa se o jogador ainda está no alcance antes de causar dano
+                    let distAtual = Math.abs(player.x - enemy.x);
+                    if (distAtual < enemy.attackRange) {
+                        hitPlayer(null, enemy); // causa dano no jogador
+                    }
+                });
+
+                // Cooldown termina após attackDelay
+                scene.time.delayedCall(enemy.attackDelay, function() {
+                    if (enemy && enemy.active) {
+                        enemy.attackCooldown = false;
+                        enemy.play("fantasma_andar");
+                    }
+                });
+            }
+        }
+
+        // Trava o Y do fantasma
+        enemy.setPosition(enemy.x, enemy.spawnY);
+
+        // Atualiza barra de HP
+        atualizarBarraHP(enemy);
+    });
+}
+
+// Função auxiliar separada para não repetir código
+function atualizarBarraHP(enemy) {
+    if (enemy.hpBarBg) {
+        enemy.hpBarBg.setPosition(enemy.x, enemy.y - 70);
+    }
+
+    if (enemy.hpBar) {
+        let pct = enemy.health / enemy.maxHealth;
+        let barraLargura = 54 * pct;
+
+        let cor;
+        if (pct > 0.6) cor = 0x44dd44;
+        else if (pct > 0.3) cor = 0xffcc00;
+        else cor = 0xff3333;
+
+        enemy.hpBar.setFillStyle(cor);
+        enemy.hpBar.setSize(Math.max(0, barraLargura), 8);
+        enemy.hpBar.setPosition(
+            enemy.x - 27 + barraLargura / 2,
+            enemy.y - 70
+        );
+    }
+}
+
+>>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 //=========================
 // Aplica dano em um inimigo
 //=========================
@@ -154,6 +330,10 @@ function damageEnemy(enemy, dano = null) {
 //=========================
 function hitPlayer(playerObject, enemy) {
     if (!playerCanTakeDamage) return;
+<<<<<<< HEAD
+=======
+    if (!enemy || !enemy.active) return;
+>>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));
 

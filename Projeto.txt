@@ -160,6 +160,7 @@ Adições atuais:
     -> mostrar barra de vida dos inimigos === Adicionado
     -> usar agua benta como ataque, paraliza inimigo e da veneno === Adicionado
     -> Separar arquivos (entidades inimigos) === Adicionado
+<<<<<<< HEAD
     -> adicionar os controles na tela de pause
     -> fazer ia dos inimigos mais avançada
     -> fazer botão de debug == adicionado
@@ -169,6 +170,15 @@ Adições atuais:
     -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
     -> reformulçao nos itens do Chao
 
+=======
+    -> fazer ia dos inimigos mais avançada === Adicionado
+    -> ajustar as caixas de Colisão === Adicionado
+    -> fazer botão de debug === Adicionado
+    -> ajustar os tamanhos dos sprites dos mobs === Adicionado
+    -> ajustar o efeito paralax com os itens === Adicionado
+    -> adicionar os controles na tela de pause
+    -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
+>>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
 Adicões artisticas:
     -> adicionar sprite dos inimigos === Adicionado
