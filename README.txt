@@ -1,0 +1,55 @@
+[20/05](18:30)Criação de arquivos e publicação no GitHub
+
+[21/05](09:43)Criação de menu
+Botoes iniciais funcionando
+Redirecionamento pro jogo funcionando
+Protótipo de movimentação funcionando
+    ->bloco branco e chão com física criados
+
+(11:58)Bug infernal do player colidir no meio da tela
+
+(12:56)Origem do bug encontrada
+    Câmera não esta seguindo corretamente
+
+(13:30)Conclusão: Não era bug.
+    O gênio que estava codando esqueceu que se você tem um chão plano parece que o player ta parado
+
+(13:36) Teste de plataformas com fisica
+(17:52) Feito o efeito de paralaxe na Página Inicial
+(19:29) Botão de Controles feito
+
+[21/05](21:35) criaçao do inventario, e esc, com botao menu principal e continuar e pulo duplo e tela cheia, muitos bugs de inventario e bugs de menu de hitbox
+
+(22:36) Inimigos criados, sistema de ataque criado
+(23:10) Foi feito o html de stamina e vida
+(23:12) ataque melhorado
+(23:49) Foi feito a aprimoração visual da barra de stamina e vida
+
+[22/05](19:26) Reformulação do créditos em questão das cores da área de creditos, e na parte dos controles foi integrado os controles normais com os controles planejados, unindo todos em um só
+
+22/05 20:20 fazendo sistema de stamina e vida descer de acordo com o dano do inimigo e staminar descer de acordo que corre e do pulo duplo
+
+[23/05](09:51) Problema no efeito paralax da tela inicial resolvido
+(18:00) Problema com o inventario, crash ao apertar "f" resolvido
+(18:42) Efeito paralaxe do mapa principal aplicado (fase experimental)
+(19:24) bug com pngs no paralaxe
+(21:17) correções de bugs
+(21:55) Foi criada a tela de loading, para dividir iniciar jogo e entrar no jogo
+(22:26) Criado o sistema de carregamento de volta para o menu principal, JOGO > Menu principal aparece uma tela preta e logo aparece o menu
+    
+[25/05](17:22) Foi mexido na velocidade e no metódo de corrida do personagem para se adequadar com a animação
+(17:45) Agora o menu e o inventario se sobrepõem sobre o personagem
+    
+[25/05](17:55) Sistema de itens na mão e usar itens adicionado
+(18:11) Sistema de hud integrado
+    Itens integrados
+    Uso dos itens integrados
+
+20:09 sistema de inventario novo, com upgrades de arma.    
+
+(21:06) sistema de upgrade integrado com hud de stamina e vida
+    barra de vida dos inimigos adicionada
+    sistema de dano atualizado
+    sistema da agua benta atualizado
+    separei arquivos
+(22:02) primeiros sprites de inimigos adicionados e animados

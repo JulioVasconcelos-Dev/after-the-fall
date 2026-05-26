@@ -1,0 +1,182 @@
+AFTER THE FALL 
+Projeto Escolar  ADS 
+After The Fall é um jogo 2D de plataforma com temática pós-apocalíptica inspirada no apocalipse 
+bíblico. O projeto será desenvolvido para rodar diretamente no navegador, focando em 
+atmosfera, imersão e narrativa ambiental. 
+1. Conceito do Jogo 
+O jogador atravessa um mundo destruído após o fim da civilização. A narrativa não será contada 
+através de diálogos tradicionais, mas sim através da ambientação, dos sons, dos cenários e dos 
+eventos do mundo. 
+A experiência deve causar sensação de isolamento, tensão e decadência. Durante a jornada, o 
+protagonista começa a perder sua sanidade lentamente. 
+Ao final do jogo, após derrotar o último inimigo, o mundo reinicia, encerrando a experiência com 
+uma referência ao livro de Gênesis. 
+2. Objetivo do Projeto 
+● Criar um jogo curto e impactante para um evento escolar. 
+● Garantir uma experiência entre 10 e 15 minutos. 
+● Desenvolver um projeto possível de ser concluído em 35 dias. 
+● Utilizar no mínimo 4 linguagens de programação. 
+● Trabalhar em equipe utilizando GitHub. 
+3. Tecnologias Utilizadas 
+Tecnologia 
+HTML 
+CSS 
+Função 
+Estrutura do jogo e interface 
+Estilização visual e HUD 
+JavaScript 
+Python 
+4. Engine Recomendada 
+Lógica principal, movimentação, combate e 
+sistemas 
+Ferramentas auxiliares, scripts e suporte ao 
+projeto 
+A equipe utilizará Phaser.js, uma engine ideal para jogos 2D no navegador. 
+● Sistema de física 
+● Colisão pronta 
+● Controle de câmera 
+● Animações 
+● Áudio 
+● Facilidade para iniciantes 
+5. Direção Artística 
+Pixel Art 32x32 
+Os personagens principais serão produzidos utilizando pixel art no padrão 32x32. Esse estilo foi 
+escolhido por ser mais viável para o prazo do projeto, além de permitir uma identidade visual 
+forte e nostálgica. 
+O foco artístico não será ultra detalhamento, mas sim atmosfera, silhuetas marcantes e contraste 
+visual. 
+Principais referências visuais: 
+● Long gone 
+● Inside 
+● Hollow Knight 
+● Terraria 
+6. Ambientação 
+A ambientação será um dos pilares do projeto. O mundo deve transmitir sensação constante de 
+abandono. 
+Locais do jogo “fases”: 
+● Cidade destruída 
+● Igreja abandonada 
+● Deserto pós-apocalíptico 
+Sons ambientes planejados: 
+● vento 
+● ruídos metálicos 
+● passos distantes 
+● estruturas quebrando 
+● sussurros ocasionais 
+7. Sistema de Loucura 
+O sistema de loucura será responsável por aumentar a tensão psicológica. 
+● sons estranhos 
+● vultos rápidos 
+● distorções visuais 
+● tremores na tela 
+● passos atrás do personagem 
+8. Bosses Planejados 
+● Humano enlouquecido (tutorial) 
+● Falso Profeta 
+● Anticristo 
+● Dragão/Satanás 
+9. Estrutura das Fases 
+Fase 1: Cidade destruída e tutorial. 
+Fase 2: Igreja abandonada e início da loucura. 
+Fase 3: Deserto apocalíptico e confronto final. 
+10. Organização da Equipe 
+Roteiro: Diogo, Júlio e Gabriel Azevedo 
+Design de jogo: Júlio, Enzo, Julia e Gabriel Batista 
+Programação: Júlio, Pietro, Diogo e Matheus 
+Ambientação: Gabriel Azevedo, Gabriel Batista e Júlio 
+Documentação: Mellanye 
+11. Estrutura do Projeto 
+Organização recomendada das pastas do projeto: 
+AfterTheFall/ 
+│ 
+├── assets/ 
+│   ├── sprites/ 
+│   ├── audio/ 
+│   └── maps/ 
+│ 
+├── js/ 
+│   ├── player.js 
+│   ├── enemy.js 
+│   ├── game.js 
+│   └── ui.js 
+│ 
+├── css/ 
+│   └── style.css 
+│ 
+├── index.html 
+└── README.md 
+12. Cronograma 
+Semana 1: Movimentação, personagem, câmera e mapa. 
+Semana 2: Combate, inimigos e HUD. 
+Semana 3: Bosses, sons e sistema de loucura. 
+Semana 4: Polimento, testes e correção de bugs. 
+13. Objetivo Final 
+O foco principal do projeto não é criar um jogo gigantesco, mas sim uma experiência curta, 
+atmosférica, memorável e funcional. 
+● Imersão 
+● Ambientação 
+● Jogabilidade 
+● Organização 
+● Finalização dentro do prazo 
+"No princípio criou Deus os céus e a terra." 
+Gênesis 1:1
+
+================================================================================
+
+Jogador vai jogar com uma espada enviada por Deus
+    ->nome da espada: A palavra de Deus
+Barra de vida (100hp)
+Chackpoint
+
+rápido e bem animado
+
+-> 3 fases
+    tutorial (Alma perdida)
+    a da Igreja (Anticristo)
+    demonio (Dragão)
+
+-> 4 cavaleiros
+    guias/ester agg
+
+-> inimigos
+    Mini demonios
+    Anjos caídos
+        BOSS
+        -Alma perdida
+        -Anti cristo
+        -Dragão
+
+itens:
+    sistema de cura (cruz) 
+    terço
+    água benta (garrafas de agua benta arremessaveis)
+
+Adições atuais:
+    -> inventário com as fotos dos itens === Adicionado
+    -> usar terço pra recuperar vida (coldown de uns 1.5s) === Adicionado
+    -> sistema pra mostrar qual item está na mão (espada, agua benta) === Adicionado
+    -> botar botão (1,2,3) pra alternar item (tipo cs) === Adicionado
+    -> diminuir velocidade do personagem andando (pra fazer jus com a animação) - FEITO!
+    -> mostrar barra de vida dos inimigos === Adicionado
+    -> usar agua benta como ataque, paraliza inimigo e da veneno === Adicionado
+    -> Separar arquivos (entidades inimigos) === Adicionado
+    -> adicionar os controles na tela de pause
+    -> fazer ia dos inimigos mais avançada
+    -> fazer botão de debug == adicionado
+    -> ajustar os tamanhos dos sprites dos mobs 
+    -> ajustar as caixas de Colisão
+    -> ajustar o efeito paralax com os itens
+    -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
+    -> reformulçao nos itens do Chao
+
+
+Adicões artisticas:
+    -> adicionar sprite dos inimigos === Adicionado
+    -> tirar os postes
+    -> deixar cenário mais escuro
+    -> ajustar tamanhos para o f11
+    -> duplicar sprites para melhor qualidade
+    -> caso pese voltar aos originais
+    -> ajustar sprites dos itens
+    ->
+    

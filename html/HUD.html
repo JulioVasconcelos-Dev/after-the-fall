@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>After The Fall - HUD Pós-Apocalíptico</title>
+    <style>
+        /* CSS INSPIRADO NA IDENTIDADE VISUAL DO JOGO */
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent; /* Mantém transparente para o Phaser aparecer atrás */
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* PAINEL INDUSTRIAL / SOBREVIVÊNCIA DE FERRO DESGASTADO */
+        #hud-container {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            
+            /* Fundo escuro opaco, lembrando chapas de ferro ou bunkers */
+            background: #0d0f12; 
+            padding: 16px 22px;
+            
+            /* Borda grossa estilo grade/metal oxidado */
+            border: 2px solid #2d333f;
+            border-left: 6px solid #800000; /* Detalhe em vermelho sangue seco */
+            
+            /* Sombra pesada e rústica */
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.9), 
+                        inset 0 0 10px rgba(0, 0, 0, 0.8);
+            border-radius: 2px;
+        }
+
+        .hud-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Fontes em estilo militar/terminal antigo */
+        .hud-label {
+            color: #a3aed0;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            width: 75px;
+            text-transform: uppercase;
+        }
+
+        /* Moldura de contenção das barras (estilo medidor de radiação/pressão) */
+        .barra-fundo {
+            width: 200px;
+            height: 14px;
+            background-color: #161920;
+            border: 1px solid #3f4756;
+            position: relative;
+            box-shadow: inset 3px 3px 5px rgba(0, 0, 0, 0.8);
+            padding: 2px; /* Cria um espaçamento interno entre a moldura e a barra */
+        }
+
+        /* Preenchimento pixelado/bruto sem suavização excessiva */
+        .barra-preenchimento {
+            height: 100%;
+            width: 100%;
+            transition: width 0.15s ease-in-out;
+        }
+
+        /* Vida: Vermelho Escuro / Sangue Oxidado */
+        #barra-vida {
+            background: linear-gradient(90deg, #500000 0%, #990000 70%, #b30000 100%);
+            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Stamina: Amarelo Queimado / Radiação / Óleo Industrial */
+        #barra-stamina {
+            background: linear-gradient(90deg, #665200 0%, #b38f00 70%, #cca300 100%);
+            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Textos numéricos com cor de painel fosco */
+        .hud-valores {
+            color: #d1d5db;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 60px;
+            text-align: right;
+            letter-spacing: 1px;
+        }
+
+        /* Alerta de Vida Crítica: Alarme de Instabilidade (Pulsar Industrial) */
+        .vida-critica {
+            animation: alarmeBunker 0.5s infinite alternate;
+            border-color: #990000 !important;
+        }
+
+        @keyframes alarmeBunker {
+            0% { background-color: #161920; box-shadow: inset 0 0 5px rgba(153, 0, 0, 0.5); }
+            100% { background-color: #2a1010; box-shadow: inset 0 0 15px rgba(153, 0, 0, 0.9); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="hud-container">
+        <div class="hud-status">
+            <span class="hud-label">VIDA</span>
+            <div class="barra-fundo" id="status-vida-box">
+                <div id="barra-vida" class="barra-preenchimento"></div>
+            </div>
+            <span class="hud-valores" id="texto-vida">100/100</span>
+        </div>
+
+        <div class="hud-status">
+            <span class="hud-label">STAMINA</span>
+            <div class="barra-fundo">
+                <div id="barra-stamina" class="barra-preenchimento"></div>
+            </div>
+            <span class="hud-valores" id="texto-stamina">100/100</span>
+        </div>
+    </div>
+
+    <script>
+    let vidaMaxima = 100;
+    let staminaMaxima = 100;
+
+    window.atualizarVida = function(vidaAtual) {
+        let vidaValidada = Math.max(0, Math.min(vidaMaxima, vidaAtual));
+        let porcentagem = (vidaValidada / vidaMaxima) * 100;
+        
+        document.getElementById('barra-vida').style.width = porcentagem + '%';
+        document.getElementById('texto-vida').textContent = Math.round(vidaValidada) + '/' + vidaMaxima;
+        
+        if (vidaValidada <= 30) {
+            document.getElementById('status-vida-box').classList.add('vida-critica');
+        } else {
+            document.getElementById('status-vida-box').classList.remove('vida-critica');
+        }
+    };
+
+    window.atualizarStamina = function(staminaAtual) {
+        let staminaValidada = Math.max(0, Math.min(staminaMaxima, staminaAtual));
+        let porcentagem = (staminaValidada / staminaMaxima) * 100;
+        
+        document.getElementById('barra-stamina').style.width = porcentagem + '%';
+        document.getElementById('texto-stamina').textContent = Math.round(staminaValidada) + '/' + staminaMaxima;
+    };
+
+    window.atualizarVidaMaxima = function(novoMax) {
+        vidaMaxima = novoMax;
+    };
+
+    window.atualizarStaminaMaxima = function(novoMax) {
+        staminaMaxima = novoMax;
+    };
+</script>
+</body>
+</html>
