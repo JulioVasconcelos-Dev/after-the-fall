@@ -162,13 +162,19 @@ Adições atuais:
     -> Separar arquivos (entidades inimigos) === Adicionado
     -> adicionar os controles na tela de pause
     -> fazer ia dos inimigos mais avançada
+    -> fazer botão de debug
+    -> ajustar os tamanhos dos sprites dos mobs
+    -> ajustar as caixas de Colisão
+    -> ajustar o efeito paralax com os itens
+    -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
 
 Adicões artisticas:
+    -> adicionar sprite dos inimigos === Adicionado
     -> tirar os postes
     -> deixar cenário mais escuro
     -> ajustar tamanhos para o f11
     -> duplicar sprites para melhor qualidade
     -> caso pese voltar aos originais
     -> ajustar sprites dos itens
-    -> adicionar sprite dos inimigos
+    ->
     
