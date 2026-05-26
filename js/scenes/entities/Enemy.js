@@ -8,12 +8,24 @@
 // Cria um inimigo com patrulha e barra de HP
 //=========================
 function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
-    let enemy = scene.add.rectangle(x, y, 50, 50, 0xe10606);
+
+    // Troca scene.add.rectangle por scene.add.sprite
+    let enemy = scene.add.sprite(x, y, "fantasma1");
+
+    // Define o tamanho visual do sprite
+    enemy.setDisplaySize(96, 96); // 64px original escalado — ajuste se quiser maior/menor
+    enemy.setDepth(10);
+
+    // Adiciona física ao sprite
     scene.physics.add.existing(enemy);
 
     enemy.body.setAllowGravity(true);
     enemy.body.setCollideWorldBounds(true);
     enemy.body.setImmovable(true);
+
+    // Ajusta o hitbox de colisão (pode ser menor que o sprite visual)
+    enemy.body.setSize(36, 44);   // largura, altura do hitbox
+    enemy.body.setOffset(6, 4);   // deslocamento para centralizar
 
     enemy.speed = 90;
     enemy.patrolMinX = patrolMinX;
@@ -28,6 +40,9 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.poisoned = false;
     enemy.frozen = false;
 
+    // Inicia a animação de andar imediatamente
+    enemy.play("fantasma_andar");
+
     // Barra de HP — fundo
     enemy.hpBarBg = scene.add.rectangle(x, y - 38, 54, 8, 0x222222);
     enemy.hpBarBg.setDepth(20);
@@ -38,7 +53,6 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.hpBar.setOrigin(0.5, 0.5);
 
     enemies.add(enemy);
-    enemy.setDepth(10);
     return enemy;
 }
 
@@ -57,6 +71,14 @@ function updateEnemies() {
                 enemy.direction = -1;
             }
             enemy.body.setVelocityX(enemy.speed * enemy.direction);
+
+            // NOVO: vira o sprite conforme a direção
+            enemy.setFlipX(enemy.direction === 1);
+
+            // Toca animação de andar se não estiver tocando
+            if (!enemy.anims.isPlaying || enemy.anims.getName() !== "fantasma_andar") {
+                enemy.play("fantasma_andar");
+            }
         } else {
             enemy.body.setVelocityX(0);
         }
@@ -94,7 +116,8 @@ function damageEnemy(enemy, dano = null) {
     let danoFinal = dano !== null ? dano : weaponDamage;
     enemy.health -= danoFinal;
 
-    enemy.setFillStyle(0xffcc66);
+    // Flash branco ao tomar dano (setTint funciona em sprites)
+    enemy.setTint(0xffffff);
 
     let scene = game.scene.scenes[1];
 
@@ -106,9 +129,22 @@ function damageEnemy(enemy, dano = null) {
         return;
     }
 
-    scene.time.delayedCall(150, function() {
+    // Toca animação de hit
+    enemy.play("fantasma_hit");
+
+    scene.time.delayedCall(200, function() {
         if (enemy.active) {
-            enemy.setFillStyle(enemy.poisoned ? 0x9b59b6 : 0xe10606);
+            // Restaura a cor correta após o flash
+            if (enemy.poisoned && enemy.frozen) {
+                enemy.setTint(0x9b59b6);
+            } else if (enemy.poisoned) {
+                enemy.setTint(0x9b59b6);
+            } else if (enemy.frozen) {
+                enemy.setTint(0x66ccff);
+            } else {
+                enemy.clearTint(); // sem efeito: volta ao normal
+            }
+            enemy.play("fantasma_andar");
         }
     });
 }
@@ -185,23 +221,28 @@ function useAguaBenta(scene) {
             damageEnemy(enemy, 20);
             if (!enemy.active) return;
 
-            // Paralisia por 3 segundos
+            // [PARALISIA] Tinta azul via tint (funciona em sprites)
             if (!enemy.frozen) {
                 enemy.frozen = true;
-                enemy.setFillStyle(0x66ccff);
+                enemy.setTint(0x66ccff); // azul — substitui setFillStyle
 
                 scene.time.delayedCall(3000, function() {
                     if (enemy.active) {
                         enemy.frozen = false;
-                        enemy.setFillStyle(enemy.poisoned ? 0x9b59b6 : 0xe10606);
+                        // restaura tint conforme estado atual
+                        if (enemy.poisoned) {
+                            enemy.setTint(0x9b59b6);
+                        } else {
+                            enemy.clearTint();
+                        }
                     }
                 });
             }
 
-            // Veneno: 5 ticks de 10 de dano a cada 0.8s
+            // [VENENO] 5 ticks de 10 de dano a cada 0.8s
             if (!enemy.poisoned) {
                 enemy.poisoned = true;
-                enemy.setFillStyle(0x9b59b6);
+                enemy.setTint(0x9b59b6); // roxo
 
                 let ticksRestantes = 5;
 
@@ -220,7 +261,11 @@ function useAguaBenta(scene) {
                         if (ticksRestantes <= 0) {
                             if (enemy.active) {
                                 enemy.poisoned = false;
-                                enemy.setFillStyle(enemy.frozen ? 0x66ccff : 0xe10606);
+                                if (enemy.frozen) {
+                                    enemy.setTint(0x66ccff);
+                                } else {
+                                    enemy.clearTint();
+                                }
                             }
                         }
                     }

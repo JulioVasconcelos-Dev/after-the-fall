@@ -52,3 +52,4 @@ Protótipo de movimentação funcionando
     sistema de dano atualizado
     sistema da agua benta atualizado
     separei arquivos
+(22:02) primeiros sprites de inimigos adicionados e animados

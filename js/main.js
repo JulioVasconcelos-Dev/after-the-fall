@@ -120,7 +120,7 @@ const config = {  //Configurações do jogo
         default: "arcade",
         arcade: {
             gravity: { y: 1000 },
-            debug: false //debug
+            debug: true //debug
         }
     },
 
@@ -256,6 +256,10 @@ function loadingPreload() {
     this.load.image("mapa_meio", "../assets/maps/cidade_meio.png?v=10");
     this.load.image("mapa_frente", "../assets/maps/cidade_frente.png?v=10");
     this.load.image("nuvens", "../assets/maps/nuvens.png?v=10");
+    this.load.image("fantasma1", "../assets/sprites/fantasma1.png");
+    this.load.image("fantasma2", "../assets/sprites/fantasma2.png");
+    this.load.image("fantasma3", "../assets/sprites/fantasma3.png");
+    this.load.image("fantasma4", "../assets/sprites/fantasma4.png");
 }
 
 function loadingCreate() {
@@ -440,6 +444,28 @@ function create() {
         mapWorldWidth,
         mapWorldHeight
     );
+    // Animação manual com as 4 imagens separadas
+    this.anims.create({
+        key: "fantasma_andar",
+        frames: [
+            { key: "fantasma1" },
+            { key: "fantasma2" },
+            { key: "fantasma3" },
+            { key: "fantasma4" }
+        ],
+        frameRate: 6,  // troque para mais alto se quiser mais rápido
+        repeat: -1
+    });
+
+    this.anims.create({
+        key: "fantasma_hit",
+        frames: [
+            { key: "fantasma4" }  // pausa no último frame ao tomar dano
+        ],
+        frameRate: 1,
+        repeat: 0
+    });
+    
     //=========================
     // INIMIGOS
     //=========================
@@ -531,10 +557,11 @@ updateSelectedItemText();
     attackBox.setVisible(false);
     attackBox.setDepth(50);
 
-    // ataque com clique do mouse
+    // Salva referência da cena para usar dentro do clique
+    let cenaJogo = this;
     this.input.on("pointerdown", function() {
-        useSelectedHandItem(this);
-    }, this);
+        useSelectedHandItem(cenaJogo); // passa a cena correta sempre
+    });
 
 escKey = this.input.keyboard.addKey(
     Phaser.Input.Keyboard.KeyCodes.ESC
