@@ -53,3 +53,10 @@ Protótipo de movimentação funcionando
     sistema da agua benta atualizado
     separei arquivos
 (22:02) primeiros sprites de inimigos adicionados e animados
+
+[26/05] (18:12) hitbox dos inimigos base ajustada
+tela de debug (adm) adicionada
+sistema de stamina melhorado
+(18:28) ia dos inimigos melhorada
+(19:16) lateral concertada
+(19:49) filtros adicionados

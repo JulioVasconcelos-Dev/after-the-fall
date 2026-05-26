@@ -93,7 +93,7 @@ let nuvensEscala = 1.8;
 
 // Ajuste fino vertical das camadas
 let fundoOffsetY = 200;
-let meioOffsetY = 150;
+let meioOffsetY = 0;
 let frenteOffsetY = 290;
 let nuvensOffsetY = 150;
 let margemMapaResize = 300;
@@ -311,6 +311,7 @@ function create() {
     nuvens.setScrollFactor(0);
     nuvens.setDepth(-60);
     nuvens.setTileScale(nuvensEscala, nuvensEscala);
+    nuvens.setTint(0xaa8866);
 
     mapaFundo = this.add.tileSprite(
         0,
@@ -323,19 +324,17 @@ function create() {
     mapaFundo.setScrollFactor(0);
     mapaFundo.setDepth(-50);
     mapaFundo.setTileScale(fundoEscala, fundoEscala);
+    mapaFundo.setTint(0x886644);
 
 
-    mapaMeio = this.add.tileSprite(
-        0,
-        0,
-        this.scale.width,
-        this.scale.height,
-        "mapa_meio"
-    );
+    mapaMeio = this.add.image(0, 0, "mapa_meio");
     mapaMeio.setOrigin(0, 0);
-    mapaMeio.setScrollFactor(0);
+    mapaMeio.setScrollFactor(1); // acompanha o mundo igual ao jogador
     mapaMeio.setDepth(-10);
-    mapaMeio.setTileScale(meioEscala, meioEscala);
+    mapaMeio.setScale(meioEscala);
+    mapaMeio.setPosition(0, -200);
+    mapaMeio.setScale(meioEscala);
+    mapaMeio.setTint(0x886644);
 
     mapaFrente = this.add.tileSprite(
         0,
@@ -348,6 +347,7 @@ function create() {
     mapaFrente.setScrollFactor(0);
     mapaFrente.setDepth(60);
     mapaFrente.setTileScale(frenteEscala, frenteEscala);
+    mapaFrente.setTint(0x664422);
 
     this.scale.on("resize", function(gameSize) {
         redimensionarTelaDoJogo(this, gameSize.width, gameSize.height);
@@ -377,11 +377,7 @@ function create() {
             mapaFundo.setSize(largura, altura);
         }
 
-        if (mapaMeio) {
-            mapaMeio.setPosition(0, 0);
-            mapaMeio.setSize(largura, altura);
-        }
-
+// mapaMeio acompanha a câmera automaticamente — sem update manual
         if (mapaFrente) {
             mapaFrente.setPosition(0, 0);
             mapaFrente.setSize(largura, altura);
@@ -453,10 +449,20 @@ function create() {
             { key: "fantasma3" },
             { key: "fantasma4" }
         ],
-        frameRate: 6,  // troque para mais alto se quiser mais rápido
+        frameRate: 3,  // troque para mais alto se quiser mais rápido
         repeat: -1
     });
 
+    this.anims.create({
+        key: "fantasma_ataque",
+        frames: [
+            { key: "fantasma4" },
+            { key: "fantasma3" },
+            { key: "fantasma4" }
+        ],
+        frameRate: 6,
+        repeat: 0  // toca uma vez só
+    });
     this.anims.create({
         key: "fantasma_hit",
         frames: [
@@ -482,8 +488,8 @@ function create() {
         this.physics.add.collider(enemies, p);
     });
 
-    // dano ao encostar no inimigo
-    this.physics.add.collider(player, enemies, hitPlayer, null, this);
+    // colisão física sem dano — dano agora vem do sistema de ataque da IA
+    this.physics.add.collider(player, enemies);
 
     //adiciona física
     player.allowGravity = true;
@@ -570,6 +576,7 @@ escKey = this.input.keyboard.addKey(
 createPauseMenu(this);
 
 criarInventario(this);
+criarDebug(this);
 
 }
 //final do create==========================================================
@@ -628,7 +635,7 @@ function update() {
 
     if (mapaMeio) {
         mapaMeio.tilePositionX = Math.round(camera.scrollX * meioParalaxeX);
-        mapaMeio.tilePositionY = Math.round(camera.scrollY * meioParalaxeY + meioOffsetY);
+        mapaMeio.tilePositionY = 0; // fixo, sem offset vertical
     }
 
     if (mapaFrente) {
@@ -810,7 +817,7 @@ function updateHandHudPosition(largura, altura) {
 
     handHudContainer.setPosition(
         largura - handHudWidth - handHudMargin,
-        altura - handHudHeight - handHudMargin
+        handHudMargin  // margem do topo em vez da base
     );
 }
 function createHandHudSlot(scene, itemKey, slotNumber, x, y) {
@@ -1032,11 +1039,7 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
         mapaFundo.setSize(larguraFinal, alturaCamada);
     }
 
-    if (mapaMeio) {
-        mapaMeio.setPosition(0, yCamada);
-        mapaMeio.setSize(larguraFinal, alturaCamada);
-    }
-
+// mapaMeio é image fixa, não precisa de resize
     if (mapaFrente) {
         mapaFrente.setPosition(0, yCamada);
         mapaFrente.setSize(larguraFinal, alturaCamada);

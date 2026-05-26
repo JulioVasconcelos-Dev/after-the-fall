@@ -160,12 +160,12 @@ Adições atuais:
     -> mostrar barra de vida dos inimigos === Adicionado
     -> usar agua benta como ataque, paraliza inimigo e da veneno === Adicionado
     -> Separar arquivos (entidades inimigos) === Adicionado
+    -> fazer ia dos inimigos mais avançada === Adicionado
+    -> ajustar as caixas de Colisão === Adicionado
+    -> fazer botão de debug === Adicionado
+    -> ajustar os tamanhos dos sprites dos mobs === Adicionado
+    -> ajustar o efeito paralax com os itens === Adicionado
     -> adicionar os controles na tela de pause
-    -> fazer ia dos inimigos mais avançada
-    -> fazer botão de debug
-    -> ajustar os tamanhos dos sprites dos mobs
-    -> ajustar as caixas de Colisão
-    -> ajustar o efeito paralax com os itens
     -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
 
 Adicões artisticas:

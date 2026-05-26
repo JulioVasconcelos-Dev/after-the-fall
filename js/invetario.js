@@ -389,6 +389,9 @@ function uparStamina() {
     maxStamina = spMax;
     stamina = Math.min(stamina, maxStamina);
 
+    // Regeneração sobe 3 por nível
+    staminaRegen += 3;
+
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStaminaMaxima) {
         hudFrame.contentWindow.atualizarStaminaMaxima(spMax);
