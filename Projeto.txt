@@ -159,8 +159,8 @@ Adições atuais:
     -> diminuir velocidade do personagem andando (pra fazer jus com a animação) - FEITO!
     -> mostrar barra de vida dos inimigos === Adicionado
     -> usar agua benta como ataque, paraliza inimigo e da veneno === Adicionado
+    -> Separar arquivos (entidades inimigos) === Adicionado
     -> adicionar os controles na tela de pause
-    -> Separar arquivos (entidades inimigos)
     -> fazer ia dos inimigos mais avançada
 
 Adicões artisticas:

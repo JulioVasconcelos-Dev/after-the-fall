@@ -51,3 +51,4 @@ Protótipo de movimentação funcionando
     barra de vida dos inimigos adicionada
     sistema de dano atualizado
     sistema da agua benta atualizado
+    separei arquivos
