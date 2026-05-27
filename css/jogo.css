@@ -1,15 +1,13 @@
-html,
-body {
+html, body {
     margin: 0;
     padding: 0;
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #000000;
-}
-
-canvas {
-    display: block;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
+    background-color: #0b0d11; /* Cor de fundo escura padrão */
+    
+    /* Centraliza o canvas perfeitamente caso o monitor seja ultra-wide */
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }

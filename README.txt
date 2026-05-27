@@ -60,3 +60,5 @@ sistema de stamina melhorado
 (18:28) ia dos inimigos melhorada
 (19:16) lateral concertada
 (19:49) filtros adicionados
+
+[27/05] (18:12) Atualização das imagens dos itens: Agua benta e cruz
