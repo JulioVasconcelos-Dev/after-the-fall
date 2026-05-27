@@ -761,18 +761,33 @@ if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
 function createItem(scene, x, y, itemKey) {
     let item = itemsGroup.create(x, y, itemKey);
 
-    item.setDisplaySize(40, 40);
+    // 1. AUMENTA O TAMANHO DO ITEM (Deixando ele grande no cenário)
+    item.setDisplaySize(110, 110); 
     item.setDepth(12);
 
     item.itemKey = itemKey;
     item.itemName = ITEM_DATA[itemKey].name;
 
-    item.body.setSize(40, 40);
+    // 2. AJUSTA A HITBOX (O quadrado azul agora acompanha o tamanho do escudo)
+    item.body.setSize(55, 55); 
+    
+    // Centraliza o quadrado azul perfeitamente baseado no tamanho da imagem original
+    item.body.setOffset((item.width - 55) / 2, (item.height - 55) / 2);
+    
     item.refreshBody();
+
+    // Animação de flutuar
+    scene.tweens.add({
+        targets: item,
+        y: y - 6,               
+        duration: 1200,         
+        yoyo: true,             
+        loop: -1,               
+        ease: 'Sine.easeInOut'  
+    });
 
     return item;
 }
-
 
 function createHandHud(scene) {
     handHudContainer = scene.add.container(0, 0);
