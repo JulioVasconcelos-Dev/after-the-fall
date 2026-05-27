@@ -167,6 +167,8 @@ Adições atuais:
     -> ajustar o efeito paralax com os itens === Adicionado
     -> adicionar os controles na tela de pause
     -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
+    -> reformulaçao dos itens no Chao
+    -> tirar vida e stamina na tela de carregamento do jogo
 
 Adicões artisticas:
     -> adicionar sprite dos inimigos === Adicionado
