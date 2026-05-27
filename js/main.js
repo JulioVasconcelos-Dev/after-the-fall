@@ -762,7 +762,7 @@ function createItem(scene, x, y, itemKey) {
     let item = itemsGroup.create(x, y, itemKey);
 
     // 1. AUMENTA O TAMANHO DO ITEM (Deixando ele grande no cenário)
-    item.setDisplaySize(110, 110); 
+    item.setDisplaySize(100, 100); 
     item.setDepth(12);
 
     item.itemKey = itemKey;

@@ -1,9 +1,9 @@
 /* CONTAINER DO HUD - FORÇA FICAR NA FRENTE DO CANVAS */
 #hud-container {
-    position: fixed;
+    position: absolute;
     top: 20px;
     left: 20px;
-    display: flex;
+    display: none !important;
     flex-direction: column;
     gap: 10px;
     background: rgba(14, 18, 24, 0.85); /* Fundo escuro semi-transparente */

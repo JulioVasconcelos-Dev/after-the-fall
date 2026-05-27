@@ -1,12 +1,20 @@
-export default class PreloadScene extends Phaser.Scene {
+class PreloadScene extends Phaser.Scene {
     constructor() {
         super({ key: 'PreloadScene' });
     }
 
     preload() {
-        // Pega a largura e altura do canvas do jogo
-        const largura = this.cameras.main.width;
-        const altura = this.cameras.main.height;
+    // 1. CAPTURA O IFRAME DA HUD PELO ID CORRETO DO SEU JOGO.HTML
+    const iframeHUD = document.getElementById('hud-jogo');
+    if (iframeHUD) {
+        iframeHUD.style.display = 'none'; // Esconde o iframe inteiro durante o carregamento!
+    }
+
+    // Pega a largura e altura do canvas do jogo
+    const largura = this.cameras.main.width;
+    const altura = this.cameras.main.height;
+    
+    // ... restante do seu código do Preloadscene (textos, barras, etc.) ...
 
         // 1. Criar os textos da tela de carregamento
         let textoLoading = this.make.text({
@@ -46,10 +54,8 @@ export default class PreloadScene extends Phaser.Scene {
 
         // 3. Ouvir o progresso de carregamento do Phaser
         this.load.on('progress', (value) => {
-            // Atualiza o texto de porcentagem (ex: 50%)
             textoPorcentagem.setText(Math.floor(value * 100) + '%');
             
-            // Atualiza a largura da barra vermelha
             preenchimentoBarra.clear();
             preenchimentoBarra.fillStyle(0xe10606, 1);
             preenchimentoBarra.fillRect(largura / 2 - 157, altura / 2 - 7, 314 * value, 14);
@@ -64,15 +70,11 @@ export default class PreloadScene extends Phaser.Scene {
         });
 
         // ============================================================
-        // 4. COLOQUE TODOS OS CARREGAMENTOS DO SEU JOGO AQUI!
-        // Copie todos os "this.load" que hoje estão no seu GameScene para cá.
+        // 4. CARREGAMENTOS DO SEU JOGO
         // ============================================================
-        this.load.image('aguabenta', '../assets/aguabenta.png.png'); // com base no seu explorer
+        this.load.image('aguabenta', '../assets/aguabenta.png.png'); 
         this.load.image('agua_benta_ui', '../assets/sprites/agua_benta.png');
         this.load.image('cruz', '../assets/sprites/cruz.png');
-        
-        // Se tiver mapas ou spritesheets, carregue-os aqui também:
-        // this.load.tilemapTiledJSON('mapa', '../assets/maps/mapa.json');
     }
 
     create() {
