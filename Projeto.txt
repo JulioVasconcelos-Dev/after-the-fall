@@ -171,7 +171,7 @@ Adições atuais:
 Adicões artisticas:
     -> adicionar sprite dos inimigos === Adicionado
     -> tirar os postes
-    -> deixar cenário mais escuro
+    -> deixar cenário mais escuro === Adicionado
     -> ajustar tamanhos para o f11
     -> duplicar sprites para melhor qualidade
     -> caso pese voltar aos originais
