@@ -93,11 +93,7 @@ let nuvensEscala = 1.8;
 
 // Ajuste fino vertical das camadas
 let fundoOffsetY = 200;
-<<<<<<< HEAD
-let meioOffsetY = 150;
-=======
 let meioOffsetY = 0;
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 let frenteOffsetY = 290;
 let nuvensOffsetY = 150;
 let margemMapaResize = 300;
@@ -315,10 +311,7 @@ function create() {
     nuvens.setScrollFactor(0);
     nuvens.setDepth(-60);
     nuvens.setTileScale(nuvensEscala, nuvensEscala);
-<<<<<<< HEAD
-=======
     nuvens.setTint(0xaa8866);
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     mapaFundo = this.add.tileSprite(
         0,
@@ -331,21 +324,6 @@ function create() {
     mapaFundo.setScrollFactor(0);
     mapaFundo.setDepth(-50);
     mapaFundo.setTileScale(fundoEscala, fundoEscala);
-<<<<<<< HEAD
-
-
-    mapaMeio = this.add.tileSprite(
-        0,
-        0,
-        this.scale.width,
-        this.scale.height,
-        "mapa_meio"
-    );
-    mapaMeio.setOrigin(0, 0);
-    mapaMeio.setScrollFactor(0);
-    mapaMeio.setDepth(-10);
-    mapaMeio.setTileScale(meioEscala, meioEscala);
-=======
     mapaFundo.setTint(0x886644);
 
 
@@ -357,7 +335,6 @@ function create() {
     mapaMeio.setPosition(0, -200);
     mapaMeio.setScale(meioEscala);
     mapaMeio.setTint(0x886644);
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     mapaFrente = this.add.tileSprite(
         0,
@@ -370,10 +347,7 @@ function create() {
     mapaFrente.setScrollFactor(0);
     mapaFrente.setDepth(60);
     mapaFrente.setTileScale(frenteEscala, frenteEscala);
-<<<<<<< HEAD
-=======
     mapaFrente.setTint(0x664422);
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     this.scale.on("resize", function(gameSize) {
         redimensionarTelaDoJogo(this, gameSize.width, gameSize.height);
@@ -403,15 +377,7 @@ function create() {
             mapaFundo.setSize(largura, altura);
         }
 
-<<<<<<< HEAD
-        if (mapaMeio) {
-            mapaMeio.setPosition(0, 0);
-            mapaMeio.setSize(largura, altura);
-        }
-
-=======
 // mapaMeio acompanha a câmera automaticamente — sem update manual
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
         if (mapaFrente) {
             mapaFrente.setPosition(0, 0);
             mapaFrente.setSize(largura, altura);
@@ -483,17 +449,11 @@ function create() {
             { key: "fantasma3" },
             { key: "fantasma4" }
         ],
-<<<<<<< HEAD
-        frameRate: 6,  // troque para mais alto se quiser mais rápido
-=======
         frameRate: 3,  // troque para mais alto se quiser mais rápido
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
         repeat: -1
     });
 
     this.anims.create({
-<<<<<<< HEAD
-=======
         key: "fantasma_ataque",
         frames: [
             { key: "fantasma4" },
@@ -504,7 +464,6 @@ function create() {
         repeat: 0  // toca uma vez só
     });
     this.anims.create({
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
         key: "fantasma_hit",
         frames: [
             { key: "fantasma4" }  // pausa no último frame ao tomar dano
@@ -529,13 +488,8 @@ function create() {
         this.physics.add.collider(enemies, p);
     });
 
-<<<<<<< HEAD
-    // dano ao encostar no inimigo
-    this.physics.add.collider(player, enemies, hitPlayer, null, this);
-=======
     // colisão física sem dano — dano agora vem do sistema de ataque da IA
     this.physics.add.collider(player, enemies);
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     //adiciona física
     player.allowGravity = true;
@@ -622,10 +576,7 @@ escKey = this.input.keyboard.addKey(
 createPauseMenu(this);
 
 criarInventario(this);
-<<<<<<< HEAD
-=======
 criarDebug(this);
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
 }
 //final do create==========================================================
@@ -684,11 +635,7 @@ function update() {
 
     if (mapaMeio) {
         mapaMeio.tilePositionX = Math.round(camera.scrollX * meioParalaxeX);
-<<<<<<< HEAD
-        mapaMeio.tilePositionY = Math.round(camera.scrollY * meioParalaxeY + meioOffsetY);
-=======
         mapaMeio.tilePositionY = 0; // fixo, sem offset vertical
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
     }
 
     if (mapaFrente) {
@@ -870,11 +817,7 @@ function updateHandHudPosition(largura, altura) {
 
     handHudContainer.setPosition(
         largura - handHudWidth - handHudMargin,
-<<<<<<< HEAD
-        altura - handHudHeight - handHudMargin
-=======
         handHudMargin  // margem do topo em vez da base
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
     );
 }
 function createHandHudSlot(scene, itemKey, slotNumber, x, y) {
@@ -1096,15 +1039,7 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
         mapaFundo.setSize(larguraFinal, alturaCamada);
     }
 
-<<<<<<< HEAD
-    if (mapaMeio) {
-        mapaMeio.setPosition(0, yCamada);
-        mapaMeio.setSize(larguraFinal, alturaCamada);
-    }
-
-=======
 // mapaMeio é image fixa, não precisa de resize
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
     if (mapaFrente) {
         mapaFrente.setPosition(0, yCamada);
         mapaFrente.setSize(larguraFinal, alturaCamada);

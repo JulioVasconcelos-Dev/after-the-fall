@@ -9,25 +9,6 @@
 //=========================
 function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
 
-<<<<<<< HEAD
-    // Troca scene.add.rectangle por scene.add.sprite
-    let enemy = scene.add.sprite(x, y, "fantasma1");
-
-    // Define o tamanho visual do sprite
-    enemy.setDisplaySize(96, 96); // 64px original escalado — ajuste se quiser maior/menor
-    enemy.setDepth(10);
-
-    // Adiciona física ao sprite
-    scene.physics.add.existing(enemy);
-
-    enemy.body.setAllowGravity(true);
-    enemy.body.setCollideWorldBounds(true);
-    enemy.body.setImmovable(true);
-
-    // Ajusta o hitbox de colisão (pode ser menor que o sprite visual)
-    enemy.body.setSize(36, 44);   // largura, altura do hitbox
-    enemy.body.setOffset(6, 4);   // deslocamento para centralizar
-=======
     let enemy = scene.add.sprite(x, y, "fantasma1");
     enemy.setDisplaySize(96, 96);
     enemy.setDepth(10);
@@ -42,7 +23,6 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.body.setOffset(12, 7);
 
     enemy.spawnY = y;
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     enemy.speed = 90;
     enemy.patrolMinX = patrolMinX;
@@ -52,25 +32,10 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.maxHealth = 100;
     enemy.health = 100;
     enemy.damage = damage;
-<<<<<<< HEAD
-    enemy.body.setVelocityX(enemy.speed);
-=======
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     enemy.poisoned = false;
     enemy.frozen = false;
 
-<<<<<<< HEAD
-    // Inicia a animação de andar imediatamente
-    enemy.play("fantasma_andar");
-
-    // Barra de HP — fundo
-    enemy.hpBarBg = scene.add.rectangle(x, y - 38, 54, 8, 0x222222);
-    enemy.hpBarBg.setDepth(20);
-
-    // Barra de HP — preenchimento
-    enemy.hpBar = scene.add.rectangle(x, y - 38, 54, 8, 0x44dd44);
-=======
     // [IA] Novos estados e variáveis
     enemy.iaEstado = "patrulha";     // patrulha | perseguicao | ataque
     enemy.detectRange = 300;         // distância para detectar o jogador
@@ -85,7 +50,6 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.hpBarBg.setDepth(20);
 
     enemy.hpBar = scene.add.rectangle(x, y - 70, 54, 8, 0x44dd44);
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
     enemy.hpBar.setDepth(21);
     enemy.hpBar.setOrigin(0.5, 0.5);
 
@@ -100,10 +64,6 @@ function updateEnemies() {
     enemies.children.iterate(function(enemy) {
         if (!enemy || !enemy.active) return;
 
-<<<<<<< HEAD
-        // Paralisia trava o movimento
-        if (!enemy.frozen) {
-=======
         // Congelado pela água benta — para tudo
         if (enemy.frozen) {
             enemy.body.setVelocityX(0);
@@ -133,51 +93,11 @@ function updateEnemies() {
             }
 
             // Movimento de patrulha normal
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
             if (enemy.x <= enemy.patrolMinX) {
                 enemy.direction = 1;
             } else if (enemy.x >= enemy.patrolMaxX) {
                 enemy.direction = -1;
             }
-<<<<<<< HEAD
-            enemy.body.setVelocityX(enemy.speed * enemy.direction);
-
-            // NOVO: vira o sprite conforme a direção
-            enemy.setFlipX(enemy.direction === 1);
-
-            // Toca animação de andar se não estiver tocando
-            if (!enemy.anims.isPlaying || enemy.anims.getName() !== "fantasma_andar") {
-                enemy.play("fantasma_andar");
-            }
-        } else {
-            enemy.body.setVelocityX(0);
-        }
-
-        // Barra de HP segue o inimigo
-        if (enemy.hpBarBg) {
-            enemy.hpBarBg.setPosition(enemy.x, enemy.y - 38);
-        }
-
-        if (enemy.hpBar) {
-            let pct = enemy.health / enemy.maxHealth;
-            let largura = 54 * pct;
-
-            let cor;
-            if (pct > 0.6) cor = 0x44dd44;
-            else if (pct > 0.3) cor = 0xffcc00;
-            else cor = 0xff3333;
-
-            enemy.hpBar.setFillStyle(cor);
-            enemy.hpBar.setSize(Math.max(0, largura), 8);
-            enemy.hpBar.setPosition(
-                enemy.x - 27 + largura / 2,
-                enemy.y - 38
-            );
-        }
-    });
-}
-
-=======
 
             enemy.body.setVelocityX(enemy.speed * enemy.direction);
             enemy.body.setVelocityY(0);
@@ -282,7 +202,6 @@ function atualizarBarraHP(enemy) {
     }
 }
 
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 //=========================
 // Aplica dano em um inimigo
 //=========================
@@ -330,10 +249,7 @@ function damageEnemy(enemy, dano = null) {
 //=========================
 function hitPlayer(playerObject, enemy) {
     if (!playerCanTakeDamage) return;
-<<<<<<< HEAD
-=======
     if (!enemy || !enemy.active) return;
->>>>>>> d5e80f68a2fc8873f9ff8634064e308113ee401b
 
     playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));
 
