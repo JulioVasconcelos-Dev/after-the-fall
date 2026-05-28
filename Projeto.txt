@@ -169,6 +169,14 @@ Adições atuais:
     -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
     -> reformulaçao dos itens no Chao - Feito!
     -> tirar vida e stamina na tela de carregamento do jogo
+    -> checkpoints
+    -> transição entre fases
+    -> combo de ataque
+    -> upgrades visuais da espada
+    -> Efeito de dano na tela
+    -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
+    
+
 
 Adicões artisticas:
     -> adicionar sprite dos inimigos === Adicionado
