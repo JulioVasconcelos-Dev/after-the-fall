@@ -63,3 +63,6 @@ sistema de stamina melhorado
 
 [27/05] (18:12) Atualização das imagens dos itens: Agua benta e cruz
         (21:42) Adicionado a Aba controles no Menu do Jogo
+        (22:19) Bug resolvido da stamina e da vida na tela de carregamento
+        
+[28/05] (20:31) bug da cena da casa do chao e do item
