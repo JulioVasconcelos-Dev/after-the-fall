@@ -111,7 +111,7 @@ const config = {  //Configurações do jogo
 
     //Tamanho da tela
     scale: {
-        mode: Phaser.Scale.RESIZE,
+        mode: Phaser.Scale. RESIZE,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
     backgroundColor: "#0b0d11", // Cor escura do menu no fundo do loading
@@ -132,13 +132,14 @@ const config = {  //Configurações do jogo
             preload: loadingPreload,
             create: loadingCreate
         },
-        {
-            key: 'CenaJogo',
-            preload: preload, // A sua função preload original (agora vazia de carregamentos pesados)
-            create: create,   // A sua função create original
-            update: update    // A sua função update original
-        }
-    ]
+        CasaScene,      // ADICIONE — classe da cena inicial
+            {
+                key: "CenaJogo",
+                preload: preload,
+                create: create,
+                update: update
+            }
+        ]
 };
 
 const game = new Phaser.Game(config);
@@ -275,7 +276,7 @@ function loadingCreate() {
                 // Transição suave piscando antes de iniciar o jogo
                 this.cameras.main.fadeOut(500, 0, 0, 0);
                 this.cameras.main.once('camerafadeoutcomplete', () => {
-                    this.scene.start('CenaJogo');
+                    this.scene.start("CasaScene"); // começa na casa, não no mundo
                 });
             }
         },
@@ -298,10 +299,9 @@ function preload() {
 // Cria objetos, personagem, chão, mapa
 //=========================
 function create() {
-    // REVELA A HUD AGORA QUE O JOGO CARREGOU
-    let hudFrame = document.getElementById('hud-jogo');
+    let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame) {
-        hudFrame.style.display = 'block';
+        hudFrame.style.display = InventarioManager.hudVisivel ? "block" : "none";
     }
     
     //=========================
@@ -593,6 +593,12 @@ criarDebug(this);
 // roda 60fps, movimento, ia, controles
 //=========================
 function update() {
+    // Ativa HUD ao entrar na cena principal vindo da casa
+    if (!InventarioManager.hudVisivel) {
+        InventarioManager.hudVisivel = true;
+        let hud = document.getElementById("hud-jogo");
+        if (hud) hud.style.display = "block";
+    }
     if (gamePaused) {
         updatePauseMenuPosition(game.scene.scenes[1]); // Mudado para scenes[1] pois a do jogo virou a segunda
         player.body.setVelocityX(0);
@@ -640,10 +646,7 @@ function update() {
         mapaFundo.tilePositionY = Math.round(camera.scrollY * fundoParalaxeY + fundoOffsetY);
     }
 
-    if (mapaMeio) {
-        mapaMeio.tilePositionX = Math.round(camera.scrollX * meioParalaxeX);
-        mapaMeio.tilePositionY = 0; // fixo, sem offset vertical
-    }
+// mapaMeio é image com scrollFactor 1 — acompanha automaticamente
 
     if (mapaFrente) {
         mapaFrente.tilePositionX = Math.round(camera.scrollX * frenteParalaxeX);
@@ -695,7 +698,7 @@ if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
         if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     }
 
-    let hudFrame = document.getElementById("hud-jogo");
+    var hudFrame = document.getElementById("hud-jogo");
     if (
         hudFrame &&
         hudFrame.contentDocument &&
@@ -1199,21 +1202,6 @@ function createPauseMenu(scene) {
         abaMenuPrincipal.setVisible(true);
     });
 }
-
-    pauseMenu.add(background);
-    pauseMenu.add(innerLine);
-    pauseMenu.add(pauseTitle);
-    pauseMenu.add(subtitle);
-    pauseMenu.add(continueButton);
-    pauseMenu.add(mainMenuButton);
-    pauseMenu.add(controlesButton);
-
-    scene.scale.on("resize", function(gameSize) {
-        pauseMenu.setPosition(
-            gameSize.width / 2,
-            gameSize.height / 2
-        );
-    });
 
 
 function updatePauseMenuPosition(scene) {
