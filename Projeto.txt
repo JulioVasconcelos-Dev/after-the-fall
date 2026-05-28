@@ -165,7 +165,7 @@ Adições atuais:
     -> fazer botão de debug === Adicionado
     -> ajustar os tamanhos dos sprites dos mobs === Adicionado
     -> ajustar o efeito paralax com os itens === Adicionado
-    -> adicionar os controles na tela de pause
+    -> adicionar os controles na tela de pause - Feito!
     -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
     -> reformulaçao dos itens no Chao - Feito!
     -> tirar vida e stamina na tela de carregamento do jogo

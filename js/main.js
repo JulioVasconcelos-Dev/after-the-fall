@@ -4,6 +4,7 @@ let ground; //chão
 let jumpKey; // pular com espaço
 let pauseMenu;
 let pauseTitle;
+let controlesbutton
 let continueButton;
 let mainMenuButton;
 let escKey;
@@ -1068,77 +1069,130 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
 }
 
 // Cria o menu de pausa, mas deixa ele invisível no começo.
+// Cria o menu de pausa, mas deixa ele invisível no começo.
+// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
+// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
+// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
+// Cria o menu de pausa e gerencia as abas internas com design estético calibrado
 function createPauseMenu(scene) {
     pauseMenu = scene.add.container(0, 0);
 
     updatePauseMenuPosition(scene);
     pauseMenu.setVisible(false);
 
+    // 1. FUNDO E BORDAS EM ALTA DEFINIÇÃO
     let background = scene.add.graphics();
-
-    background.fillStyle(0x080808, 0.97);
+    background.fillStyle(0x080808, 0.98); // Tom escuro ligeiramente mais profundo
     background.fillRoundedRect(-300, -220, 600, 440, 28);
 
     background.lineStyle(4, 0xffcc66, 1);
     background.strokeRoundedRect(-300, -220, 600, 440, 28);
 
     let innerLine = scene.add.graphics();
-
-    innerLine.lineStyle(1, 0xffffff, 0.25);
+    innerLine.lineStyle(1, 0xffffff, 0.15); // Linha interna mais sutil para um visual elegante
     innerLine.strokeRoundedRect(-275, -195, 550, 390, 22);
 
-    pauseTitle = scene.add.text(
-        0,
-        -145,
-        "PAUSADO",
-        {
-            fontSize: "42px",
-            fill: "#ffcc66"
-        }
-    );
+    pauseMenu.add(background);
+    pauseMenu.add(innerLine);
 
+    // ========================================================================
+    // ABA 1: MENU PRINCIPAL DE PAUSE (DESIGN EQUILIBRADO)
+    // ========================================================================
+    let abaMenuPrincipal = scene.add.container(0, 0);
+    pauseMenu.add(abaMenuPrincipal);
+
+    pauseTitle = scene.add.text(0, -145, "PAUSADO", { 
+        fontSize: "42px", 
+        fill: "#ffcc66",
+        fontFamily: "Courier New",
+        fontStyle: "bold",
+        align: "center" 
+    });
     pauseTitle.setOrigin(0.5);
+    abaMenuPrincipal.add(pauseTitle);
 
-    let subtitle = scene.add.text(
-        0,
-        -95,
-        "After The Fall",
-        {
-            fontSize: "20px",
-            fill: "#cccccc"
-        }
-    );
-
+    let subtitle = scene.add.text(0, -100, "After The Fall", { 
+        fontSize: "18px", 
+        fill: "#888888", // Tom cinza mais elegante para o subtítulo
+        fontFamily: "Courier New"
+    });
     subtitle.setOrigin(0.5);
+    abaMenuPrincipal.add(subtitle);
 
-    continueButton = createMenuButton(
-        scene,
-        0,
-        10,
-        "Continuar",
-        function() {
-            closePauseMenu();
-        }
-    );
+    // Botões espaçados de forma simétrica e harmônica
+    continueButton = createMenuButton(scene, 0, -20, "Continuar", function() {
+        closePauseMenu();
+    });
 
-    mainMenuButton = createMenuButton(
-    scene,
-    0,
-    105,
-    "Menu Principal",
-    function() {
-        // 1. Reativa a física temporariamente para evitar travamento de comandos
+    let controlesButton = createMenuButton(scene, 0, 45, "Controles", function() {
+        abaMenuPrincipal.setVisible(false);
+        abaControles.setVisible(true);
+    });
+
+    mainMenuButton = createMenuButton(scene, 0, 110, "Menu Principal", function() {
         scene.physics.resume();
-        
-        // 2. Faz a câmera escurecer suavemente em meio segundo (500 milissegundos)
         scene.cameras.main.fadeOut(500, 0, 0, 0);
-        
-        // 3. Assim que a animação de escurecer terminar, ele muda de página
         scene.cameras.main.once('camerafadeoutcomplete', () => {
             window.location.href = "../html/pg_inicial.html";
         });
-    }
-);
+    });
+
+    continueButton.setScale(0.85);
+    controlesButton.setScale(0.85);
+    mainMenuButton.setScale(0.85);
+
+    abaMenuPrincipal.add([continueButton, controlesButton, mainMenuButton]);
+
+    // ========================================================================
+    // ABA 2: TELA DE CONTROLES (CORREÇÃO ESTÉTICA DE ALINHAMENTO)
+    // ========================================================================
+    let abaControles = scene.add.container(0, 0);
+    abaControles.setVisible(false);
+    pauseMenu.add(abaControles);
+
+    let tituloControles = scene.add.text(0, -145, "CONTROLES", { 
+        fontSize: "38px", 
+        fill: "#ffcc66", 
+        fontFamily: "Courier New", 
+        fontStyle: "bold" 
+    });
+    tituloControles.setOrigin(0.5);
+    abaControles.add(tituloControles);
+
+    // Configuração da lista: Fonte limpa e espaçamento vertical perfeito
+    let estiloLista = { 
+        fontSize: "14px", 
+        fill: "#ffffff", 
+        fontFamily: "Courier New", 
+        fontStyle: "bold" 
+    };
+    
+    // Mudamos o X para -210 e a origem para (0, 0.5). Isso faz os textos iniciarem 
+    // exatamente na mesma linha invisível à esquerda, endireitando os traços (-)
+    let txtMovimento = scene.add.text(-210, -90, "W, A, S, D  - Movimentar Personagem", estiloLista).setOrigin(0, 0.5);
+    let txtPulo      = scene.add.text(-210, -62, "ESPAÇO     - Pular (Pulo duplo gasta Stamina)", estiloLista).setOrigin(0, 0.5);
+    let txtCorrida   = scene.add.text(-210, -34, "SHIFT      - Correr (Consome Stamina)", estiloLista).setOrigin(0, 0.5);
+    let txtAtaque    = scene.add.text(-210, -6,  "CLIQUE ESQ - Atacar com o item equipado", estiloLista).setOrigin(0, 0.5);
+    let txtInteragir = scene.add.text(-210, 22,  "F          - Coletar / Interagir com itens", estiloLista).setOrigin(0, 0.5);
+    let txtSlots     = scene.add.text(-210, 50,  "1, 2, 3    - Selecionar item equipado", estiloLista).setOrigin(0, 0.5);
+    let txtSair      = scene.add.text(-210, 78,  "ESC        - Fechar Menu / Abrir Menu", estiloLista).setOrigin(0, 0.5);
+
+    // Aplicando uma opacidade leve nas descrições para destacar os comandos
+    abaControles.add([txtMovimento, txtPulo, txtCorrida, txtAtaque, txtInteragir, txtSlots, txtSair]);
+
+    // Botão Voltar posicionado perfeitamente na base inferior do painel gráfico
+    let volverButton = createMenuButton(scene, 0, 130, "Voltar", function() {
+        abaControles.setVisible(false);
+        abaMenuPrincipal.setVisible(true);
+    });
+    volverButton.setScale(0.85);
+    abaControles.add(volverButton);
+
+    pauseMenu.setData('resetMenu', function() {
+        abaControles.setVisible(false);
+        abaMenuPrincipal.setVisible(true);
+    });
+}
 
     pauseMenu.add(background);
     pauseMenu.add(innerLine);
@@ -1146,6 +1200,7 @@ function createPauseMenu(scene) {
     pauseMenu.add(subtitle);
     pauseMenu.add(continueButton);
     pauseMenu.add(mainMenuButton);
+    pauseMenu.add(controlesButton);
 
     scene.scale.on("resize", function(gameSize) {
         pauseMenu.setPosition(
@@ -1153,7 +1208,7 @@ function createPauseMenu(scene) {
             gameSize.height / 2
         );
     });
-}
+
 
 function updatePauseMenuPosition(scene) {
     pauseMenu.setPosition(
@@ -1242,6 +1297,7 @@ function openPauseMenu() {
     
     scene.physics.pause();
 }
+
 
 // Fecha o menu de pausa.
 function closePauseMenu() {
