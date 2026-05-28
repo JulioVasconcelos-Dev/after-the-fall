@@ -298,6 +298,12 @@ function preload() {
 // Cria objetos, personagem, chão, mapa
 //=========================
 function create() {
+    // REVELA A HUD AGORA QUE O JOGO CARREGOU
+    let hudFrame = document.getElementById('hud-jogo');
+    if (hudFrame) {
+        hudFrame.style.display = 'block';
+    }
+    
     //=========================
     // MAPA EM CAMADAS
     //=========================
