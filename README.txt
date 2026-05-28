@@ -62,3 +62,4 @@ sistema de stamina melhorado
 (19:49) filtros adicionados
 
 [27/05] (18:12) Atualização das imagens dos itens: Agua benta e cruz
+        (21:42) Adicionado a Aba controles no Menu do Jogo
