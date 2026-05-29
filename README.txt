@@ -73,3 +73,4 @@ sistema de stamina melhorado
 
 [29/05] (18:47) sprites do player adicionados no jogo principal
     bug do cenário que quebrou completamente
+    (20:28) bugs resolvidos

@@ -93,10 +93,10 @@ let frenteEscala = 1.9;
 let nuvensEscala = 1.8;
 
 // Ajuste fino vertical das camadas
-let fundoOffsetY = 0;
+let fundoOffsetY = 190;
 let meioOffsetY = 0;
-let frenteOffsetY = 0;
-let nuvensOffsetY = 0;
+let frenteOffsetY = -440;
+let nuvensOffsetY = 170;
 let margemMapaResize = 300;
 console.log("JS FUNCIONANDO");
 
@@ -373,8 +373,11 @@ function create() {
     mapaFundo.setTileScale(fundoEscala, fundoEscala).setTint(0x886644);
 
     mapaMeio = this.add.image(0, -200, "mapa_meio");
-    mapaMeio.setOrigin(0, 0).setScrollFactor(1).setDepth(-10);
-    mapaMeio.setScale(meioEscala).setTint(0x886644);
+    mapaMeio.setOrigin(0, 0);
+    mapaMeio.setScrollFactor(1);
+    mapaMeio.setDepth(-10);
+    mapaMeio.setScale(meioEscala);
+    mapaMeio.setTint(0x886644);
 
     mapaFrente = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "mapa_frente");
     mapaFrente.setOrigin(0, 0).setScrollFactor(0).setDepth(60);
@@ -386,16 +389,6 @@ function create() {
     }, this);
 
     redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
-
-    function redimensionarTelaDoJogo(scene, largura, altura) {
-        scene.cameras.main.setViewport(0, 0, largura, altura);
-        scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
-        if (nuvens)     { nuvens.setPosition(0, 0);     nuvens.setSize(largura, altura); }
-        if (mapaFundo)  { mapaFundo.setPosition(0, 0);  mapaFundo.setSize(largura, altura); }
-        if (mapaFrente) { mapaFrente.setPosition(0, 0); mapaFrente.setSize(largura, altura); }
-        if (pauseMenu)  { updatePauseMenuPosition(scene); }
-        updateHandHudPosition(largura, altura);
-    }
 
     // ── Mundo físico ─────────────────────────────────────────
     this.physics.world.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
@@ -538,18 +531,20 @@ function update() {
     let camY = this.cameras.main.scrollY;
 
     if (nuvens) {
-        nuvens.tilePositionX = camX * nuvensParalaxeX + (this.time.now * ventoNuvens * 0.001);
-        nuvens.tilePositionY = camY * nuvensParalaxeY;
+        nuvens.tilePositionX = Math.round(
+            camX * nuvensParalaxeX + this.time.now * ventoNuvens * 0.005
+        );
+        nuvens.tilePositionY = Math.round(camY * nuvensParalaxeY + nuvensOffsetY);
     }
 
     if (mapaFundo) {
-        mapaFundo.tilePositionX = camX * fundoParalaxeX;
-        mapaFundo.tilePositionY = camY * fundoParalaxeY;
+        mapaFundo.tilePositionX = Math.round(camX * fundoParalaxeX);
+        mapaFundo.tilePositionY = Math.round(camY * fundoParalaxeY + fundoOffsetY);
     }
 
     if (mapaFrente) {
-        mapaFrente.tilePositionX = camX * frenteParalaxeX;
-        mapaFrente.tilePositionY = camY * frenteParalaxeY;
+        mapaFrente.tilePositionX = Math.round(camX * frenteParalaxeX);
+        mapaFrente.tilePositionY = Math.round(camY * frenteParalaxeY + frenteOffsetY);
     }
 
         // botão de menu de pause
@@ -965,9 +960,6 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     scene.cameras.main.setViewport(0, 0, larguraFinal, alturaFinal);
     scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
 
-    let alturaCamada = alturaFinal + margemMapaResize;
-    let yCamada = -margemMapaResize / 2;
-
     if (nuvens) {
         nuvens.setPosition(0, 0);
         nuvens.setSize(larguraFinal, alturaFinal);
@@ -983,7 +975,7 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
         mapaFrente.setSize(larguraFinal, alturaFinal);
     }
 
-    updateHandHudPosition(largura, altura);
+    updateHandHudPosition(larguraFinal, alturaFinal);
 
     if (pauseMenu) {
         updatePauseMenuPosition(scene);
