@@ -600,13 +600,13 @@ function update() {
         if (hud) hud.style.display = "block";
     }
     if (gamePaused) {
-        updatePauseMenuPosition(game.scene.scenes[1]); // Mudado para scenes[1] pois a do jogo virou a segunda
+        updatePauseMenuPosition(game.scene.scenes[2]); // Mudado para scenes[] pois a do jogo virou a segunda
         player.body.setVelocityX(0);
         return;
     }
 
     if (gamePaused) {
-        updatePauseMenuPosition(game.scene.scenes[0]);
+        updatePauseMenuPosition(game.scene.scenes[2]);
         player.body.setVelocityX(0);
         return;
     }
@@ -1281,23 +1281,28 @@ function togglePauseMenu() {
 }
 
 function openPauseMenu() {
+
+    // Só abre se o CenaJogo estiver ativo
+    if (!game.scene.isActive("CenaJogo")) return;
     gamePaused = true;
-    let scene = game.scene.scenes[1]; // Mantido scenes[1] conforme a estrutura do teu projeto
+    let scene = game.scene.scenes[2]; // CenaJogo é a terceira cena (índice 2)
+    if (!scene || !scene.physics) return;
     updatePauseMenuPosition(scene);
-    
-    // TORNA O MENU VISÍVEL E COLOCA-O À FRENTE DE TODOS OS ELEMENTOS DO JOGO
     pauseMenu.setVisible(true);
-    pauseMenu.setDepth(1000); 
-    
+    pauseMenu.setDepth(1000);
     scene.physics.pause();
+
 }
 
 
 // Fecha o menu de pausa.
 function closePauseMenu() {
+
     gamePaused = false;
-    pauseMenu.setVisible(false);
-    game.scene.scenes[1].physics.resume(); // Mudado para scenes[1]
+    if (pauseMenu) pauseMenu.setVisible(false);
+    let scene = game.scene.scenes[2];
+    if (scene && scene.physics) scene.physics.resume();
+
 }
 
 

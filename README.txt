@@ -65,4 +65,8 @@ sistema de stamina melhorado
         (21:42) Adicionado a Aba controles no Menu do Jogo
         (22:19) Bug resolvido da stamina e da vida na tela de carregamento
         
-[28/05] (20:31) bug da cena da casa do chao e do item
+[28/05] (20:31) adicionado cena inicial em casa
+    bug com a cena, background não funcionando e player estranho
+
+(21:27) bugs resolvidos, redimensionado, esc sem bugar mais
+    primeira cena adicionada com sucesso

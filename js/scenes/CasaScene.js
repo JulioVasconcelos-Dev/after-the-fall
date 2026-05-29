@@ -1,6 +1,3 @@
-// ============================================================
-// CASA SCENE — Fase inicial: quarto do jogador
-// ============================================================
 class CasaScene extends Phaser.Scene {
 
     constructor() {
@@ -13,16 +10,21 @@ class CasaScene extends Phaser.Scene {
     }
 
     create() {
+        if (this.scene.isActive("CenaJogo")) {
+            this.scene.stop("CenaJogo");
+        }
+
         const W = this.scale.width;
         const H = this.scale.height;
         this.W = W;
         this.H = H;
+        this.chaoY = H * 0.88;
 
         this.cameras.main.setBounds(0, 0, W, H);
         this.cameras.main.setBackgroundColor("#1a0a05");
 
         if (this.textures.exists("casa_fundo")) {
-            this.fundoImg = this.add.image(W / 2, H / 2, "casa_fundo").setDepth(-2);
+            this.fundoImg = this.add.image(W / 2, H / 2, "casa_fundo").setDepth(-10);
             let escalaX = W / this.fundoImg.width;
             let escalaY = H / this.fundoImg.height;
             this.fundoImg.setScale(Math.max(escalaX, escalaY));
@@ -30,22 +32,19 @@ class CasaScene extends Phaser.Scene {
 
         this.cameras.main.fadeIn(600, 0, 0, 0);
 
-        // chão em 92% da altura — bem embaixo
-        this.chaoY = H * 1,10;
-
         this.criarCenario(W, H);
 
-        const alturaPlayer = H * 0.38;
-        const larguraPlayer = alturaPlayer * 0.35;
+        const alturaPlayer = H * 0.18;
+        const larguraPlayer = alturaPlayer * 0.45;
         this.alturaPlayer = alturaPlayer;
         this.larguraPlayer = larguraPlayer;
 
         this.player = this.add.rectangle(
-        W * 0.15,
-        this.chaoY - alturaPlayer,      // topo do player alinhado com o chão
-        larguraPlayer,
-        alturaPlayer,
-        0xffffff
+            W * 0.15,
+            this.chaoY - alturaPlayer / 2,
+            larguraPlayer,
+            alturaPlayer,
+            0xffffff
         );
         this.player.setOrigin(0.5, 0.5);
         this.player.setDepth(10);
@@ -63,17 +62,22 @@ class CasaScene extends Phaser.Scene {
         this.criarZonaSaida(W, H);
 
         this.cursors = this.input.keyboard.addKeys({
-            left:  Phaser.Input.Keyboard.KeyCodes.A,
+            left: Phaser.Input.Keyboard.KeyCodes.A,
             right: Phaser.Input.Keyboard.KeyCodes.D,
-            up:    Phaser.Input.Keyboard.KeyCodes.W,
-            jump:  Phaser.Input.Keyboard.KeyCodes.SPACE
+            up:   Phaser.Input.Keyboard.KeyCodes.W,
+            jump: Phaser.Input.Keyboard.KeyCodes.SPACE
         });
 
         this.teclaF = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
 
+        // Bloqueia ESC na CasaScene para não quebrar o pauseMenu do main.js
+        this.input.keyboard.on("keydown-ESC", (e) => {
+            e.stopPropagation();
+        });
+
         InteracaoManager.limpar();
 
-        this.textoPrompt = this.add.text(0, 0, "[ F ] Interagir", {
+        this.textoPrompt = this.add.text(0, 0, "", {
             fontSize: "16px",
             fill: "#ffcc66",
             backgroundColor: "#000000cc",
@@ -88,46 +92,50 @@ class CasaScene extends Phaser.Scene {
             align: "center"
         }).setOrigin(0.5).setDepth(200).setVisible(false);
 
-        // Fix F11 — reinicia a cena inteira com as novas dimensões
-        this.scale.on("resize", (gameSize) => {
-            this.scene.restart();
-        });
+        //this.scale.once("resize", () => {
+        //    this.scene.restart();
+        //});
+        
     }
 
     criarCenario(W, H) {
         this.paredes = this.physics.add.staticGroup();
 
-        const e = 30;
+        const espessura = 30;
         const chaoY = this.chaoY;
 
-        let chao = this.add.rectangle(W / 2, chaoY, W + 200, e, 0x3a2010, 0);
+        // Chão — invisível mas com física
+        let chao = this.add.rectangle(W / 2, chaoY + espessura / 2, W + 200, espessura, 0x000000, 0);
         this.physics.add.existing(chao, true);
         this.paredes.add(chao);
 
-        let esq = this.add.rectangle(e / 2, H / 2, e, H + 200, 0x2a1508, 0);
+        // Parede esquerda
+        let esq = this.add.rectangle(-espessura / 2, H / 2, espessura, H + 200, 0x000000, 0);
         this.physics.add.existing(esq, true);
         this.paredes.add(esq);
 
-        let dir = this.add.rectangle(W - e / 2, H / 2, e, H + 200, 0x2a1508, 0);
+        // Parede direita
+        let dir = this.add.rectangle(W + espessura / 2, H / 2, espessura, H + 200, 0x000000, 0);
         this.physics.add.existing(dir, true);
         this.paredes.add(dir);
 
-        let teto = this.add.rectangle(W / 2, e / 2, W + 200, e, 0x2a1508, 0);
+        // Teto
+        let teto = this.add.rectangle(W / 2, -espessura / 2, W + 200, espessura, 0x000000, 0);
         this.physics.add.existing(teto, true);
         this.paredes.add(teto);
     }
 
     criarEspada(W, H) {
-        const baseY = this.chaoY - 80;
+        const baseY = this.chaoY - 90;
 
         this.espada = this.add.image(W * 0.35, baseY, "espada_item");
-        this.espada.setDisplaySize(80, 80);
+        this.espada.setDisplaySize(120, 120);
         this.espada.setDepth(5);
         this.espada.setOrigin(0.5, 0.5);
 
         this.tweens.add({
             targets: this.espada,
-            y: baseY - 12,
+            y: baseY - 14,
             duration: 1200,
             yoyo: true,
             loop: -1,
@@ -145,13 +153,15 @@ class CasaScene extends Phaser.Scene {
     }
 
     criarZonaSaida(W, H) {
-        this.zonaSaidaX = W - 60;
-        this.zonaSaidaY = this.chaoY - 40;
+        // zonaSaidaX usa W diretamente — sem depender de variável externa
+        this.zonaSaidaX = W - 30;
+        this.zonaSaidaY = H / 2;
 
-        this.add.text(W - 45, this.chaoY - 50, "SAÍDA →", {
+        this.add.text(W - 10, H / 2, "SAÍDA\n→", {
             fontSize: "13px",
-            fill: "#886644"
-        }).setOrigin(0.5).setDepth(5);
+            fill: "#886644",
+            align: "right"
+        }).setOrigin(1, 0.5).setDepth(5);
     }
 
     coletarEspada() {
@@ -181,9 +191,9 @@ class CasaScene extends Phaser.Scene {
         this.player.body.setVelocityX(0);
 
         if (this.cursors.left.isDown) {
-            this.player.body.setVelocityX(-200);
+            this.player.body.setVelocityX(-220);
         } else if (this.cursors.right.isDown) {
-            this.player.body.setVelocityX(200);
+            this.player.body.setVelocityX(220);
         }
 
         if (
@@ -191,7 +201,7 @@ class CasaScene extends Phaser.Scene {
             Phaser.Input.Keyboard.JustDown(this.cursors.jump)
         ) {
             if (this.player.body.blocked.down) {
-                this.player.body.setVelocityY(-550);
+                this.player.body.setVelocityY(-520);
             }
         }
 
@@ -202,21 +212,32 @@ class CasaScene extends Phaser.Scene {
                 this.player.x, this.player.y,
                 this.espada.x, this.espada.y
             );
-            if (d < 180) this.objetoProximo = "espada";
+            if (d < 160) this.objetoProximo = "espada";
         }
 
-        if (this.player.x > this.zonaSaidaX - 60) {
+        // Saída: player tocou a borda direita
+        if (this.player.x + this.larguraPlayer / 2 >= this.W - 32) {
             this.objetoProximo = "saida";
         }
 
+        // Prompt acima da espada
         if (this.objetoProximo === "espada" && this.espada) {
-            this.textoPrompt.setPosition(this.espada.x - 70, this.espada.y - 90);
+            this.textoPrompt.setPosition(
+                this.espada.x - this.textoPrompt.width / 2,
+                this.espada.y - 80
+            );
             this.textoPrompt.setText("[ F ] Interagir");
             this.textoPrompt.setVisible(true);
+
+        // Prompt na borda direita, meio da tela
         } else if (this.objetoProximo === "saida") {
-            this.textoPrompt.setPosition(this.W - 180, this.H / 2);
+            this.textoPrompt.setPosition(
+                this.W - this.textoPrompt.width - 12,
+                this.H / 2 - 12
+            );
             this.textoPrompt.setText("[ F ] Ir para o mundo");
             this.textoPrompt.setVisible(true);
+
         } else {
             this.textoPrompt.setVisible(false);
         }

@@ -168,23 +168,27 @@ Adições atuais:
     -> adicionar os controles na tela de pause - Feito!
     -> (URGENTE!) deixar a tela do jogo em tamanho padrão (f11)
     -> reformulaçao dos itens no Chao - Feito!
-    -> tirar vida e stamina na tela de carregamento do jogo
+    -> tirar vida e stamina na tela de carregamento do jogo === Adicionado
+    -> transição entre fases === Adicionado
     -> checkpoints
-    -> transição entre fases
+    -> Efeito de dano na tela
     -> combo de ataque
     -> upgrades visuais da espada
-    -> Efeito de dano na tela
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
+    -> Adicionar o baú
+    -> Fase inicial toda
+    -> Organizar inimigos e itens
+    -> sistema de drop (fantasminha tem chance de dropar itens)
     
 
 
 Adicões artisticas:
     -> adicionar sprite dos inimigos === Adicionado
-    -> tirar os postes
     -> deixar cenário mais escuro === Adicionado
+    -> ajustar sprites dos itens === Adicionado
+    -> tirar os postes
     -> ajustar tamanhos para o f11
     -> duplicar sprites para melhor qualidade
     -> caso pese voltar aos originais
-    -> ajustar sprites dos itens
     ->
     
