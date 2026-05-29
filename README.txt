@@ -70,3 +70,6 @@ sistema de stamina melhorado
 
 (21:27) bugs resolvidos, redimensionado, esc sem bugar mais
     primeira cena adicionada com sucesso
+
+[29/05] (18:47) sprites do player adicionados no jogo principal
+    bug do cenário que quebrou completamente

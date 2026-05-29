@@ -148,7 +148,7 @@ function updateEnemies() {
                 enemy.play("fantasma_ataque");
 
                 // Dano é aplicado no meio da animação (400ms)
-                let scene = game.scene.scenes[1];
+                let scene = enemy.scene;
 
                 scene.time.delayedCall(400, function() {
                     if (!enemy || !enemy.active) return;
@@ -214,7 +214,7 @@ function damageEnemy(enemy, dano = null) {
     // Flash branco ao tomar dano (setTint funciona em sprites)
     enemy.setTint(0xffffff);
 
-    let scene = game.scene.scenes[1];
+    let scene = enemy.scene;
 
     if (enemy.health <= 0) {
         if (enemy.hpBar) enemy.hpBar.destroy();
@@ -264,7 +264,7 @@ function hitPlayer(playerObject, enemy) {
     }
 
     playerCanTakeDamage = false;
-    player.setFillStyle(0xff7777);
+    player.setTint(0xff7777);
 
     if (player.x < enemy.x) {
         player.body.setVelocityX(-350);
@@ -274,11 +274,11 @@ function hitPlayer(playerObject, enemy) {
 
     player.body.setVelocityY(-250);
 
-    let scene = game.scene.scenes[1];
+    let scene = player.scene;
 
     scene.time.delayedCall(800, function() {
         playerCanTakeDamage = true;
-        player.setFillStyle(0xffffff);
+        player.clearTint();
     });
 
     if (playerHealth <= 0) {

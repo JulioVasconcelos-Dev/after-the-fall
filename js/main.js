@@ -93,10 +93,10 @@ let frenteEscala = 1.9;
 let nuvensEscala = 1.8;
 
 // Ajuste fino vertical das camadas
-let fundoOffsetY = 200;
+let fundoOffsetY = 0;
 let meioOffsetY = 0;
-let frenteOffsetY = 290;
-let nuvensOffsetY = 150;
+let frenteOffsetY = 0;
+let nuvensOffsetY = 0;
 let margemMapaResize = 300;
 console.log("JS FUNCIONANDO");
 
@@ -111,7 +111,7 @@ const config = {  //Configurações do jogo
 
     //Tamanho da tela
     scale: {
-        mode: Phaser.Scale. RESIZE,
+        mode: Phaser.Scale.RESIZE,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
     backgroundColor: "#0b0d11", // Cor escura do menu no fundo do loading
@@ -290,301 +290,208 @@ function loadingCreate() {
 
 //========================================================================
 // SEU PRELOAD ORIGINAL (Modificado: agora limpo para não duplicar memória)
-//========================================================================
 function preload() {
-    // Fica vazio porque tudo já foi puxado e guardado na memória pela CenaLoading!
+    // Vazio — assets carregados na CenaLoading
+    // Spritesheets do player carregados aqui pois são usados só na CenaJogo
+    this.load.spritesheet("player_idle", "../assets/sprites/player/idle.png", {
+        frameWidth: 80,
+        frameHeight: 80
+    });
+    this.load.spritesheet("player_walk", "../assets/sprites/player/walk.png", {
+        frameWidth: 80,
+        frameHeight: 80
+    });
+    this.load.spritesheet("player_run", "../assets/sprites/player/run.png", {
+        frameWidth: 80,
+        frameHeight: 80
+    });
 }
-
-//=========================
-// Cria objetos, personagem, chão, mapa
-//=========================
+//========================================================================
 function create() {
+    // Garante que o jogo não começa pausado
+    gamePaused = false;
+
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame) {
         hudFrame.style.display = InventarioManager.hudVisivel ? "block" : "none";
     }
-    
-    //=========================
-    // MAPA EM CAMADAS
-    //=========================
-    nuvens = this.add.tileSprite(
-        0,
-        0,
-        this.scale.width,
-        this.scale.height,
-        "nuvens"
-    );
-    nuvens.setOrigin(0, 0);
-    nuvens.setScrollFactor(0);
-    nuvens.setDepth(-60);
-    nuvens.setTileScale(nuvensEscala, nuvensEscala);
-    nuvens.setTint(0xaa8866);
 
-    mapaFundo = this.add.tileSprite(
-        0,
-        0,
-        this.scale.width,
-        this.scale.height,
-        "mapa_fundo"
-    );
-    mapaFundo.setOrigin(0, 0);
-    mapaFundo.setScrollFactor(0);
-    mapaFundo.setDepth(-50);
-    mapaFundo.setTileScale(fundoEscala, fundoEscala);
-    mapaFundo.setTint(0x886644);
-
-
-    mapaMeio = this.add.image(0, 0, "mapa_meio");
-    mapaMeio.setOrigin(0, 0);
-    mapaMeio.setScrollFactor(1); // acompanha o mundo igual ao jogador
-    mapaMeio.setDepth(-10);
-    mapaMeio.setScale(meioEscala);
-    mapaMeio.setPosition(0, -200);
-    mapaMeio.setScale(meioEscala);
-    mapaMeio.setTint(0x886644);
-
-    mapaFrente = this.add.tileSprite(
-        0,
-        0,
-        this.scale.width,
-        this.scale.height,
-        "mapa_frente"
-    );
-    mapaFrente.setOrigin(0, 0);
-    mapaFrente.setScrollFactor(0);
-    mapaFrente.setDepth(60);
-    mapaFrente.setTileScale(frenteEscala, frenteEscala);
-    mapaFrente.setTint(0x664422);
-
-    this.scale.on("resize", function(gameSize) {
-        redimensionarTelaDoJogo(this, gameSize.width, gameSize.height);
-    }, this);
-
-    window.addEventListener("resize", () => {
-    setTimeout(() => {
-        redimensionarTelaDoJogo(this, window.innerWidth, window.innerHeight);
-    }, 80);
+    // ── Animações do player ──────────────────────────────────
+    this.anims.create({
+        key: "idle",
+        frames: this.anims.generateFrameNumbers("player_idle", { start: 0, end: 5 }),
+        frameRate: 6,
+        repeat: -1
     });
 
-    redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
-    //=========================
-    // Ajusta as camadas quando a tela muda de tamanho
-    //=========================
-    function redimensionarTelaDoJogo(scene, largura, altura) {
-        scene.cameras.main.setViewport(0, 0, largura, altura);
-        scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
+    this.anims.create({
+        key: "walk",
+        frames: this.anims.generateFrameNumbers("player_walk", { start: 0, end: 3 }),
+        frameRate: 8,
+        repeat: -1
+    });
 
-        if (nuvens) {
-            nuvens.setPosition(0, 0);
-            nuvens.setSize(largura, altura);
-        }
+    this.anims.create({
+        key: "run",
+        frames: this.anims.generateFrameNumbers("player_run", { start: 0, end: 9 }),
+        frameRate: 14,
+        repeat: -1
+    });
 
-        if (mapaFundo) {
-            mapaFundo.setPosition(0, 0);
-            mapaFundo.setSize(largura, altura);
-        }
-
-// mapaMeio acompanha a câmera automaticamente — sem update manual
-        if (mapaFrente) {
-            mapaFrente.setPosition(0, 0);
-            mapaFrente.setSize(largura, altura);
-        }
-
-        if (pauseMenu) {
-            updatePauseMenuPosition(scene);
-        }
-    }
-
-
-    //chão
-    ground = this.add.rectangle(
-        mapWorldWidth / 2,
-        680,
-        mapWorldWidth,
-        80,
-        0xffffff,
-        0
-    );
-
-    //transforma em objeto físico (true significa objeto não se move)
-    this.physics.add.existing(ground, true);
-
-    // colisão com o mundo
-    player = this.add.rectangle(
-        1000,
-        300,
-        50,
-        50,
-        0xffffff
-    );
-    player.setDepth(10);
-
-    //plataformas
-    let platforms = [];
-    this.physics.add.existing(player);
-
-    platforms.push(
-        this.add.rectangle(1200, 550, 200, 30, 0xffffff),
-        this.add.rectangle(1600, 450, 200, 30, 0xffffff),
-        this.add.rectangle(2000, 350, 200, 30, 0xffffff)
-    );
-
-    platforms.forEach(p => {
-        this.physics.add.existing(p, true);
-        this.physics.add.collider(player, p); //colisão com player
-    }); 
-
-
-    player.body.setAllowGravity(true);
-
-    player.body.setCollideWorldBounds(true);
-
-    this.physics.add.collider(player, ground); // Corrigido ponto e vírgula esquecido
-
-    this.physics.world.setBounds( //limites do mundo
-        0,
-        0,
-        mapWorldWidth,
-        mapWorldHeight
-    );
-    // Animação manual com as 4 imagens separadas
+    // ── Animações dos inimigos ───────────────────────────────
     this.anims.create({
         key: "fantasma_andar",
         frames: [
-            { key: "fantasma1" },
-            { key: "fantasma2" },
-            { key: "fantasma3" },
-            { key: "fantasma4" }
+            { key: "fantasma1" }, { key: "fantasma2" },
+            { key: "fantasma3" }, { key: "fantasma4" }
         ],
-        frameRate: 3,  // troque para mais alto se quiser mais rápido
+        frameRate: 3,
         repeat: -1
     });
 
     this.anims.create({
         key: "fantasma_ataque",
-        frames: [
-            { key: "fantasma4" },
-            { key: "fantasma3" },
-            { key: "fantasma4" }
-        ],
+        frames: [{ key: "fantasma4" }, { key: "fantasma3" }, { key: "fantasma4" }],
         frameRate: 6,
-        repeat: 0  // toca uma vez só
+        repeat: 0
     });
+
     this.anims.create({
         key: "fantasma_hit",
-        frames: [
-            { key: "fantasma4" }  // pausa no último frame ao tomar dano
-        ],
+        frames: [{ key: "fantasma4" }],
         frameRate: 1,
         repeat: 0
     });
-    
-    //=========================
-    // INIMIGOS
-    //=========================
-    enemies = this.physics.add.group();
 
+    // ── Mapa em camadas ──────────────────────────────────────
+    nuvens = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "nuvens");
+    nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-60);
+    nuvens.setTileScale(nuvensEscala, nuvensEscala).setTint(0xaa8866);
+
+    mapaFundo = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "mapa_fundo");
+    mapaFundo.setOrigin(0, 0).setScrollFactor(0).setDepth(-50);
+    mapaFundo.setTileScale(fundoEscala, fundoEscala).setTint(0x886644);
+
+    mapaMeio = this.add.image(0, -200, "mapa_meio");
+    mapaMeio.setOrigin(0, 0).setScrollFactor(1).setDepth(-10);
+    mapaMeio.setScale(meioEscala).setTint(0x886644);
+
+    mapaFrente = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "mapa_frente");
+    mapaFrente.setOrigin(0, 0).setScrollFactor(0).setDepth(60);
+    mapaFrente.setTileScale(frenteEscala, frenteEscala).setTint(0x664422);
+
+    // Resize — só via Phaser, sem window.addEventListener
+    this.scale.on("resize", function(gameSize) {
+        redimensionarTelaDoJogo(this, gameSize.width, gameSize.height);
+    }, this);
+
+    redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
+
+    function redimensionarTelaDoJogo(scene, largura, altura) {
+        scene.cameras.main.setViewport(0, 0, largura, altura);
+        scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
+        if (nuvens)     { nuvens.setPosition(0, 0);     nuvens.setSize(largura, altura); }
+        if (mapaFundo)  { mapaFundo.setPosition(0, 0);  mapaFundo.setSize(largura, altura); }
+        if (mapaFrente) { mapaFrente.setPosition(0, 0); mapaFrente.setSize(largura, altura); }
+        if (pauseMenu)  { updatePauseMenuPosition(scene); }
+        updateHandHudPosition(largura, altura);
+    }
+
+    // ── Mundo físico ─────────────────────────────────────────
+    this.physics.world.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
+
+    // ── Chão ─────────────────────────────────────────────────
+    ground = this.add.rectangle(mapWorldWidth / 2, 680, mapWorldWidth, 80, 0xffffff, 0);
+    this.physics.add.existing(ground, true);
+
+    // ── Player ───────────────────────────────────────────────
+    player = this.physics.add.sprite(1000, 560, "player_idle", 0);
+    player.setDepth(10);
+    player.setScale(2);
+    player.body.setSize(40, 72);
+    player.body.setOffset(20, 8);
+    player.body.setAllowGravity(true);
+    player.body.setCollideWorldBounds(true);
+    player.play("idle");
+
+    // ── Plataformas ──────────────────────────────────────────
+    let platforms = [
+        this.add.rectangle(1200, 550, 200, 30, 0xffffff),
+        this.add.rectangle(1600, 450, 200, 30, 0xffffff),
+        this.add.rectangle(2000, 350, 200, 30, 0xffffff)
+    ];
+
+    platforms.forEach(p => {
+        this.physics.add.existing(p, true);
+        this.physics.add.collider(player, p);
+    });
+
+    this.physics.add.collider(player, ground);
+
+    // ── Inimigos ─────────────────────────────────────────────
+    enemies = this.physics.add.group();
     createEnemy(this, 1500, 610, 1300, 1800, 5);
     createEnemy(this, 2300, 610, 2100, 2600);
 
-    // colisão dos inimigos com o chão
     this.physics.add.collider(enemies, ground);
-
-    // colisão dos inimigos com as plataformas
-    platforms.forEach(p => {
-        this.physics.add.collider(enemies, p);
-    });
-
-    // colisão física sem dano — dano agora vem do sistema de ataque da IA
+    platforms.forEach(p => this.physics.add.collider(enemies, p));
     this.physics.add.collider(player, enemies);
 
-    //adiciona física
-    player.allowGravity = true;
-    
-    //colisão com o mundo (impede de fugir da tela)
-    player.body.setCollideWorldBounds(true);
-    
-    //camera acompanha player (bug)
-    this.cameras.main.startFollow(player, false); //ativa smoth
-    this.cameras.main.setDeadzone(300, 200); //"folga"
-    this.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight); //ate onde a camera vai
+    // ── Câmera ───────────────────────────────────────────────
+    this.cameras.main.startFollow(player, false);
+    this.cameras.main.setDeadzone(300, 200);
+    this.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
     this.cameras.main.roundPixels = true;
     this.cameras.main.followOffset.set(-50, 30);
 
-    //teclado
+    // ── Teclado ──────────────────────────────────────────────
     cursors = this.input.keyboard.addKeys({
-        up: Phaser.Input.Keyboard.KeyCodes.W,
-        left: Phaser.Input.Keyboard.KeyCodes.A,
-        down: Phaser.Input.Keyboard.KeyCodes.S,
+        up:    Phaser.Input.Keyboard.KeyCodes.W,
+        left:  Phaser.Input.Keyboard.KeyCodes.A,
+        down:  Phaser.Input.Keyboard.KeyCodes.S,
         right: Phaser.Input.Keyboard.KeyCodes.D
     });
-    jumpKey = this.input.keyboard.addKey(
-        Phaser.Input.Keyboard.KeyCodes.SPACE
-    );
-// [STAMINA] Registra a tecla Shift para correr
-shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
 
-// Tecla de interação
-interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+    jumpKey    = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    shiftKey   = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+    interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+    escKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
 
-// Teclas para selecionar item na mão
-slotKeys = this.input.keyboard.addKeys({
-    espada: Phaser.Input.Keyboard.KeyCodes.ONE,
-    aguaBenta: Phaser.Input.Keyboard.KeyCodes.TWO,
-    cruz: Phaser.Input.Keyboard.KeyCodes.THREE
-});
-
-// Grupo de itens do chão
-itemsGroup = this.physics.add.staticGroup();
-
-// Cria os dois itens (com imagem carregada no preload)
-createItem(this, 1350, 635, "cruz");
-createItem(this, 1900, 635, "agua_benta");
-
-// Texto de prompt — aparece perto do item
-itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
-    fontSize: "16px",
-    fill: "#ffffff",
-    backgroundColor: "#000000",
-    padding: { x: 8, y: 4 }
-});
-itemPromptText.setDepth(200);
-itemPromptText.setVisible(false);
-
-// Texto mostrando o item equipado
-createHandHud(this);
-updateSelectedItemText();
-
-
-
-    // caixa visual do ataque
-    attackBox = this.add.rectangle(
-        0,
-        0,
-        150,
-        55,
-        0xffcc66,
-        0.35
-    );
-
-    attackBox.setVisible(false);
-    attackBox.setDepth(50);
-
-    // Salva referência da cena para usar dentro do clique
-    let cenaJogo = this;
-    this.input.on("pointerdown", function() {
-        useSelectedHandItem(cenaJogo); // passa a cena correta sempre
+    slotKeys = this.input.keyboard.addKeys({
+        espada:    Phaser.Input.Keyboard.KeyCodes.ONE,
+        aguaBenta: Phaser.Input.Keyboard.KeyCodes.TWO,
+        cruz:      Phaser.Input.Keyboard.KeyCodes.THREE
     });
 
-escKey = this.input.keyboard.addKey(
-    Phaser.Input.Keyboard.KeyCodes.ESC
-);
+    // ── Itens no chão ────────────────────────────────────────
+    itemsGroup = this.physics.add.staticGroup();
+    createItem(this, 1350, 635, "cruz");
+    createItem(this, 1900, 635, "agua_benta");
 
-createPauseMenu(this);
+    itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
+        fontSize: "16px",
+        fill: "#ffffff",
+        backgroundColor: "#000000",
+        padding: { x: 8, y: 4 }
+    }).setDepth(200).setVisible(false);
 
-criarInventario(this);
-criarDebug(this);
+    // ── HUD de equipamento ───────────────────────────────────
+    createHandHud(this);
+    updateSelectedItemText();
 
+    // ── Caixa de ataque ──────────────────────────────────────
+    attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
+    attackBox.setVisible(false).setDepth(50);
+
+    let cenaJogo = this;
+    this.input.on("pointerdown", function() {
+        useSelectedHandItem(cenaJogo);
+    });
+
+    // ── Menus e sistemas ─────────────────────────────────────
+    createPauseMenu(this);
+    criarInventario(this);
+    criarDebug(this);
 }
 //final do create==========================================================
 
@@ -627,50 +534,40 @@ function update() {
     //=========================
     // PARALAXE DO MAPA
     //=========================
-    let camera = this.cameras.main;
+    let camX = this.cameras.main.scrollX;
+    let camY = this.cameras.main.scrollY;
 
     if (nuvens) {
-        nuvens.tilePositionX = Math.round(
-            camera.scrollX * nuvensParalaxeX +
-            game.loop.time * ventoNuvens * 0.01
-        );
-
-        nuvens.tilePositionY = Math.round(
-            camera.scrollY * nuvensParalaxeY +
-            nuvensOffsetY
-        );
+        nuvens.tilePositionX = camX * nuvensParalaxeX + (this.time.now * ventoNuvens * 0.001);
+        nuvens.tilePositionY = camY * nuvensParalaxeY;
     }
 
     if (mapaFundo) {
-        mapaFundo.tilePositionX = Math.round(camera.scrollX * fundoParalaxeX);
-        mapaFundo.tilePositionY = Math.round(camera.scrollY * fundoParalaxeY + fundoOffsetY);
+        mapaFundo.tilePositionX = camX * fundoParalaxeX;
+        mapaFundo.tilePositionY = camY * fundoParalaxeY;
     }
-
-// mapaMeio é image com scrollFactor 1 — acompanha automaticamente
 
     if (mapaFrente) {
-        mapaFrente.tilePositionX = Math.round(camera.scrollX * frenteParalaxeX);
-        mapaFrente.tilePositionY = Math.round(camera.scrollY * frenteParalaxeY + frenteOffsetY);
+        mapaFrente.tilePositionX = camX * frenteParalaxeX;
+        mapaFrente.tilePositionY = camY * frenteParalaxeY;
     }
 
-    // botão de menu de pause
-    if (Phaser.Input.Keyboard.JustDown(escKey)) {
-        togglePauseMenu();
-    }
+        // botão de menu de pause
+        if (Phaser.Input.Keyboard.JustDown(escKey)) {
+            togglePauseMenu();
+        }
 
-if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-    if (inventoryOpen) {
-        fecharInventario();
-    } else {
-        abrirInventario();
+    if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+        if (inventoryOpen) {
+            fecharInventario();
+        } else {
+            abrirInventario();
+        }
     }
-}
 
     updateEnemies();
 
     // velocidade horizontal
-    player.body.setVelocityX(0);
-
     //=========================
     // MOVIMENTO
     //=========================
@@ -679,15 +576,32 @@ if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
     let wantsToRun = shiftKey.isDown;
     let isMoving = cursors.left.isDown || cursors.right.isDown;
     let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
+    let speed = canRun ? 320 : 200;
 
-    let speed = canRun ? 400 : 160;
+    player.body.setVelocityX(0);
 
     if (cursors.left.isDown) {
         player.body.setVelocityX(-speed);
+        player.setFlipX(true);
         playerDirection = -1;
+        if (canRun) {
+            player.play("run", true);
+        } else {
+            player.play("walk", true);
+        }
     } else if (cursors.right.isDown) {
         player.body.setVelocityX(speed);
+        player.setFlipX(false);
         playerDirection = 1;
+        if (canRun) {
+            player.play("run", true);
+        } else {
+            player.play("walk", true);
+        }
+    } else {
+        if (player.anims.currentAnim?.key !== "idle") {
+            player.play("idle", true);
+        }
     }
 
     if (canRun) {
@@ -739,7 +653,7 @@ if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
     //=========================
     // PULO
     //=========================
-    if (player.body.touching.down) {
+    if (player.body.blocked.down) {
         jumpCount = 0;
     }
 
@@ -1055,19 +969,18 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     let yCamada = -margemMapaResize / 2;
 
     if (nuvens) {
-        nuvens.setPosition(0, yCamada);
-        nuvens.setSize(larguraFinal, alturaCamada);
+        nuvens.setPosition(0, 0);
+        nuvens.setSize(larguraFinal, alturaFinal);
     }
 
     if (mapaFundo) {
-        mapaFundo.setPosition(0, yCamada);
-        mapaFundo.setSize(larguraFinal, alturaCamada);
+        mapaFundo.setPosition(0, 0);
+        mapaFundo.setSize(larguraFinal, alturaFinal);
     }
 
-// mapaMeio é image fixa, não precisa de resize
     if (mapaFrente) {
-        mapaFrente.setPosition(0, yCamada);
-        mapaFrente.setSize(larguraFinal, alturaCamada);
+        mapaFrente.setPosition(0, 0);
+        mapaFrente.setSize(larguraFinal, alturaFinal);
     }
 
     updateHandHudPosition(largura, altura);
@@ -1321,7 +1234,7 @@ function respawnPlayer() {
     player.body.setVelocity(0, 0);
 
     playerCanTakeDamage = true;
-    player.setFillStyle(0xffffff);
+    player.clearTint();
 }
 
 //=========================
