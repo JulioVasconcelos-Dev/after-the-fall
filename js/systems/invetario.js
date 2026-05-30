@@ -43,6 +43,11 @@ const ITEM_NAMES = {
     "agua_benta": "Água Benta"
 };
 
+const ITEM_DESCRIPTIONS = {
+    "cruz": "Item sagrado. Ao ser usado, restaura parte da vida do jogador.",
+    "agua_benta": "Frasco abençoado. Pode ser arremessado contra inimigos."
+};
+
 // Cor de destaque por item
 const ITEM_COLORS = {
     "cruz":       { border: 0xc89733, hex: "#c89733" },
@@ -51,6 +56,7 @@ const ITEM_COLORS = {
 
 // ── DOM overlay do inventário ──────────────────────────────────────────────
 let invDOM = null;   // elemento raiz do inventário HTML
+let invTooltipDOM = null; // descrição do item ao passar o mouse
 
 // ============================================================
 // criarInventario(scene)
@@ -166,6 +172,26 @@ invDOM.innerHTML = `
 `;
 
     document.body.appendChild(invDOM);
+    invTooltipDOM = document.createElement("div");
+    invTooltipDOM.id = "inv-tooltip";
+    invTooltipDOM.style.cssText = `
+        display: none;
+        position: fixed;
+        max-width: 240px;
+        background: rgba(8, 10, 14, 0.96);
+        border: 1px solid #c8973355;
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: #d1d5db;
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        line-height: 1.5;
+        z-index: 10000;
+        pointer-events: none;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    `;
+
+    document.body.appendChild(invTooltipDOM);
 
     // Fecha clicando no fundo escuro
     invDOM.addEventListener("click", function(e) {
@@ -187,6 +213,39 @@ function abrirInventario() {
 function fecharInventario() {
     inventoryOpen = false;
     invDOM.style.display = "none";
+    esconderDescricaoItem();
+}
+
+function mostrarDescricaoItem(event, itemKey) {
+    if (!invTooltipDOM) return;
+
+    let nome = ITEM_NAMES[itemKey] || itemKey;
+    let descricao = ITEM_DESCRIPTIONS[itemKey] || "Sem descrição.";
+
+    invTooltipDOM.innerHTML = `
+        <div style="color:#ffcc66;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">
+            ${nome}
+        </div>
+        <div>
+            ${descricao}
+        </div>
+    `;
+
+    invTooltipDOM.style.display = "block";
+    moverDescricaoItem(event);
+}
+
+function moverDescricaoItem(event) {
+    if (!invTooltipDOM) return;
+
+    invTooltipDOM.style.left = (event.clientX + 16) + "px";
+    invTooltipDOM.style.top = (event.clientY + 16) + "px";
+}
+
+function esconderDescricaoItem() {
+    if (!invTooltipDOM) return;
+
+    invTooltipDOM.style.display = "none";
 }
 
 // ============================================================
@@ -239,6 +298,18 @@ function renderizarSlots() {
                 <span style="font-size:10px;color:${cor.hex};">x${qty}</span>
             </div>
         `;
+
+        slot.addEventListener("mouseenter", function(event) {
+            mostrarDescricaoItem(event, key);
+        });
+
+        slot.addEventListener("mousemove", function(event) {
+            moverDescricaoItem(event);
+        });
+
+        slot.addEventListener("mouseleave", function() {
+            esconderDescricaoItem();
+        });
 
         container.appendChild(slot);
     });

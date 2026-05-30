@@ -78,3 +78,8 @@
     (20:28) bugs resolvidos
     (23:03) Estrutura de fase 1 criada
     Baú criado com drop de alma e itens
+
+[30/05]
+    (12:17) Descrição de itens adicionada
+    (13:02) Orda adicionada, inimigos aumentados, bugs resolvidos
+    (12:24) sprite do player adicionado a cena inicial

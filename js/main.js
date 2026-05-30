@@ -427,6 +427,9 @@ function create() {
 
     // ── Inimigos ─────────────────────────────────────────────
     enemies = this.physics.add.group();
+    
+    // Horda da primeira fase
+    createEnemyHorde(this, 5353, 560, 6, 120);
 
     // Primeira fase: inimigos iniciais removidos por enquanto.
     // Novos inimigos serão posicionados manualmente depois.

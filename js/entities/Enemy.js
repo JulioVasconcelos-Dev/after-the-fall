@@ -10,7 +10,7 @@
 function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
 
     let enemy = scene.add.sprite(x, y, "fantasma1");
-    enemy.setDisplaySize(96, 96);
+    enemy.setDisplaySize(125, 125);
     enemy.setDepth(10);
 
     scene.physics.add.existing(enemy);
@@ -19,8 +19,8 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.body.setImmovable(false); // precisa ser false para perseguição funcionar
     enemy.body.setCollideWorldBounds(true);
 
-    enemy.body.setSize(55, 70);
-    enemy.body.setOffset(12, 10);
+    enemy.body.setSize(70, 90);
+    enemy.body.setOffset(5, 3);
 
     enemy.spawnY = y;
 
@@ -36,10 +36,14 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.poisoned = false;
     enemy.frozen = false;
 
+    enemy.isKnockedBack = false;
+    enemy.knockbackForce = 330;
+    enemy.knockbackDuration = 220;
+
     // [IA] Novos estados e variáveis
     enemy.iaEstado = "patrulha";     // patrulha | perseguicao | ataque
-    enemy.detectRange = 300;         // distância para detectar o jogador
-    enemy.attackRange = 90;          // distância para atacar
+    enemy.detectRange = 360;         // distância para detectar o jogador
+    enemy.attackRange = 120;          // distância para atacar
     enemy.attackCooldown = false;    // evita atacar várias vezes seguidas
     enemy.attackDelay = 1200;        // milissegundos entre ataques
 
@@ -57,12 +61,35 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     return enemy;
 }
 
+function createEnemyHorde(scene, centerX, y, amount = 6, spacing = 120) {
+    let startX = centerX - ((amount - 1) * spacing) / 2;
+
+    for (let i = 0; i < amount; i++) {
+        let enemyX = startX + i * spacing;
+
+        createEnemy(
+            scene,
+            enemyX,
+            y,
+            enemyX - 100,
+            enemyX + 100,
+            25
+        );
+    }
+}
+
 //=========================
 // Atualiza movimento e barra de HP de todos os inimigos
 //=========================
 function updateEnemies() {
     enemies.children.iterate(function(enemy) {
         if (!enemy || !enemy.active) return;
+        
+        if (enemy.isKnockedBack) {
+            enemy.setPosition(enemy.x, enemy.spawnY);
+            atualizarBarraHP(enemy);
+            return;
+        }
 
         // Congelado pela água benta — para tudo
         if (enemy.frozen) {
@@ -76,10 +103,11 @@ function updateEnemies() {
         // Calcula distância até o jogador
         let distX = player.x - enemy.x;
         let distAbs = Math.abs(distX);
-        let distY = Math.abs(player.y - enemy.spawnY);
+        let distY = Math.abs(player.y - enemy.y);
 
-        // Só detecta o jogador se estiver na mesma faixa vertical (evita perseguir pelo ar)
-        let jogadorProximo = distAbs < enemy.detectRange && distY < 200;
+        // Detecta o jogador perto o suficiente
+        let jogadorProximo = distAbs < enemy.detectRange && distY < 220;
+        let jogadorNoAlcanceDeAtaque = distAbs < enemy.attackRange && distY < 120;
 
         //=========================
         // MÁQUINA DE ESTADOS DA IA
@@ -115,7 +143,7 @@ function updateEnemies() {
             }
 
             // Transição: chegou perto o suficiente → ataque
-            if (distAbs < enemy.attackRange) {
+            if (jogadorNoAlcanceDeAtaque) {
                 enemy.iaEstado = "ataque";
             }
 
@@ -136,7 +164,7 @@ function updateEnemies() {
             enemy.body.setVelocityY(0);
 
             // Transição: jogador saiu do alcance de ataque → perseguição
-            if (distAbs >= enemy.attackRange) {
+            if (!jogadorNoAlcanceDeAtaque) {
                 enemy.iaEstado = "perseguicao";
             }
 
@@ -154,9 +182,11 @@ function updateEnemies() {
                     if (!enemy || !enemy.active) return;
 
                     // Checa se o jogador ainda está no alcance antes de causar dano
-                    let distAtual = Math.abs(player.x - enemy.x);
-                    if (distAtual < enemy.attackRange) {
-                        hitPlayer(null, enemy); // causa dano no jogador
+                    let distAtualX = Math.abs(player.x - enemy.x);
+                    let distAtualY = Math.abs(player.y - enemy.y);
+
+                    if (distAtualX < enemy.attackRange && distAtualY < 120) {
+                        hitPlayer(null, enemy);
                     }
                 });
 
@@ -202,14 +232,49 @@ function atualizarBarraHP(enemy) {
     }
 }
 
+function applyEnemyKnockback(enemy) {
+    if (!enemy || !enemy.active || !enemy.body) {
+        return;
+    }
+
+    let scene = enemy.scene;
+
+    enemy.isKnockedBack = true;
+
+    let direction = enemy.x >= player.x ? 1 : -1;
+
+    enemy.body.setVelocityX(direction * enemy.knockbackForce);
+    enemy.body.setVelocityY(0);
+
+    if (enemy.anims && enemy.anims.currentAnim?.key !== "fantasma_hit") {
+        enemy.play("fantasma_hit");
+    }
+
+    scene.time.delayedCall(enemy.knockbackDuration, function() {
+        if (!enemy || !enemy.active || !enemy.body) {
+            return;
+        }
+
+        enemy.isKnockedBack = false;
+        enemy.body.setVelocityX(0);
+        enemy.iaEstado = "perseguicao";
+    });
+}
+
 //=========================
 // Aplica dano em um inimigo
 //=========================
-function damageEnemy(enemy, dano = null) {
+function damageEnemy(enemy, dano = null, aplicarKnockback = null) {
     if (!enemy || !enemy.active) return;
 
     let danoFinal = dano !== null ? dano : weaponDamage;
     enemy.health -= danoFinal;
+
+    let deveAplicarKnockback = aplicarKnockback !== null ? aplicarKnockback : dano === null;
+
+    if (deveAplicarKnockback) {
+        applyEnemyKnockback(enemy);
+    }
 
     // Flash branco ao tomar dano (setTint funciona em sprites)
     enemy.setTint(0xffffff);

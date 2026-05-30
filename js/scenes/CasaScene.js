@@ -7,6 +7,21 @@ class CasaScene extends Phaser.Scene {
     preload() {
         this.load.image("espada_item", "../assets/sprites/espada.png");
         this.load.image("casa_fundo", "../assets/maps/casa_fundo.png");
+
+        this.load.spritesheet("player_idle", "../assets/sprites/player/idle.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+
+        this.load.spritesheet("player_walk", "../assets/sprites/player/walk.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+
+        this.load.spritesheet("player_run", "../assets/sprites/player/run.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
     }
 
     create() {
@@ -33,26 +48,33 @@ class CasaScene extends Phaser.Scene {
         this.cameras.main.fadeIn(600, 0, 0, 0);
 
         this.criarCenario(W, H);
+        this.criarAnimacoesPlayer();
 
         const alturaPlayer = H * 0.18;
         const larguraPlayer = alturaPlayer * 0.45;
         this.alturaPlayer = alturaPlayer;
         this.larguraPlayer = larguraPlayer;
 
-        this.player = this.add.rectangle(
+        this.player = this.physics.add.sprite(
             W * 0.15,
-            this.chaoY - alturaPlayer / 2,
-            larguraPlayer,
-            alturaPlayer,
-            0xffffff
+            this.chaoY,
+            "player_idle",
+            0
         );
+
         this.player.setOrigin(0.5, 0.5);
         this.player.setDepth(10);
 
-        this.physics.add.existing(this.player);
-        this.player.body.setSize(larguraPlayer, alturaPlayer);
-        this.player.body.setOffset(0, 0);
+        let escalaPlayerCasa = (alturaPlayer / 80) * 3.8;
+        this.player.setScale(escalaPlayerCasa);
+
+        this.player.body.setSize(40, 72);
+        this.player.body.setOffset(20, 8);
+        let peDoPlayer = this.player.body.height * this.player.scaleY;
+        this.player.y = this.chaoY - peDoPlayer / 2 - 32;
         this.player.body.setCollideWorldBounds(true);
+
+        this.player.play("idle");
         this.physics.world.setBounds(0, 0, W, H);
         this.physics.world.gravity.y = 800;
 
@@ -96,6 +118,35 @@ class CasaScene extends Phaser.Scene {
         //    this.scene.restart();
         //});
         
+    }
+
+    criarAnimacoesPlayer() {
+        if (!this.anims.exists("idle")) {
+            this.anims.create({
+                key: "idle",
+                frames: this.anims.generateFrameNumbers("player_idle", { start: 0, end: 5 }),
+                frameRate: 6,
+                repeat: -1
+            });
+        }
+
+        if (!this.anims.exists("walk")) {
+            this.anims.create({
+                key: "walk",
+                frames: this.anims.generateFrameNumbers("player_walk", { start: 0, end: 3 }),
+                frameRate: 8,
+                repeat: -1
+            });
+        }
+
+        if (!this.anims.exists("run")) {
+            this.anims.create({
+                key: "run",
+                frames: this.anims.generateFrameNumbers("player_run", { start: 0, end: 9 }),
+                frameRate: 14,
+                repeat: -1
+            });
+        }
     }
 
     criarCenario(W, H) {
@@ -190,10 +241,26 @@ class CasaScene extends Phaser.Scene {
 
         this.player.body.setVelocityX(0);
 
+        let andando = false;
+
         if (this.cursors.left.isDown) {
             this.player.body.setVelocityX(-220);
+            this.player.setFlipX(true);
+            andando = true;
         } else if (this.cursors.right.isDown) {
             this.player.body.setVelocityX(220);
+            this.player.setFlipX(false);
+            andando = true;
+        }
+
+        if (andando) {
+            if (this.player.anims.currentAnim?.key !== "walk") {
+                this.player.play("walk", true);
+            }
+        } else {
+            if (this.player.anims.currentAnim?.key !== "idle") {
+                this.player.play("idle", true);
+            }
         }
 
         if (
@@ -216,7 +283,7 @@ class CasaScene extends Phaser.Scene {
         }
 
         // Saída: player tocou a borda direita
-        if (this.player.x + this.larguraPlayer / 2 >= this.W - 32) {
+        if (this.player.body.right >= this.W - 32) {
             this.objetoProximo = "saida";
         }
 
