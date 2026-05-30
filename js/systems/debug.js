@@ -6,7 +6,8 @@
 
 let debugOpen = false;
 let debugDOM = null;
-let debugKeys = { shift: false};
+let debugKeys = { shift: false };
+let debugPositionTimer = null;
 
 // ============================================================
 // Inicializa o sistema de debug
@@ -87,8 +88,8 @@ function criarDebug(scene) {
                             style="${estiloBtn('#b48ef0')}">+100</button>
                         <button onclick="debugDarAlmas(500)"
                             style="${estiloBtn('#b48ef0')}">+500</button>
-                        <button onclick="debugDarAlmas(1000)"
-                            style="${estiloBtn('#b48ef0')}">+1000</button>
+                        <button onclick="debugDarAlmas(100000)"
+                            style="${estiloBtn('#b48ef0')}">+100000</button>
                         <button onclick="debugZerarAlmas()"
                             style="${estiloBtn('#e10606')}">Zerar</button>
                     </div>
@@ -166,7 +167,7 @@ function criarDebug(scene) {
                         📍 TELEPORTE
                     </p>
                     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                        <input id="debug-tp-x" type="number" value="1000"
+                        <input id="debug-tp-x" type="number" value="100000"
                             style="
                                 width:80px; background:#1a1c22;
                                 border:1px solid #2a2d35; border-radius:6px;
@@ -228,10 +229,17 @@ function toggleDebug() {
 function abrirDebug() {
     debugOpen = true;
     debugDOM.style.display = "flex";
-    atualizarInfoDebug();
 
-    // Pausa o jogo enquanto o debug está aberto
-    let cena = game.scene.scenes[1];
+    atualizarInfoDebug();
+    debugMostrarPosicao();
+
+    debugPositionTimer = setInterval(function() {
+        if (debugOpen) {
+            debugMostrarPosicao();
+        }
+    }, 200);
+
+    let cena = game.scene.getScene("CenaJogo");
     if (cena && cena.physics) {
         cena.physics.pause();
         gamePaused = true;
@@ -242,8 +250,12 @@ function fecharDebug() {
     debugOpen = false;
     debugDOM.style.display = "none";
 
-    // Retoma o jogo ao fechar o debug
-    let cena = game.scene.scenes[1];
+    if (debugPositionTimer) {
+        clearInterval(debugPositionTimer);
+        debugPositionTimer = null;
+    }
+
+    let cena = game.scene.getScene("CenaJogo");
     if (cena && cena.physics) {
         cena.physics.resume();
         gamePaused = false;
@@ -372,7 +384,7 @@ function debugSpawnarInimigo() {
 }
 
 function debugTeleportar() {
-    let x = parseInt(document.getElementById("debug-tp-x").value) || 1000;
+    let x = parseInt(document.getElementById("debug-tp-x").value) || 100000;
     let y = parseInt(document.getElementById("debug-tp-y").value) || 300;
 
     player.setPosition(x, y);

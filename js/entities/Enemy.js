@@ -19,8 +19,8 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.body.setImmovable(false); // precisa ser false para perseguição funcionar
     enemy.body.setCollideWorldBounds(true);
 
-    enemy.body.setSize(40, 50);
-    enemy.body.setOffset(12, 7);
+    enemy.body.setSize(55, 70);
+    enemy.body.setOffset(12, 10);
 
     enemy.spawnY = y;
 

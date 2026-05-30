@@ -170,15 +170,20 @@ Adições atuais:
     -> reformulaçao dos itens no Chao - Feito!
     -> tirar vida e stamina na tela de carregamento do jogo === Adicionado
     -> transição entre fases === Adicionado
+    -> Adicionar o baú === Adicionado
     -> checkpoints
     -> Efeito de dano na tela
     -> combo de ataque
     -> upgrades visuais da espada
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
-    -> Adicionar o baú
     -> Fase inicial toda
+        -> baú === Adicionado
+        -> orda 
+        -> bau final
+        -> seta de primeiro boss
     -> Organizar inimigos e itens
     -> sistema de drop (fantasminha tem chance de dropar itens)
+    -> sistema de descrição de item no inventario ao passar o mouse
     
 
 

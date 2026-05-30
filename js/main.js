@@ -26,6 +26,8 @@ let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
 let nearbyItem = null;   // item que o jogador está perto no momento
 let interactKey;         // tecla F
 // [ITENS NA MÃO]
+let chestsGroup;
+let nearbyChest = null;
 let slotKeys;
 let selectedHandItem = "espada";
 let selectedItemText;
@@ -262,6 +264,16 @@ function loadingPreload() {
     this.load.image("fantasma2", "../assets/sprites/fantasma2.png");
     this.load.image("fantasma3", "../assets/sprites/fantasma3.png");
     this.load.image("fantasma4", "../assets/sprites/fantasma4.png");
+        // Baú
+    this.load.image("bau_fechado", "../assets/sprites/chests/bau_fechado.png");
+    this.load.spritesheet("bau_trancado", "../assets/sprites/chests/bau_trancado.png", {
+        frameWidth: 64,
+        frameHeight: 64
+    });
+    this.load.spritesheet("bau_abrindo", "../assets/sprites/chests/bau_abrindo.png", {
+        frameWidth: 64,
+        frameHeight: 64
+    });
 }
 
 function loadingCreate() {
@@ -408,27 +420,35 @@ function create() {
     player.play("idle");
 
     // ── Plataformas ──────────────────────────────────────────
-    let platforms = [
-        this.add.rectangle(1200, 550, 200, 30, 0xffffff),
-        this.add.rectangle(1600, 450, 200, 30, 0xffffff),
-        this.add.rectangle(2000, 350, 200, 30, 0xffffff)
-    ];
-
-    platforms.forEach(p => {
-        this.physics.add.existing(p, true);
-        this.physics.add.collider(player, p);
-    });
+    // Primeira fase: sem plataformas flutuantes no início do mapa.
+    let platforms = [];
 
     this.physics.add.collider(player, ground);
 
     // ── Inimigos ─────────────────────────────────────────────
     enemies = this.physics.add.group();
-    createEnemy(this, 1500, 610, 1300, 1800, 5);
-    createEnemy(this, 2300, 610, 2100, 2600);
+
+    // Primeira fase: inimigos iniciais removidos por enquanto.
+    // Novos inimigos serão posicionados manualmente depois.
 
     this.physics.add.collider(enemies, ground);
     platforms.forEach(p => this.physics.add.collider(enemies, p));
     this.physics.add.collider(player, enemies);
+
+    // ── Animações do baú ─────────────────────────────────────
+    this.anims.create({
+        key: "bau_trancado_anim",
+        frames: this.anims.generateFrameNumbers("bau_trancado", { start: 0, end: 4 }),
+        frameRate: 10,
+        repeat: 0
+    });
+
+    this.anims.create({
+        key: "bau_abrindo_anim",
+        frames: this.anims.generateFrameNumbers("bau_abrindo", { start: 0, end: 12 }),
+        frameRate: 15,
+        repeat: 0
+    });
 
     // ── Câmera ───────────────────────────────────────────────
     this.cameras.main.startFollow(player, false);
@@ -458,8 +478,21 @@ function create() {
 
     // ── Itens no chão ────────────────────────────────────────
     itemsGroup = this.physics.add.staticGroup();
-    createItem(this, 1350, 635, "cruz");
-    createItem(this, 1900, 635, "agua_benta");
+    // Primeira fase: itens soltos removidos por enquanto.
+    // Os itens agora podem vir de baús, drops ou eventos.
+
+    // ── Baús ─────────────────────────────────────────────────
+    chestsGroup = this.physics.add.staticGroup();
+
+    createChest(this, {
+        x: 3710,
+        y: 570,
+        opensAfter: 3,
+        soulsMin: 50,
+        soulsMax: 200,
+        maxCruz: 5,
+        maxAguaBenta: 5
+    });
 
     itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
         fontSize: "16px",
@@ -617,6 +650,25 @@ function update() {
         hudFrame.contentWindow.atualizarStamina(stamina);
     }
 
+    nearbyChest = null;
+
+    if (chestsGroup) {
+        chestsGroup.children.iterate(function(chest) {
+            if (!chest || !chest.active || chest.opened) return;
+
+            let dist = Phaser.Math.Distance.Between(
+                player.x,
+                player.y,
+                chest.x,
+                chest.y
+            );
+
+            if (dist < 120) {
+                nearbyChest = chest;
+            }
+        });
+    }
+
     // Verifica se o jogador está perto de algum item
     nearbyItem = null;
     itemsGroup.children.iterate(function(item) {
@@ -634,15 +686,24 @@ function update() {
         }
     });
 
-    if (nearbyItem) {
+    if (nearbyChest) {
+        itemPromptText.setPosition(nearbyChest.x - 70, nearbyChest.y - 95);
+        itemPromptText.setText("[ F ] Abrir baú");
+        itemPromptText.setVisible(true);
+    } else if (nearbyItem) {
         itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
+        itemPromptText.setText("[ F ] Interagir");
         itemPromptText.setVisible(true);
     } else {
         itemPromptText.setVisible(false);
     }
 
-    if (Phaser.Input.Keyboard.JustDown(interactKey) && nearbyItem) {
-        collectItem(nearbyItem);
+    if (Phaser.Input.Keyboard.JustDown(interactKey)) {
+        if (nearbyChest) {
+            interactWithChest(nearbyChest);
+        } else if (nearbyItem) {
+            collectItem(nearbyItem);
+        }
     }
 
     //=========================
@@ -673,6 +734,138 @@ function update() {
     }
 }
 
+function createChest(scene, config) {
+    let chest = chestsGroup.create(config.x, config.y, "bau_fechado");
+
+    chest.setDepth(9);
+    chest.setScale(config.scale || 1.5);
+
+    chest.body.setSize(50, 45);
+    chest.body.setOffset(7, 15);
+    chest.refreshBody();
+
+    chest.opensAfter = config.opensAfter || 3;
+    chest.remainingOpens = chest.opensAfter;
+    chest.opened = false;
+    chest.isAnimating = false;
+
+    chest.rewards = {
+        soulsMin: config.soulsMin || 50,
+        soulsMax: config.soulsMax || 200,
+        maxCruz: config.maxCruz || 5,
+        maxAguaBenta: config.maxAguaBenta || 5
+    };
+
+    chest.counterText = scene.add.text(
+        chest.x,
+        chest.y - 70,
+        "Faltam: " + chest.remainingOpens,
+        {
+            fontSize: "14px",
+            fill: "#ffcc66",
+            backgroundColor: "#000000",
+            padding: { x: 6, y: 3 }
+        }
+    );
+
+    chest.counterText.setOrigin(0.5);
+    chest.counterText.setDepth(210);
+
+    return chest;
+}
+
+function interactWithChest(chest) {
+    if (!chest || chest.opened || chest.isAnimating) {
+        return;
+    }
+
+    chest.remainingOpens--;
+
+    if (chest.remainingOpens > 0) {
+        chest.counterText.setText("Faltam: " + chest.remainingOpens);
+        playLockedChestAnimation(chest);
+        return;
+    }
+
+    openChest(chest);
+}
+
+function playLockedChestAnimation(chest) {
+    chest.isAnimating = true;
+
+    chest.setTexture("bau_trancado");
+    chest.play("bau_trancado_anim");
+
+    chest.once("animationcomplete", function() {
+        if (!chest.opened) {
+            chest.setTexture("bau_fechado");
+        }
+
+        chest.isAnimating = false;
+    });
+}
+
+function openChest(chest) {
+    chest.opened = true;
+    chest.isAnimating = true;
+
+    chest.counterText.setText("Abrindo...");
+
+    chest.setTexture("bau_abrindo");
+    chest.play("bau_abrindo_anim");
+
+    chest.once("animationcomplete", function() {
+        chest.isAnimating = false;
+
+        giveChestRewards(chest);
+
+        if (chest.counterText) {
+            chest.counterText.destroy();
+        }
+
+        chest.destroy();
+    });
+}
+
+function giveChestRewards(chest) {
+    let rewards = chest.rewards;
+
+    let soulsGained = Phaser.Math.Between(
+        rewards.soulsMin,
+        rewards.soulsMax
+    );
+
+    adicionarAlmas(soulsGained);
+
+    let cruzGained = Phaser.Math.Between(0, rewards.maxCruz);
+    let aguaGained = Phaser.Math.Between(0, rewards.maxAguaBenta);
+
+    for (let i = 0; i < cruzGained; i++) {
+        inventory.push("cruz");
+    }
+
+    for (let i = 0; i < aguaGained; i++) {
+        inventory.push("agua_benta");
+    }
+
+    updateSelectedItemText();
+
+    let mensagem = "+" + soulsGained + " almas";
+
+    if (cruzGained > 0) {
+        mensagem += " | +" + cruzGained + " cruz";
+    }
+
+    if (aguaGained > 0) {
+        mensagem += " | +" + aguaGained + " água benta";
+    }
+
+    updateSelectedItemText(mensagem);
+
+    if (typeof debugLog === "function") {
+        debugLog("Baú aberto: " + mensagem);
+    }
+}
 
 //=========================
 // Cria um item no chão com sprite
