@@ -83,3 +83,7 @@
     (12:17) Descrição de itens adicionada
     (13:02) Orda adicionada, inimigos aumentados, bugs resolvidos
     (12:24) sprite do player adicionado a cena inicial
+
+[31/05]
+    (16:27) Sistema de checkpoint integrado
+    Bugs na stamina e estátua de checkpoint

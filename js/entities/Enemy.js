@@ -66,8 +66,13 @@ function createEnemyHorde(scene, centerX, y, amount = 6, spacing = 120) {
 
     for (let i = 0; i < amount; i++) {
         let enemyX = startX + i * spacing;
+        let enemyId = "horda_" + centerX + "_" + i;
 
-        createEnemy(
+        if (SaveManager.inimigoMorto(enemyId)) {
+            continue;
+        }
+
+        let enemy = createEnemy(
             scene,
             enemyX,
             y,
@@ -75,6 +80,8 @@ function createEnemyHorde(scene, centerX, y, amount = 6, spacing = 120) {
             enemyX + 100,
             25
         );
+
+        enemy.saveId = enemyId;
     }
 }
 
@@ -285,6 +292,11 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null) {
         if (enemy.hpBar) enemy.hpBar.destroy();
         if (enemy.hpBarBg) enemy.hpBarBg.destroy();
         adicionarAlmas(50);
+        if (enemy.saveId) {
+            SaveManager.marcarInimigoMorto(enemy.saveId);
+        }
+
+        SaveManager.salvarAuto();
         enemy.destroy();
         return;
     }

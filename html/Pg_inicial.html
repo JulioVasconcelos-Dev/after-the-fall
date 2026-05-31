@@ -18,7 +18,14 @@
     <div class="menu">
         <h1 class="titulo-jogo">AFTER<br><span class="sub-titulo">THE FALL</span></h1>
 
-        <a href="jogo.html" class="botao-menu">Iniciar Jogo</a>
+        <a href="jogo.html?load=auto" class="botao-menu">Iniciar Jogo</a>
+        <a href="#" class="botao-menu" id="botao-load">Load Checkpoint</a>
+
+        <div id="load-slots" style="display:none;flex-direction:column;gap:8px;margin-top:8px;">
+            <a href="jogo.html?slot=1" class="botao-menu" id="slot-1">Slot 1</a>
+            <a href="jogo.html?slot=2" class="botao-menu" id="slot-2">Slot 2</a>
+            <a href="jogo.html?slot=3" class="botao-menu" id="slot-3">Slot 3</a>
+        </div>
         <a href="controles.html" class="botao-menu">Controles</a>
         <a href="creditos.html" class="botao-menu">Créditos</a>
     </div>
@@ -40,6 +47,32 @@
                 camada.style.transform = `translate(${moverX}px, ${moverY}px) scale(1.1)`;
             });
         });
+
+        const botaoLoad = document.getElementById("botao-load");
+        const loadSlots = document.getElementById("load-slots");
+
+        botaoLoad.addEventListener("click", function(e) {
+            e.preventDefault();
+
+            if (loadSlots.style.display === "none") {
+                loadSlots.style.display = "flex";
+            } else {
+                loadSlots.style.display = "none";
+            }
+        });
+
+        for (let i = 1; i <= 3; i++) {
+            let slot = document.getElementById("slot-" + i);
+            let existeSave = localStorage.getItem("atf_checkpoint_slot_" + i);
+
+            if (!existeSave) {
+                slot.style.opacity = "0.35";
+                slot.style.pointerEvents = "none";
+                slot.textContent = "Slot " + i + " - vazio";
+            } else {
+                slot.textContent = "Slot " + i + " - carregar";
+            }
+        }
     </script>
 </body>
 </html>

@@ -179,7 +179,10 @@ Adições atuais:
         -> baú === Adicionado
         -> orda === Adicionado
         -> seta de primeiro boss 
-    -> checkpoints
+    -> checkpoints === Adicionado
+        -> ajustar bug da estamina
+        -> ajustar bug do inventário
+            (almas devolvidas e power ups retirados)
     -> Efeito de dano na tela
     -> combo de ataque
     -> upgrades visuais da espada

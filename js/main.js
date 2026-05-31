@@ -25,6 +25,11 @@ let itemsGroup;          // grupo com os itens do chão
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
 let nearbyItem = null;   // item que o jogador está perto no momento
 let interactKey;         // tecla F
+
+let checkpointsGroup;
+let nearbyCheckpoint = null;
+let checkpointSaveMenuDOM = null;
+
 // [ITENS NA MÃO]
 let chestsGroup;
 let nearbyChest = null;
@@ -277,6 +282,10 @@ function loadingPreload() {
         frameWidth: 64,
         frameHeight: 64
     });
+    this.load.image(
+        "estatua_checkpoint",
+        "../assets/sprites/checkpoints/estatua_checkpoint.png"
+    );
 }
 
 function loadingCreate() {
@@ -291,7 +300,37 @@ function loadingCreate() {
                 // Transição suave piscando antes de iniciar o jogo
                 this.cameras.main.fadeOut(500, 0, 0, 0);
                 this.cameras.main.once('camerafadeoutcomplete', () => {
-                    this.scene.start("CasaScene"); // começa na casa, não no mundo
+                let parametros = new URLSearchParams(window.location.search);
+                let slot = parametros.get("slot");
+                let loadMode = parametros.get("load");
+
+                try {
+                    if (
+                        typeof SaveManager !== "undefined" &&
+                        slot &&
+                        SaveManager.carregarCheckpoint(slot)
+                    ) {
+                        this.scene.start("CenaJogo");
+                        return;
+                    }
+
+                    if (
+                        typeof SaveManager !== "undefined" &&
+                        loadMode === "auto" &&
+                        SaveManager.carregarAuto()
+                    ) {
+                        this.scene.start("CenaJogo");
+                        return;
+                    }
+
+                    this.scene.start("CasaScene");
+
+                } catch (erro) {
+                    console.log("ERRO AO CARREGAR SAVE:", erro);
+
+                    // Se qualquer coisa der errado, o jogo começa normal pela casa.
+                    this.scene.start("CasaScene");
+                }
                 });
             }
         },
@@ -491,6 +530,7 @@ function create() {
     chestsGroup = this.physics.add.staticGroup();
 
     createChest(this, {
+        id: "bau_inicial_01",
         x: 3710,
         y: 570,
         opensAfter: 3,
@@ -499,6 +539,28 @@ function create() {
         maxCruz: 5,
         maxAguaBenta: 5
     });
+
+    createChest(this, {
+        id: "bau_pos_horda_01",
+        x: 5900,
+        y: 570,
+        opensAfter: 3,
+        soulsMin: 80,
+        soulsMax: 250,
+        maxCruz: 5,
+        maxAguaBenta: 5
+    });
+
+    checkpointsGroup = this.physics.add.staticGroup();
+
+    createCheckpoint(this, {
+        id: "estatua_pos_horda_01",
+        x: 6060,
+        y: 600,
+        scale: 1.35
+    });
+
+    createCheckpointSaveMenu();
 
     itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
         fontSize: "16px",
@@ -525,6 +587,16 @@ function create() {
     criarInventario(this);
     criarDebug(this);
     createVignette(this);
+
+    SaveManager.aplicarEstadoPendente();
+
+    this.time.addEvent({ 
+        delay: 2000,
+        loop: true,
+        callback: function() {
+            SaveManager.salvarAuto();
+        }
+    });
 }
 //final do create==========================================================
 
@@ -658,6 +730,7 @@ function update() {
     }
 
     nearbyChest = null;
+    nearbyCheckpoint = null;
 
     if (chestsGroup) {
         chestsGroup.children.iterate(function(chest) {
@@ -672,6 +745,27 @@ function update() {
 
             if (dist < 120) {
                 nearbyChest = chest;
+            }
+        });
+    }
+
+    if (checkpointsGroup) {
+        checkpointsGroup.children.iterate(function(checkpoint) {
+            if (!checkpoint || !checkpoint.active) return;
+
+            let dist = Phaser.Math.Distance.Between(
+                player.x,
+                player.y,
+                checkpoint.x,
+                checkpoint.y
+            );
+
+            if (!checkpoint.activated) {
+                checkpoint.clearTint();
+            }
+
+            if (dist < 130) {
+                nearbyCheckpoint = checkpoint;
             }
         });
     }
@@ -697,10 +791,25 @@ function update() {
         itemPromptText.setPosition(nearbyChest.x - 70, nearbyChest.y - 95);
         itemPromptText.setText("[ F ] Abrir baú");
         itemPromptText.setVisible(true);
+
+    } else if (nearbyCheckpoint) {
+        if (!nearbyCheckpoint.activated) {
+            nearbyCheckpoint.setTint(0xffcc66);
+        }
+
+        itemPromptText.setPosition(
+            nearbyCheckpoint.x - 95,
+            nearbyCheckpoint.y - 170
+        );
+
+        itemPromptText.setText("[ F ] Salvar checkpoint");
+        itemPromptText.setVisible(true);
+
     } else if (nearbyItem) {
         itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
         itemPromptText.setText("[ F ] Interagir");
         itemPromptText.setVisible(true);
+
     } else {
         itemPromptText.setVisible(false);
     }
@@ -708,6 +817,8 @@ function update() {
     if (Phaser.Input.Keyboard.JustDown(interactKey)) {
         if (nearbyChest) {
             interactWithChest(nearbyChest);
+        } else if (nearbyCheckpoint) {
+            openCheckpointSaveMenu(nearbyCheckpoint);
         } else if (nearbyItem) {
             collectItem(nearbyItem);
         }
@@ -742,7 +853,23 @@ function update() {
 }
 
 function createChest(scene, config) {
+    if (!chestsGroup) {
+        console.log("ERRO: chestsGroup ainda não foi criado.");
+        return null;
+    }
+
+    if (
+        typeof SaveManager !== "undefined" &&
+        config.id &&
+        SaveManager.bauAberto(config.id)
+    ) {
+        return null;
+    }
+
     let chest = chestsGroup.create(config.x, config.y, "bau_fechado");
+    if (config.id && SaveManager.bauAberto(config.id)) {
+        return null;
+    }
 
     chest.setDepth(9);
     chest.setScale(config.scale || 1.5);
@@ -755,6 +882,7 @@ function createChest(scene, config) {
     chest.remainingOpens = chest.opensAfter;
     chest.opened = false;
     chest.isAnimating = false;
+    chest.saveId = config.id || null;
 
     chest.rewards = {
         soulsMin: config.soulsMin || 50,
@@ -824,7 +952,12 @@ function openChest(chest) {
     chest.once("animationcomplete", function() {
         chest.isAnimating = false;
 
+        if (chest.saveId) {
+            SaveManager.marcarBauAberto(chest.saveId);
+        }
+
         giveChestRewards(chest);
+        SaveManager.salvarAuto();
 
         if (chest.counterText) {
             chest.counterText.destroy();
@@ -871,6 +1004,124 @@ function giveChestRewards(chest) {
 
     if (typeof debugLog === "function") {
         debugLog("Baú aberto: " + mensagem);
+    }
+}
+
+function createCheckpoint(scene, config) {
+    if (!checkpointsGroup) {
+        console.log("ERRO: checkpointsGroup ainda não foi criado.");
+        return null;
+    }
+
+    let checkpoint = checkpointsGroup.create(
+        config.x,
+        config.y,
+        "estatua_checkpoint"
+    );
+
+    checkpoint.setOrigin(0.5, 1);
+    checkpoint.setScale(config.scale || 1.35);
+    checkpoint.setDepth(12);
+
+    checkpoint.checkpointId = config.id;
+    checkpoint.activated = false;
+
+    checkpoint.body.setSize(70, 120);
+    checkpoint.body.setOffset(
+        checkpoint.width / 2 - 35,
+        checkpoint.height - 120
+    );
+
+    checkpoint.refreshBody();
+
+    return checkpoint;
+}
+
+function createCheckpointSaveMenu() {
+    checkpointSaveMenuDOM = document.createElement("div");
+    checkpointSaveMenuDOM.style.cssText = `
+        display:none;
+        position:fixed;
+        inset:0;
+        z-index:10000;
+        background:rgba(0,0,0,0.70);
+        align-items:center;
+        justify-content:center;
+        font-family:'Courier New', monospace;
+    `;
+
+    checkpointSaveMenuDOM.innerHTML = `
+        <div style="
+            width:360px;
+            background:#0d0f14;
+            border:1px solid #ffcc6655;
+            border-radius:12px;
+            padding:22px;
+            box-shadow:0 0 35px #000;
+        ">
+            <h2 style="color:#ffcc66;font-size:18px;margin:0 0 18px;text-align:center;">
+                SALVAR CHECKPOINT
+            </h2>
+
+            <button onclick="saveCheckpointSlot(1)" style="${checkpointButtonStyle()}">Salvar no Slot 1</button>
+            <button onclick="saveCheckpointSlot(2)" style="${checkpointButtonStyle()}">Salvar no Slot 2</button>
+            <button onclick="saveCheckpointSlot(3)" style="${checkpointButtonStyle()}">Salvar no Slot 3</button>
+
+            <button onclick="closeCheckpointSaveMenu()" style="
+                width:100%;
+                margin-top:14px;
+                padding:10px;
+                background:#11151b;
+                border:1px solid #333;
+                color:#aaa;
+                cursor:pointer;
+                font-family:'Courier New', monospace;
+            ">Cancelar</button>
+        </div>
+    `;
+
+    document.body.appendChild(checkpointSaveMenuDOM);
+}
+
+function checkpointButtonStyle() {
+    return `
+        width:100%;
+        margin-bottom:10px;
+        padding:12px;
+        background:#1a1c22;
+        border:1px solid #ffcc6655;
+        color:#ffcc66;
+        cursor:pointer;
+        font-family:'Courier New', monospace;
+        letter-spacing:1px;
+    `;
+}
+
+function openCheckpointSaveMenu(checkpoint) {
+    nearbyCheckpoint = checkpoint;
+    checkpointSaveMenuDOM.style.display = "flex";
+    gamePaused = true;
+    game.scene.getScene("CenaJogo").physics.pause();
+}
+
+function closeCheckpointSaveMenu() {
+    checkpointSaveMenuDOM.style.display = "none";
+    gamePaused = false;
+    game.scene.getScene("CenaJogo").physics.resume();
+}
+
+function saveCheckpointSlot(slot) {
+    if (!nearbyCheckpoint) return;
+
+    SaveManager.salvarCheckpoint(slot, nearbyCheckpoint.checkpointId);
+
+    nearbyCheckpoint.activated = true;
+    nearbyCheckpoint.setTintFill(0xffffff);
+
+    closeCheckpointSaveMenu();
+
+    if (typeof debugLog === "function") {
+        debugLog("Checkpoint salvo no slot " + slot);
     }
 }
 
@@ -1468,7 +1719,8 @@ function respawnPlayer() {
         hudFrame.contentWindow.atualizarVida(playerHealth);
     }
 
-    player.setPosition(1000, 300);
+    let respawn = SaveManager.getRespawnPoint();
+    player.setPosition(respawn.x, respawn.y);
     player.body.setVelocity(0, 0);
 
     playerCanTakeDamage = true;
