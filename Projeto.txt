@@ -151,6 +151,9 @@ itens:
     terço
     água benta (garrafas de agua benta arremessaveis)
 
+falas
+personagem ir enlouquecendo e também ir ficando cansado (chega no final e ele se entrega a Deus)
+
 Adições atuais:
     -> inventário com as fotos dos itens === Adicionado
     -> usar terço pra recuperar vida (coldown de uns 1.5s) === Adicionado
@@ -172,18 +175,17 @@ Adições atuais:
     -> transição entre fases === Adicionado
     -> Adicionar o baú === Adicionado
     -> sistema de descrição de item no inventario ao passar o mouse === Adicionado
+    -> Fase inicial toda === Adicionado
+        -> baú === Adicionado
+        -> orda === Adicionado
+        -> seta de primeiro boss 
     -> checkpoints
     -> Efeito de dano na tela
     -> combo de ataque
     -> upgrades visuais da espada
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
-    -> Fase inicial toda
-        -> baú === Adicionado
-        -> orda 
-        -> bau final
-        -> seta de primeiro boss
-    -> Organizar inimigos e itens
     -> sistema de drop (fantasminha tem chance de dropar itens)
+    -> fase do boss inicial (tutorial)
     
 
 
@@ -195,5 +197,5 @@ Adicões artisticas:
     -> ajustar tamanhos para o f11
     -> duplicar sprites para melhor qualidade
     -> caso pese voltar aos originais
-    ->
+    -> adicionar vinheta na tela
     

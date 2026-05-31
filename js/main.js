@@ -54,6 +54,9 @@ let handHudMessageText;
 let handHudWidth = 390;
 let handHudHeight = 155;
 let handHudMargin = 22;
+
+let vignetteOverlay;
+
 // [STAMINA] Variáveis do sistema de stamina
 let stamina = 100;
 let maxStamina = 100;
@@ -521,6 +524,7 @@ function create() {
     createPauseMenu(this);
     criarInventario(this);
     criarDebug(this);
+    createVignette(this);
 }
 //final do create==========================================================
 
@@ -1145,6 +1149,50 @@ function useCruz() {
     removeInventoryItem("cruz");
 }
 
+function createVignette(scene) {
+    let width = scene.scale.width;
+    let height = scene.scale.height;
+
+    let textureKey = "vignette_texture";
+
+    if (!scene.textures.exists(textureKey)) {
+        let canvasTexture = scene.textures.createCanvas(textureKey, 512, 512);
+        let ctx = canvasTexture.getContext();
+
+        let gradient = ctx.createRadialGradient(
+            256,
+            256,
+            80,
+            256,
+            256,
+            256
+        );
+
+        gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+        gradient.addColorStop(0.55, "rgba(0, 0, 0, 0.05)");
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0.72)");
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 512, 512);
+
+        canvasTexture.refresh();
+    }
+
+    vignetteOverlay = scene.add.image(width / 2, height / 2, textureKey);
+    vignetteOverlay.setScrollFactor(0);
+    vignetteOverlay.setDepth(850);
+    vignetteOverlay.setAlpha(0.45);
+    vignetteOverlay.setDisplaySize(width, height);
+}
+
+function resizeVignette(width, height) {
+    if (!vignetteOverlay) {
+        return;
+    }
+
+    vignetteOverlay.setPosition(width / 2, height / 2);
+    vignetteOverlay.setDisplaySize(width, height);
+}
 
 //=========================
 // Ajusta as camadas quando a tela muda de tamanho
@@ -1172,6 +1220,8 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     }
 
     updateHandHudPosition(larguraFinal, alturaFinal);
+    resizeVignette(larguraFinal, alturaFinal);
+
 
     if (pauseMenu) {
         updatePauseMenuPosition(scene);
