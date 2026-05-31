@@ -87,3 +87,4 @@
 [31/05]
     (16:27) Sistema de checkpoint integrado
     Bugs na stamina e estátua de checkpoint
+    (17:37) bugs resolvidos

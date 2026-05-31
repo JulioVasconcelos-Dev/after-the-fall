@@ -164,6 +164,7 @@ const game = new Phaser.Game(config);
 let progressoSuave = 0; // Variável global interna para controlar a animação da barra
 
 function loadingPreload() {
+    progressoSuave = 0; 
     const largura = this.cameras.main.width;
     const altura = this.cameras.main.height;
 
@@ -513,6 +514,7 @@ function create() {
     jumpKey    = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     shiftKey   = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
     interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+    inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     escKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
 
     slotKeys = this.input.keyboard.addKeys({
@@ -617,12 +619,6 @@ function update() {
         return;
     }
 
-    if (gamePaused) {
-        updatePauseMenuPosition(game.scene.scenes[2]);
-        player.body.setVelocityX(0);
-        return;
-    }
-
     // Seleção de item na mão
     if (Phaser.Input.Keyboard.JustDown(slotKeys.espada)) {
         selectHandItem("espada");
@@ -672,7 +668,9 @@ function update() {
         }
     }
 
-    updateEnemies();
+    if (!gamePaused) {
+        updateEnemies();
+    }
 
     // velocidade horizontal
     //=========================
@@ -1157,6 +1155,27 @@ function createItem(scene, x, y, itemKey) {
     });
 
     return item;
+}
+
+function collectItem(item) {
+    if (!item || !item.active) return;
+
+    let itemKey = item.itemKey;
+
+    if (!itemKey || !ITEM_DATA[itemKey]) {
+        console.log("Item sem chave válida:", item);
+        return;
+    }
+
+    inventory.push(itemKey);
+    updateSelectedItemText("+" + ITEM_DATA[itemKey].name);
+
+    if (typeof debugLog === "function") {
+        debugLog("Item coletado: " + ITEM_DATA[itemKey].name);
+    }
+
+    item.destroy();
+    nearbyItem = null;
 }
 
 function createHandHud(scene) {

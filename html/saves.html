@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>After The Fall — Saves</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0b0d11;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: #ffcc66;
+            letter-spacing: 4px;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .saves-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            max-width: 560px;
+        }
+
+        .slot-card {
+            background: #0d0f14;
+            border: 1px solid #1e2230;
+            border-radius: 10px;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .slot-card.tem-save {
+            border-color: #ffcc6630;
+        }
+
+        .slot-label {
+            font-size: 11px;
+            color: #555;
+            letter-spacing: 2px;
+            margin-bottom: 4px;
+        }
+
+        .slot-title {
+            font-size: 16px;
+            color: #ffcc66;
+            font-weight: bold;
+        }
+
+        .slot-info {
+            font-size: 12px;
+            color: #778;
+            margin-top: 6px;
+            line-height: 1.7;
+        }
+
+        .slot-info span {
+            color: #aab;
+        }
+
+        .slot-empty {
+            font-size: 14px;
+            color: #333;
+            font-style: italic;
+        }
+
+        .slot-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            padding: 9px 20px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            letter-spacing: 1px;
+            transition: background 0.15s, border-color 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-carregar {
+            background: #1a1c22;
+            border-color: #ffcc6655;
+            color: #ffcc66;
+        }
+
+        .btn-carregar:hover {
+            background: #2a2416;
+            border-color: #ffcc66;
+        }
+
+        .btn-deletar {
+            background: #140d0d;
+            border-color: #ff444430;
+            color: #ff6666;
+        }
+
+        .btn-deletar:hover {
+            background: #1e0d0d;
+            border-color: #ff4444;
+        }
+
+        .btn-novo {
+            background: #0f1a0f;
+            border-color: #44ff8830;
+            color: #66ff99;
+        }
+
+        .btn-novo:hover {
+            background: #142014;
+            border-color: #44ff88;
+        }
+
+        .btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
+        .secao-auto {
+            width: 100%;
+            max-width: 560px;
+            margin-bottom: 12px;
+        }
+
+        .secao-titulo {
+            font-size: 11px;
+            color: #444;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            padding-left: 4px;
+        }
+
+        .divider {
+            width: 100%;
+            max-width: 560px;
+            height: 1px;
+            background: #1a1c22;
+            margin: 24px 0 20px;
+        }
+
+        .voltar-link {
+            margin-top: 36px;
+            font-size: 12px;
+            color: #444;
+            text-decoration: none;
+            letter-spacing: 2px;
+            transition: color 0.15s;
+        }
+
+        .voltar-link:hover {
+            color: #ffcc66;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1c22;
+            border: 1px solid #ffcc6655;
+            color: #ffcc66;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .toast.visivel {
+            opacity: 1;
+        }
+
+        .confirmar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .confirmar-overlay.aberto {
+            display: flex;
+        }
+
+        .confirmar-box {
+            background: #0d0f14;
+            border: 1px solid #ff444455;
+            border-radius: 12px;
+            padding: 28px 32px;
+            width: 360px;
+            text-align: center;
+        }
+
+        .confirmar-box h3 {
+            color: #ff6666;
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .confirmar-box p {
+            color: #778;
+            font-size: 13px;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .confirmar-acoes {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AFTER THE FALL</h1>
+    <p class="subtitle">GERENCIAR SAVES</p>
+
+    <div class="secao-auto">
+        <p class="secao-titulo">AUTOSAVE</p>
+        <div class="slot-card" id="card-auto"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="secao-auto">
+        <p class="secao-titulo">CHECKPOINTS</p>
+    </div>
+
+    <div class="saves-grid" id="lista-slots"></div>
+
+    <a href="Pg_inicial.html" class="voltar-link">← VOLTAR AO MENU</a>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="confirmar-overlay" id="confirmar-overlay">
+        <div class="confirmar-box">
+            <h3>DELETAR SAVE?</h3>
+            <p id="confirmar-texto">Essa ação não pode ser desfeita.</p>
+            <div class="confirmar-acoes">
+                <button class="btn btn-deletar" id="confirmar-sim">Deletar</button>
+                <button class="btn btn-carregar" id="confirmar-nao">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const AUTO_KEY   = "atf_autosave";
+        const SLOT_PREFIX = "atf_checkpoint_slot_";
+        const TOTAL_SLOTS = 3;
+
+        function lerSave(chave) {
+            try {
+                let raw = localStorage.getItem(chave);
+                return raw ? JSON.parse(raw) : null;
+            } catch(e) {
+                return null;
+            }
+        }
+
+        function formatarData(timestamp) {
+            if (!timestamp) return "data desconhecida";
+            let d = new Date(timestamp);
+            return d.toLocaleDateString("pt-BR") + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function formatarPosicao(estado) {
+            if (!estado || !estado.player) return "—";
+            return "x: " + Math.round(estado.player.x) + "  y: " + Math.round(estado.player.y);
+        }
+
+        function mostrarToast(msg) {
+            let t = document.getElementById("toast");
+            t.textContent = msg;
+            t.classList.add("visivel");
+            setTimeout(() => t.classList.remove("visivel"), 2500);
+        }
+
+        let slotParaDeletar = null;
+
+        function pedirConfirmacao(chave, descricao, callback) {
+            slotParaDeletar = { chave, callback };
+            document.getElementById("confirmar-texto").textContent =
+                "Deletar " + descricao + "? Essa ação não pode ser desfeita.";
+            document.getElementById("confirmar-overlay").classList.add("aberto");
+        }
+
+        document.getElementById("confirmar-sim").onclick = function() {
+            if (slotParaDeletar) {
+                localStorage.removeItem(slotParaDeletar.chave);
+                slotParaDeletar.callback();
+            }
+            document.getElementById("confirmar-overlay").classList.remove("aberto");
+            slotParaDeletar = null;
+            renderizarTudo();
+            mostrarToast("Save deletado.");
+        };
+
+        document.getElementById("confirmar-nao").onclick = function() {
+            document.getElementById("confirmar-overlay").classList.remove("aberto");
+            slotParaDeletar = null;
+        };
+
+        function criarInfoHTML(estado) {
+            if (!estado) return "";
+            return `
+                <div class="slot-info">
+                    Vida: <span>${estado.playerHealth ?? "—"}/${estado.playerMaxHealth ?? "—"}</span> &nbsp;|&nbsp;
+                    Almas: <span>${estado.souls ?? 0}</span><br>
+                    Posição: <span>${formatarPosicao(estado)}</span><br>
+                    Salvo em: <span>${formatarData(estado.savedAt)}</span>
+                </div>
+            `;
+        }
+
+        function renderizarCardAuto() {
+            let card = document.getElementById("card-auto");
+            let estado = lerSave(AUTO_KEY);
+
+            if (!estado) {
+                card.className = "slot-card";
+                card.innerHTML = `
+                    <div>
+                        <div class="slot-label">AUTOSAVE</div>
+                        <div class="slot-empty">Nenhum autosave encontrado</div>
+                    </div>
+                    <div class="slot-actions">
+                        <button class="btn btn-novo" onclick="iniciarNovoJogo()">Novo jogo</button>
+                    </div>
+                `;
+                return;
+            }
+
+            card.className = "slot-card tem-save";
+            card.innerHTML = `
+                <div>
+                    <div class="slot-label">AUTOSAVE</div>
+                    <div class="slot-title">Continuar</div>
+                    ${criarInfoHTML(estado)}
+                </div>
+                <div class="slot-actions">
+                    <button class="btn btn-carregar" onclick="carregarAuto()">Carregar</button>
+                    <button class="btn btn-deletar" onclick="deletarAuto()">Deletar</button>
+                </div>
+            `;
+        }
+
+        function renderizarSlots() {
+            let lista = document.getElementById("lista-slots");
+            lista.innerHTML = "";
+
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                let chave = SLOT_PREFIX + i;
+                let estado = lerSave(chave);
+                let card = document.createElement("div");
+
+                if (!estado) {
+                    card.className = "slot-card";
+                    card.innerHTML = `
+                        <div>
+                            <div class="slot-label">SLOT ${i}</div>
+                            <div class="slot-empty">Vazio</div>
+                        </div>
+                        <div class="slot-actions">
+                            <button class="btn btn-carregar" disabled>Carregar</button>
+                        </div>
+                    `;
+                } else {
+                    let checkpointId = estado.checkpoint?.id ?? "ponto desconhecido";
+                    card.className = "slot-card tem-save";
+                    card.innerHTML = `
+                        <div>
+                            <div class="slot-label">SLOT ${i}</div>
+                            <div class="slot-title">Checkpoint: ${checkpointId}</div>
+                            ${criarInfoHTML(estado)}
+                        </div>
+                        <div class="slot-actions">
+                            <button class="btn btn-carregar" onclick="carregarSlot(${i})">Carregar</button>
+                            <button class="btn btn-deletar" onclick="deletarSlot(${i})">Deletar</button>
+                        </div>
+                    `;
+                }
+
+                lista.appendChild(card);
+            }
+        }
+
+        function renderizarTudo() {
+            renderizarCardAuto();
+            renderizarSlots();
+        }
+
+        function carregarAuto() {
+            window.location.href = "jogo.html?load=auto";
+        }
+
+        function carregarSlot(slot) {
+            window.location.href = "jogo.html?slot=" + slot;
+        }
+
+        function deletarAuto() {
+            pedirConfirmacao(AUTO_KEY, "o autosave", function() {});
+        }
+
+        function deletarSlot(slot) {
+            pedirConfirmacao(
+                SLOT_PREFIX + slot,
+                "o slot " + slot,
+                function() {}
+            );
+        }
+
+        function iniciarNovoJogo() {
+            localStorage.removeItem(AUTO_KEY);
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                localStorage.removeItem(SLOT_PREFIX + i);
+            }
+            window.location.href = "jogo.html";
+        }
+
+        renderizarTudo();
+    </script>
+</body>
+</html>

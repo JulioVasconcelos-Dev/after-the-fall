@@ -132,6 +132,17 @@ const SaveManager = {
 
         let hudFrame = document.getElementById("hud-jogo");
         if (hudFrame && hudFrame.contentWindow) {
+
+            // Atualiza os máximos PRIMEIRO — senão a barra calcula errado
+            if (hudFrame.contentWindow.atualizarVidaMaxima) {
+                hudFrame.contentWindow.atualizarVidaMaxima(playerMaxHealth);
+            }
+
+            if (hudFrame.contentWindow.atualizarStaminaMaxima) {
+                hudFrame.contentWindow.atualizarStaminaMaxima(maxStamina);
+            }
+
+            // Só depois atualiza os valores atuais
             if (hudFrame.contentWindow.atualizarVida) {
                 hudFrame.contentWindow.atualizarVida(playerHealth);
             }
@@ -139,7 +150,7 @@ const SaveManager = {
             if (hudFrame.contentWindow.atualizarStamina) {
                 hudFrame.contentWindow.atualizarStamina(stamina);
             }
-        }
+}
 
         this.estadoPendente = null;
     },
