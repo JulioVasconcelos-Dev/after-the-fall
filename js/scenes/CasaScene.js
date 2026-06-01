@@ -180,7 +180,7 @@ class CasaScene extends Phaser.Scene {
         const baseY = this.chaoY - 90;
 
         this.espada = this.add.image(W * 0.35, baseY, "espada_item");
-        this.espada.setDisplaySize(120, 120);
+        this.espada.setDisplaySize(200, 200);
         this.espada.setDepth(5);
         this.espada.setOrigin(0.5, 0.5);
 
@@ -279,7 +279,7 @@ class CasaScene extends Phaser.Scene {
                 this.player.x, this.player.y,
                 this.espada.x, this.espada.y
             );
-            if (d < 160) this.objetoProximo = "espada";
+            if (d < 250) this.objetoProximo = "espada";
         }
 
         // Saída: player tocou a borda direita
