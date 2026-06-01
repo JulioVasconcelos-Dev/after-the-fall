@@ -56,11 +56,11 @@ class CasaScene extends Phaser.Scene {
         this.larguraPlayer = larguraPlayer;
 
         this.player = this.physics.add.sprite(
-            W * 0.15,
-            this.chaoY,
-            "player_idle",
-            0
-        );
+        W * 0.45,
+        this.chaoY,
+        "player_idle",
+        0
+    );
 
         this.player.setOrigin(0.5, 0.5);
         this.player.setDepth(10);
@@ -174,12 +174,18 @@ class CasaScene extends Phaser.Scene {
         let teto = this.add.rectangle(W / 2, -espessura / 2, W + 200, espessura, 0x000000, 0);
         this.physics.add.existing(teto, true);
         this.paredes.add(teto);
+
+        // Parede invisível no sofá (lado direito do sofá)
+        // Ajuste o W * 0.32 para a esquerda ou direita até ficar no lugar certo
+        let paredesofa = this.add.rectangle(W * 0.28, chaoY - 100, espessura, 220, 0x000000, 0);
+        this.physics.add.existing(paredesofa, true);
+        this.paredes.add(paredesofa);
     }
 
     criarEspada(W, H) {
         const baseY = this.chaoY - 90;
 
-        this.espada = this.add.image(W * 0.35, baseY, "espada_item");
+        this.espada = this.add.image(W * 0.58, baseY, "espada_item");
         this.espada.setDisplaySize(200, 200);
         this.espada.setDepth(5);
         this.espada.setOrigin(0.5, 0.5);

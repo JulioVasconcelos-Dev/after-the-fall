@@ -25,6 +25,9 @@ let itemsGroup;          // grupo com os itens do chão
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
 let nearbyItem = null;   // item que o jogador está perto no momento
 let interactKey;         // tecla F
+let textoTransicaoFase = null;
+let transicaoFaseAtiva = false;
+let nearbyTransicao = false;
 
 let checkpointsGroup;
 let nearbyCheckpoint = null;
@@ -131,7 +134,7 @@ const config = {  //Configurações do jogo
         default: "arcade",
         arcade: {
             gravity: { y: 1000 },
-            debug: true //debug
+            debug: false //debug
         }
     },
 
@@ -527,6 +530,8 @@ function create() {
     interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
     inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     escKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    // Libera o F9 para o debug.js conseguir capturar
+    this.input.keyboard.removeCapture(Phaser.Input.Keyboard.KeyCodes.F9);
 
     slotKeys = this.input.keyboard.addKeys({
         espada:    Phaser.Input.Keyboard.KeyCodes.ONE,
@@ -569,8 +574,8 @@ function create() {
     createCheckpoint(this, {
         id: "estatua_pos_horda_01",
         x: 6060,
-        y: 600,
-        scale: 1.35
+        y: 620,
+        scale: 0.5
     });
 
     createCheckpointSaveMenu();
@@ -602,6 +607,50 @@ function create() {
     createVignette(this);
 
     SaveManager.aplicarEstadoPendente();
+
+        // ── Barreira e transição no fim do mapa ──────────────────
+    let barreiraFim = this.add.rectangle(
+    8250,
+    mapWorldHeight / 2,
+    30, mapWorldHeight,
+    0x000000, 0
+    );
+    this.physics.add.existing(barreiraFim, true);
+    this.physics.add.collider(player, barreiraFim);
+
+    // ── PAREDE DE ESCURIDÃO DO FIM DA FASE ──────────────────────────────────────
+// Gradiente preto que aumenta progressivamente até virar parede sólida.
+// Começa antes da barreira para o jogador ver a escuridão se aproximando.
+let muroFim = this.add.graphics();
+
+let xGradInicio = 7900;   // onde a sombra começa a aparecer
+let xGradFim    = 8250;   // onde vira parede sólida (mesma posição da barreiraFim)
+let numFaixas   = 50;     // mais faixas = gradiente mais suave
+
+for (let i = 0; i < numFaixas; i++) {
+    let t      = i / numFaixas;
+    // Curva exponencial: suave no início, abrupta perto da parede
+    let alpha  = Math.pow(t, 1.6) * 0.95;
+    let xFaixa = xGradInicio + t * (xGradFim - xGradInicio);
+    let largFaixa = Math.ceil((xGradFim - xGradInicio) / numFaixas) + 1;
+    muroFim.fillStyle(0x000000, alpha);
+    muroFim.fillRect(xFaixa, 0, largFaixa, mapWorldHeight + 200);
+}
+
+// Parede 100% preta da barreira até o fim do mapa
+muroFim.fillStyle(0x000000, 1);
+muroFim.fillRect(8250, 0, mapWorldWidth + 500, mapWorldHeight + 200);
+
+// Depth 70: na frente dos cenários (60) mas atrás dos textos de HUD (200+)
+muroFim.setDepth(70);
+
+
+    textoTransicaoFase = this.add.text(0, 0, "[ F ]  Avançar", {
+        fontSize: "18px",
+        fill: "#cc9944",
+        backgroundColor: "#00000099",
+        padding: { x: 12, y: 6 }
+    }).setDepth(300).setVisible(false);
 
     this.time.addEvent({ 
         delay: 2000,
@@ -738,8 +787,6 @@ function update() {
         hudFrame.contentWindow.atualizarStamina(stamina);
     }
 
-    nearbyChest = null;
-    nearbyCheckpoint = null;
 
     if (chestsGroup) {
         chestsGroup.children.iterate(function(chest) {
@@ -769,10 +816,6 @@ function update() {
                 checkpoint.y
             );
 
-            if (!checkpoint.activated) {
-                checkpoint.clearTint();
-            }
-
             if (dist < 130) {
                 nearbyCheckpoint = checkpoint;
             }
@@ -797,14 +840,8 @@ function update() {
     });
 
     if (nearbyChest) {
-        itemPromptText.setPosition(nearbyChest.x - 70, nearbyChest.y - 95);
-        itemPromptText.setText("[ F ] Abrir baú");
-        itemPromptText.setVisible(true);
 
     } else if (nearbyCheckpoint) {
-        if (!nearbyCheckpoint.activated) {
-            nearbyCheckpoint.setTint(0xffcc66);
-        }
 
         itemPromptText.setPosition(
             nearbyCheckpoint.x - 95,
@@ -823,8 +860,27 @@ function update() {
         itemPromptText.setVisible(false);
     }
 
+        // Zona de transição no fim do mapa
+    nearbyTransicao = false;
+    if (!transicaoFaseAtiva && player.x > 7950) {
+        nearbyTransicao = true;
+    }
+    if (textoTransicaoFase) {
+        if (nearbyTransicao) {
+            textoTransicaoFase.setPosition(player.x - 55, player.y - 115);
+            textoTransicaoFase.setVisible(true);
+        } else {
+            textoTransicaoFase.setVisible(false);
+        }
+    }
+
+        nearbyChest = null;
+    nearbyCheckpoint = null;
+
     if (Phaser.Input.Keyboard.JustDown(interactKey)) {
-        if (nearbyChest) {
+    if (nearbyTransicao) {
+        iniciarTransicaoFase(this);
+    } else if (nearbyChest) {
             interactWithChest(nearbyChest);
         } else if (nearbyCheckpoint) {
             openCheckpointSaveMenu(nearbyCheckpoint);
@@ -1029,8 +1085,8 @@ function createCheckpoint(scene, config) {
     );
 
     checkpoint.setOrigin(0.5, 1);
-    checkpoint.setScale(config.scale || 1.35);
-    checkpoint.setDepth(12);
+    checkpoint.setScale(config.scale || 0.5); // menor
+    checkpoint.setDepth(8);
 
     checkpoint.checkpointId = config.id;
     checkpoint.activated = false;
@@ -1125,7 +1181,7 @@ function saveCheckpointSlot(slot) {
     SaveManager.salvarCheckpoint(slot, nearbyCheckpoint.checkpointId);
 
     nearbyCheckpoint.activated = true;
-    nearbyCheckpoint.setTintFill(0xffffff);
+    nearbyCheckpoint.clearTint();
 
     closeCheckpointSaveMenu();
 
@@ -1806,4 +1862,138 @@ function playerAttack(scene) {
     scene.time.delayedCall(attackCooldown, function() {
         playerCanAttack = true;
     });
+}
+
+function iniciarTransicaoFase(scene) {
+    if (transicaoFaseAtiva) return;
+    transicaoFaseAtiva = true;
+
+    // ── PARA O PLAYER IMEDIATAMENTE ──────────────────────────────────────────
+    player.body.setVelocity(0, 0);
+    player.body.setAllowGravity(false);
+    player.body.enable = false;
+    player.play("idle", true);
+    if (textoTransicaoFase) textoTransicaoFase.setVisible(false);
+
+    // ── OVERLAY DOM PRETO ────────────────────────────────────────────────────
+    // DOM cobre o iframe do HUD também. Phaser puro não consegue isso.
+    let overlay = document.createElement("div");
+    overlay.style.cssText =
+        "position:fixed;top:0;left:0;width:100vw;height:100vh;" +
+        "background:#000;opacity:0;transition:opacity 2s ease;" +
+        "z-index:99999;pointer-events:all;";
+    document.body.appendChild(overlay);
+
+    // Sem este void, o browser pula o fade e vai direto ao preto
+    void overlay.offsetWidth;
+    overlay.style.opacity = "1";
+
+    // ── APÓS 2s (TELA TOTALMENTE PRETA) ──────────────────────────────────────
+    setTimeout(function () {
+        gamePaused = true;
+        if (scene && scene.physics) scene.physics.pause();
+
+        // Container central da tela final
+        let centro = document.createElement("div");
+        centro.style.cssText =
+            "position:absolute;top:50%;left:50%;" +
+            "transform:translate(-50%,-55%);" +
+            "text-align:center;" +
+            "font-family:'Courier New',monospace;" +
+            "user-select:none;";
+        overlay.appendChild(centro);
+
+        // ── CRIAÇÃO DOS ELEMENTOS ─────────────────────────────────────────────
+
+        let eTitulo = document.createElement("p");
+        eTitulo.style.cssText =
+            "color:#cc9944;font-size:11px;letter-spacing:10px;margin:0 0 22px;";
+        eTitulo.textContent = "AFTER  THE  FALL";
+
+        let eLinha1 = document.createElement("div");
+        eLinha1.style.cssText =
+            "width:260px;height:1px;background:#cc994440;margin:0 auto 30px;";
+
+        let eFase = document.createElement("p");
+        eFase.style.cssText =
+            "color:#ffffff;font-size:56px;letter-spacing:10px;" +
+            "margin:0 0 6px;font-weight:bold;";
+        eFase.textContent = "FASE  I";
+
+        let eConcluida = document.createElement("p");
+        eConcluida.style.cssText =
+            "color:#cc9944;font-size:11px;letter-spacing:8px;margin:0 0 30px;";
+        eConcluida.textContent = "\u2014  CONCLU\u00CDDA  \u2014";
+
+        let eLinha2 = document.createElement("div");
+        eLinha2.style.cssText =
+            "width:260px;height:1px;background:#cc994440;margin:0 auto 34px;";
+
+        let eCitacao = document.createElement("p");
+        eCitacao.style.cssText =
+            "color:#464646;font-size:13px;font-style:italic;" +
+            "line-height:2;max-width:460px;margin:0 auto 8px;";
+        eCitacao.innerHTML =
+            "\u201cE vi o c\u00E9u novo e a terra nova,<br>" +
+            "pois o primeiro c\u00E9u e a primeira terra tinham passado.\u201d";
+
+        let eVersiculo = document.createElement("p");
+        eVersiculo.style.cssText =
+            "color:#2c2c2c;font-size:10px;letter-spacing:4px;margin:0 0 52px;";
+        eVersiculo.textContent = "Apocalipse 21:1";
+
+        let eBtn = document.createElement("button");
+        eBtn.textContent = "VOLTAR AO MENU";
+        eBtn.style.cssText =
+            "background:transparent;" +
+            "border:1px solid #cc994450;" +
+            "color:#cc9944;" +
+            "font-family:'Courier New',monospace;" +
+            "font-size:11px;" +
+            "letter-spacing:5px;" +
+            "padding:14px 36px;" +
+            "cursor:pointer;" +
+            "transition:background 0.3s,border-color 0.3s,color 0.3s;";
+
+        eBtn.onmouseover = function () {
+            eBtn.style.background    = "#cc994415";
+            eBtn.style.borderColor   = "#cc9944";
+            eBtn.style.color         = "#ffdd99";
+        };
+        eBtn.onmouseout = function () {
+            eBtn.style.background    = "transparent";
+            eBtn.style.borderColor   = "#cc994450";
+            eBtn.style.color         = "#cc9944";
+        };
+        eBtn.onclick = function () {
+            window.location.href = "../html/pg_inicial.html";
+        };
+
+        // ── ADICIONA TUDO NO DOM COM OPACITY 0 ───────────────────────────────
+        let elementos = [
+            eTitulo, eLinha1,
+            eFase, eConcluida,
+            eLinha2,
+            eCitacao, eVersiculo,
+            eBtn
+        ];
+
+        elementos.forEach(function (el) {
+            el.style.opacity   = "0";
+            el.style.transition = "opacity 1.2s ease";
+            centro.appendChild(el);
+        });
+
+        // Força o browser a registrar todos em opacity 0 antes de animar
+        void centro.offsetWidth;
+
+        // ── REVELAÇÃO EM CASCATA (300ms entre cada elemento) ─────────────────
+        // Resultado: ~2.5 segundos para tudo aparecer, de forma cinematográfica
+        elementos.forEach(function (el, i) {
+            setTimeout(function () {
+                el.style.opacity = "1";
+            }, 200 + i * 300);
+        });
+
+    }, 2000);
 }

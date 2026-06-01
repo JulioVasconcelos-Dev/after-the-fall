@@ -92,3 +92,4 @@
 [01/06]
     (17:44) Agora e possível editar o nome do save
     (18:13) botao de continuar no menu inicial, e botao de novo jogo no carregar saves
+    (19:40) bug do sofa, bug da estatua arrumados, tela final com o texto para continuar a fase
