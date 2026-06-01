@@ -272,6 +272,25 @@
             gap: 12px;
             justify-content: center;
         }
+
+        .btn-novo-jogo {
+    margin-top: 28px;
+    padding: 12px 40px;
+    background: #0f1a0f;
+    border: 1px solid #44ff8855;
+    border-radius: 8px;
+    color: #66ff99;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    }
+
+.btn-novo-jogo:hover {
+    background: #142014;
+    border-color: #44ff88;
+    }
     </style>
 </head>
 <body>
@@ -291,6 +310,8 @@
     </div>
 
     <div class="saves-grid" id="lista-slots"></div>
+
+    <button id="btn-novo-jogo" class="btn btn-novo-jogo" style="display:none" onclick="confirmarNovoJogo()">+ Novo Jogo</button>
 
     <a href="Pg_inicial.html" class="voltar-link">← VOLTAR AO MENU</a>
 
@@ -318,6 +339,19 @@
             </div>
         </div>
     </div>
+
+    <!-- overlay de novo jogo (MOVER PARA CÁ) -->
+    <div class="confirmar-overlay" id="novo-jogo-overlay">
+        <div class="confirmar-box" style="border-color: #44ff8855;">
+            <h3 style="color: #66ff99;">NOVO JOGO?</h3>
+            <p>Isso <strong style="color:#ff6666;">apagará todo o progresso salvo</strong>.<br>Essa ação não pode ser desfeita.</p>
+            <div class="confirmar-acoes">
+                <button class="btn btn-novo" id="novo-jogo-sim">Confirmar</button>
+                <button class="btn btn-carregar" id="novo-jogo-nao">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
 
     <script>
         const AUTO_KEY   = "atf_autosave";
@@ -508,9 +542,16 @@
         }
 
         function renderizarTudo() {
-            renderizarCardAuto();
-            renderizarSlots();
+        renderizarCardAuto();
+        renderizarSlots();
+
+        // Só mostra o botão "+ Novo Jogo" se existir algum save
+        let temSave = lerSave(AUTO_KEY) !== null;
+        let btnNovo = document.getElementById("btn-novo-jogo");
+        if (btnNovo) {
+            btnNovo.style.display = temSave ? "block" : "none";
         }
+    }
 
         function carregarAuto() {
             window.location.href = "jogo.html?load=auto";
@@ -539,6 +580,24 @@
             }
             window.location.href = "jogo.html";
         }
+
+        function confirmarNovoJogo() {
+    document.getElementById("novo-jogo-overlay").classList.add("aberto");
+}
+
+document.getElementById("novo-jogo-sim").onclick = function() {
+    // Apaga todos os saves
+    localStorage.removeItem(AUTO_KEY);
+    for (let i = 1; i <= TOTAL_SLOTS; i++) {
+        localStorage.removeItem(SLOT_PREFIX + i);
+    }
+    // Vai direto para o jogo começando do zero
+    window.location.href = "jogo.html";
+    };
+
+document.getElementById("novo-jogo-nao").onclick = function() {
+    document.getElementById("novo-jogo-overlay").classList.remove("aberto");
+    };
 
         renderizarTudo();
     </script>

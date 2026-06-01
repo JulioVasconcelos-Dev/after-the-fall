@@ -453,7 +453,18 @@ function create() {
     this.physics.add.existing(ground, true);
 
     // ── Player ───────────────────────────────────────────────
-    player = this.physics.add.sprite(1000, 560, "player_idle", 0);
+// Se existir um estado pendente (save carregado), nasce na posição salva
+    var _posInicial = { x: 1000, y: 560 };
+    if (
+        typeof SaveManager !== "undefined" &&
+        SaveManager.estadoPendente &&
+        SaveManager.estadoPendente.player
+    ) {
+        _posInicial.x = SaveManager.estadoPendente.player.x;
+        _posInicial.y = SaveManager.estadoPendente.player.y;
+    }
+
+    player = this.physics.add.sprite(_posInicial.x, _posInicial.y, "player_idle", 0);
     player.setDepth(10);
     player.setScale(2);
     player.body.setSize(40, 72);

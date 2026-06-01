@@ -91,3 +91,4 @@
 
 [01/06]
     (17:44) Agora e possível editar o nome do save
+    (18:13) botao de continuar no menu inicial, e botao de novo jogo no carregar saves

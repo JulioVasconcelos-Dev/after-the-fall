@@ -16,13 +16,59 @@
     <div class="menu">
         <h1 class="titulo-jogo">AFTER<br><span class="sub-titulo">THE FALL</span></h1>
 
-        <a href="jogo.html" class="botao-menu">Iniciar Jogo</a>
+        <a id="btn-iniciar" href="jogo.html" class="botao-menu">Iniciar Jogo</a>
         <a href="saves.html" class="botao-menu">Carregar / Saves</a>
         <a href="controles.html" class="botao-menu">Controles</a>
         <a href="creditos.html" class="botao-menu">Créditos</a>
     </div>
 
     <div id="audio-entrada"></div>
+    <script>
+    (function () {
+        var btn = document.getElementById('btn-iniciar');
+        if (!btn) return;
+
+        var autosave = localStorage.getItem('atf_autosave');
+        var slot1    = localStorage.getItem('atf_checkpoint_slot_1');
+        var slot2    = localStorage.getItem('atf_checkpoint_slot_2');
+        var slot3    = localStorage.getItem('atf_checkpoint_slot_3');
+
+        var candidatos = [];
+
+        function parsearSave(tipo, slotNum, raw) {
+            try {
+                var dados = JSON.parse(raw);
+                if (dados && dados.savedAt) {
+                    return { savedAt: dados.savedAt, tipo: tipo, slot: slotNum };
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        if (autosave) candidatos.push(parsearSave('auto', null, autosave));
+        if (slot1)    candidatos.push(parsearSave('slot', 1, slot1));
+        if (slot2)    candidatos.push(parsearSave('slot', 2, slot2));
+        if (slot3)    candidatos.push(parsearSave('slot', 3, slot3));
+
+        candidatos = candidatos.filter(function(c) { return c !== null; });
+
+        if (candidatos.length === 0) return; // sem saves, fica "Iniciar Jogo"
+
+        // Pega o save mais recente
+        candidatos.sort(function(a, b) { return b.savedAt - a.savedAt; });
+        var maisRecente = candidatos[0];
+
+        // Muda o botão
+        btn.textContent = 'Continuar';
+
+        // Gera o link com os mesmos parâmetros que o loadingCreate já lê
+        if (maisRecente.tipo === 'auto') {
+            btn.href = 'jogo.html?load=auto';
+        } else {
+            btn.href = 'jogo.html?slot=' + maisRecente.slot;
+        }
+    })();
+    </script>
     <div id="som-ambiente"></div>
 
     <script>
