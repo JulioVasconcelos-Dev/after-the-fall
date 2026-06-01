@@ -116,6 +116,18 @@
             border-color: #ffcc66;
         }
 
+        /* Estilo do novo botão de edição */
+        .btn-editar {
+            background: #111622;
+            border-color: #3399ff40;
+            color: #66b2ff;
+        }
+
+        .btn-editar:hover {
+            background: #16243a;
+            border-color: #3399ff;
+        }
+
         .btn-deletar {
             background: #140d0d;
             border-color: #ff444430;
@@ -203,7 +215,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,0.75);
+            background: rgba(0,0,0,0.85);
             z-index: 999;
             align-items: center;
             justify-content: center;
@@ -218,7 +230,7 @@
             border: 1px solid #ff444455;
             border-radius: 12px;
             padding: 28px 32px;
-            width: 360px;
+            width: 380px;
             text-align: center;
         }
 
@@ -226,13 +238,33 @@
             color: #ff6666;
             font-size: 17px;
             margin-bottom: 10px;
+            letter-spacing: 1px;
         }
 
         .confirmar-box p {
             color: #778;
             font-size: 13px;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
             line-height: 1.6;
+        }
+
+        /* Input estilizado para a edição de nome */
+        .confirmar-box input {
+            width: 100%;
+            background: #141721;
+            border: 1px solid #3399ff50;
+            color: #ffffff;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            outline: none;
+            text-align: center;
+        }
+
+        .confirmar-box input:focus {
+            border-color: #3399ff;
         }
 
         .confirmar-acoes {
@@ -275,6 +307,18 @@
         </div>
     </div>
 
+    <div class="confirmar-overlay" id="editar-overlay">
+        <div class="confirmar-box" style="border-color: #3399ff55;">
+            <h3 style="color: #66b2ff;">RENOMEAR SAVE</h3>
+            <p>Escolha um nome personalizado para o seu progresso:</p>
+            <input type="text" id="editar-input" maxlength="32" placeholder="Digite o nome do save...">
+            <div class="confirmar-acoes">
+                <button class="btn btn-editar" id="editar-salvar" style="background: #16243a;">Salvar</button>
+                <button class="btn btn-carregar" id="editar-cancelar">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const AUTO_KEY   = "atf_autosave";
         const SLOT_PREFIX = "atf_checkpoint_slot_";
@@ -308,7 +352,9 @@
         }
 
         let slotParaDeletar = null;
+        let slotParaEditar = null;
 
+        // Gerenciamento da modal de deleção
         function pedirConfirmacao(chave, descricao, callback) {
             slotParaDeletar = { chave, callback };
             document.getElementById("confirmar-texto").textContent =
@@ -330,6 +376,44 @@
         document.getElementById("confirmar-nao").onclick = function() {
             document.getElementById("confirmar-overlay").classList.remove("aberto");
             slotParaDeletar = null;
+        };
+
+        // Gerenciamento da nova modal de Edição de Nome
+        function abrirJanelaEditar(chave, nomeAtual) {
+            slotParaEditar = chave;
+            let campoInput = document.getElementById("editar-input");
+            campoInput.value = nomeAtual;
+            document.getElementById("editar-overlay").classList.add("aberto");
+            setTimeout(() => campoInput.focus(), 50);
+        }
+
+        function salvarNomeEditado() {
+            if (slotParaEditar) {
+                let novoNome = document.getElementById("editar-input").value.trim();
+                if (novoNome.length > 0) {
+                    let estado = lerSave(slotParaEditar);
+                    if (estado) {
+                        estado.customName = novoNome; // Salva o nome customizado no JSON
+                        localStorage.setItem(slotParaEditar, JSON.stringify(estado));
+                        mostrarToast("Nome atualizado com sucesso.");
+                    }
+                }
+            }
+            fecharJanelaEditar();
+            renderizarTudo();
+        }
+
+        function fecharJanelaEditar() {
+            document.getElementById("editar-overlay").classList.remove("aberto");
+            slotParaEditar = null;
+        }
+
+        document.getElementById("editar-salvar").onclick = salvarNomeEditado;
+        document.getElementById("editar-cancelar").onclick = fecharJanelaEditar;
+        
+        // Atalho: Salvar ao apertar Enter no teclado
+        document.getElementById("editar-input").onkeyup = function(e) {
+            if (e.key === "Enter") salvarNomeEditado();
         };
 
         function criarInfoHTML(estado) {
@@ -362,15 +446,18 @@
                 return;
             }
 
+            let tituloExibido = estado.customName || "Continuar";
+
             card.className = "slot-card tem-save";
             card.innerHTML = `
                 <div>
                     <div class="slot-label">AUTOSAVE</div>
-                    <div class="slot-title">Continuar</div>
+                    <div class="slot-title">${tituloExibido}</div>
                     ${criarInfoHTML(estado)}
                 </div>
                 <div class="slot-actions">
                     <button class="btn btn-carregar" onclick="carregarAuto()">Carregar</button>
+                    <button class="btn btn-editar" onclick="abrirJanelaEditar('${AUTO_KEY}', '${tituloExibido.replace(/'/g, "\\'")}')">Editar</button>
                     <button class="btn btn-deletar" onclick="deletarAuto()">Deletar</button>
                 </div>
             `;
@@ -398,15 +485,19 @@
                     `;
                 } else {
                     let checkpointId = estado.checkpoint?.id ?? "ponto desconhecido";
+                    // Se houver nome customizado usa ele, senão usa o padrão "Checkpoint: ..."
+                    let tituloExibido = estado.customName || `Checkpoint: ${checkpointId}`;
+                    
                     card.className = "slot-card tem-save";
                     card.innerHTML = `
                         <div>
                             <div class="slot-label">SLOT ${i}</div>
-                            <div class="slot-title">Checkpoint: ${checkpointId}</div>
+                            <div class="slot-title">${tituloExibido}</div>
                             ${criarInfoHTML(estado)}
                         </div>
                         <div class="slot-actions">
                             <button class="btn btn-carregar" onclick="carregarSlot(${i})">Carregar</button>
+                            <button class="btn btn-editar" onclick="abrirJanelaEditar('${chave}', '${tituloExibido.replace(/'/g, "\\'")}')">Editar</button>
                             <button class="btn btn-deletar" onclick="deletarSlot(${i})">Deletar</button>
                         </div>
                     `;

@@ -88,3 +88,6 @@
     (16:27) Sistema de checkpoint integrado
     Bugs na stamina e estátua de checkpoint
     (17:37) bugs resolvidos
+
+[01/06]
+    (17:44) Agora e possível editar o nome do save

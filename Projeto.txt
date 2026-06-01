@@ -189,6 +189,7 @@ Adições atuais:
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
     -> sistema de drop (fantasminha tem chance de dropar itens)
     -> fase do boss inicial (tutorial)
+    -> fazer aparecer que ja tem save no slot hora que for salvar checkpoint
     
 
 
