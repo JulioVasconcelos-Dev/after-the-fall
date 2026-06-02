@@ -180,8 +180,11 @@ Adições atuais:
         -> orda === Adicionado
         -> seta de primeiro boss 
     -> checkpoints === Adicionado
-        -> ajustar bug da estamina
-        -> ajustar bug do inventário
+        -> ajustar bug da estamina === Adicionado
+    -> fazer aparecer que ja tem save no slot hora que for salvar checkpoint === Adicionado
+====================================================================================================
+
+        -> ajustar bug do inventário 
             (almas devolvidas e power ups retirados)
     -> Efeito de dano na tela
     -> combo de ataque
@@ -189,11 +192,7 @@ Adições atuais:
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
     -> sistema de drop (fantasminha tem chance de dropar itens)
     -> fase do boss inicial (tutorial)
-    -> fazer aparecer que ja tem save no slot hora que for salvar checkpoint
 
-    -> baús não estão abrindo
-    -> botao de salvar nao funciona
-    
 
 
 Adicões artisticas:
