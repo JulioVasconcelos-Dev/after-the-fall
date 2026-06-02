@@ -788,15 +788,18 @@ function update() {
     }
 
 
+    // Reset ANTES de detectar — nunca depois
+    nearbyChest = null;
+    nearbyCheckpoint = null;
+    nearbyItem = null;
+
     if (chestsGroup) {
         chestsGroup.children.iterate(function(chest) {
             if (!chest || !chest.active || chest.opened) return;
 
             let dist = Phaser.Math.Distance.Between(
-                player.x,
-                player.y,
-                chest.x,
-                chest.y
+                player.x, player.y,
+                chest.x, chest.y
             );
 
             if (dist < 120) {
@@ -810,10 +813,8 @@ function update() {
             if (!checkpoint || !checkpoint.active) return;
 
             let dist = Phaser.Math.Distance.Between(
-                player.x,
-                player.y,
-                checkpoint.x,
-                checkpoint.y
+                player.x, player.y,
+                checkpoint.x, checkpoint.y
             );
 
             if (dist < 130) {
@@ -822,16 +823,12 @@ function update() {
         });
     }
 
-    // Verifica se o jogador está perto de algum item
-    nearbyItem = null;
     itemsGroup.children.iterate(function(item) {
         if (!item || !item.active) return;
 
         let dist = Phaser.Math.Distance.Between(
-            player.x,
-            player.y,
-            item.x,
-            item.y
+            player.x, player.y,
+            item.x, item.y
         );
 
         if (dist < 100) {
@@ -839,32 +836,12 @@ function update() {
         }
     });
 
-    if (nearbyChest) {
-
-    } else if (nearbyCheckpoint) {
-
-        itemPromptText.setPosition(
-            nearbyCheckpoint.x - 95,
-            nearbyCheckpoint.y - 170
-        );
-
-        itemPromptText.setText("[ F ] Salvar checkpoint");
-        itemPromptText.setVisible(true);
-
-    } else if (nearbyItem) {
-        itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
-        itemPromptText.setText("[ F ] Interagir");
-        itemPromptText.setVisible(true);
-
-    } else {
-        itemPromptText.setVisible(false);
-    }
-
-        // Zona de transição no fim do mapa
+    // Zona de transição no fim do mapa
     nearbyTransicao = false;
     if (!transicaoFaseAtiva && player.x > 7950) {
         nearbyTransicao = true;
     }
+
     if (textoTransicaoFase) {
         if (nearbyTransicao) {
             textoTransicaoFase.setPosition(player.x - 55, player.y - 115);
@@ -874,13 +851,36 @@ function update() {
         }
     }
 
-        nearbyChest = null;
-    nearbyCheckpoint = null;
-
-    if (Phaser.Input.Keyboard.JustDown(interactKey)) {
+    // Prompts de interação
     if (nearbyTransicao) {
-        iniciarTransicaoFase(this);
+        itemPromptText.setVisible(false);
     } else if (nearbyChest) {
+        itemPromptText.setPosition(nearbyChest.x - 70, nearbyChest.y - 95);
+        itemPromptText.setText("[ F ] Abrir baú");
+        itemPromptText.setVisible(true);
+    } else if (nearbyCheckpoint) {
+        if (!nearbyCheckpoint.activated) {
+            nearbyCheckpoint.setTint(0xffcc66);
+        }
+        itemPromptText.setPosition(
+            nearbyCheckpoint.x - 95,
+            nearbyCheckpoint.y - 170
+        );
+        itemPromptText.setText("[ F ] Salvar checkpoint");
+        itemPromptText.setVisible(true);
+    } else if (nearbyItem) {
+        itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
+        itemPromptText.setText("[ F ] Interagir");
+        itemPromptText.setVisible(true);
+    } else {
+        itemPromptText.setVisible(false);
+    }
+
+    // Interação com tecla F
+    if (Phaser.Input.Keyboard.JustDown(interactKey)) {
+        if (nearbyTransicao) {
+            iniciarTransicaoFase(this);
+        } else if (nearbyChest) {
             interactWithChest(nearbyChest);
         } else if (nearbyCheckpoint) {
             openCheckpointSaveMenu(nearbyCheckpoint);
@@ -888,6 +888,7 @@ function update() {
             collectItem(nearbyItem);
         }
     }
+
 
     //=========================
     // PULO
