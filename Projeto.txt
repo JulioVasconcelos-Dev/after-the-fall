@@ -190,6 +190,9 @@ Adições atuais:
     -> sistema de drop (fantasminha tem chance de dropar itens)
     -> fase do boss inicial (tutorial)
     -> fazer aparecer que ja tem save no slot hora que for salvar checkpoint
+
+    -> baús não estão abrindo
+    -> botao de salvar nao funciona
     
 
 
