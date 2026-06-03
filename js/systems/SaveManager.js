@@ -22,8 +22,20 @@ const SaveManager = {
             inventory: typeof inventory !== "undefined" ? inventory.slice() : [],
             souls: typeof souls !== "undefined" ? souls : 0,
             weaponDamage: typeof weaponDamage !== "undefined" ? weaponDamage : 25,
+            weaponDamage: typeof weaponDamage !== "undefined" ? weaponDamage : 25,
             weaponLevel: typeof weaponLevel !== "undefined" ? weaponLevel : 1,
             weaponUpgradeCost: typeof weaponUpgradeCost !== "undefined" ? weaponUpgradeCost : 100,
+            attackCooldown: typeof attackCooldown !== "undefined" ? attackCooldown : 450,
+
+            hpLevel: typeof hpLevel !== "undefined" ? hpLevel : 1,
+            hpMax: typeof hpMax !== "undefined" ? hpMax : 100,
+            hpUpgradeCost: typeof hpUpgradeCost !== "undefined" ? hpUpgradeCost : 80,
+
+            spLevel: typeof spLevel !== "undefined" ? spLevel : 1,
+            spMax: typeof spMax !== "undefined" ? spMax : 100,
+            spUpgradeCost: typeof spUpgradeCost !== "undefined" ? spUpgradeCost : 60,
+            staminaRegen: typeof staminaRegen !== "undefined" ? staminaRegen : 10,
+
             selectedHandItem: typeof selectedHandItem !== "undefined" ? selectedHandItem : "espada",
             openedChests: Object.assign({}, this.estadoAtual.openedChests || {}),
             deadEnemies: Object.assign({}, this.estadoAtual.deadEnemies || {}),
@@ -112,22 +124,44 @@ const SaveManager = {
             player.body.setVelocity(0, 0);
         }
 
-        playerHealth = estado.playerHealth;
-        playerMaxHealth = estado.playerMaxHealth;
-        stamina = estado.stamina;
-        maxStamina = estado.maxStamina;
+        playerHealth = estado.playerHealth ?? 100;
+
+        hpLevel = estado.hpLevel ?? 1;
+        hpMax = estado.hpMax ?? estado.playerMaxHealth ?? 100;
+        hpUpgradeCost = estado.hpUpgradeCost ?? 80;
+        playerMaxHealth = estado.playerMaxHealth ?? hpMax;
+
+        stamina = estado.stamina ?? 100;
+
+        spLevel = estado.spLevel ?? 1;
+        spMax = estado.spMax ?? estado.maxStamina ?? 100;
+        spUpgradeCost = estado.spUpgradeCost ?? 60;
+        maxStamina = estado.maxStamina ?? spMax;
+
+        staminaRegen = estado.staminaRegen ?? staminaRegen ?? 10;
 
         inventory.length = 0;
-        estado.inventory.forEach(item => inventory.push(item));
+        (estado.inventory || []).forEach(item => inventory.push(item));
 
-        souls = estado.souls;
-        weaponDamage = estado.weaponDamage;
-        weaponLevel = estado.weaponLevel;
-        weaponUpgradeCost = estado.weaponUpgradeCost;
+        souls = estado.souls ?? 0;
+
+        weaponDamage = estado.weaponDamage ?? 25;
+        weaponLevel = estado.weaponLevel ?? 1;
+        weaponUpgradeCost = estado.weaponUpgradeCost ?? 100;
+        attackCooldown = estado.attackCooldown ?? attackCooldown ?? 450;
+
         selectedHandItem = estado.selectedHandItem || "espada";
 
         if (typeof updateSelectedItemText === "function") {
             updateSelectedItemText();
+        }
+
+        if (typeof atualizarPainelArma === "function") {
+            atualizarPainelArma();
+        }
+
+        if (typeof atualizarPainelAtributos === "function") {
+            atualizarPainelAtributos();
         }
 
         let hudFrame = document.getElementById("hud-jogo");

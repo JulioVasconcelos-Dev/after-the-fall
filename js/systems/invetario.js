@@ -207,7 +207,7 @@ function abrirInventario() {
     invDOM.style.display = "flex";
     renderizarSlots();
     atualizarPainelArma();
-    document.getElementById("inv-almas").textContent = souls;
+    atualizarPainelAtributos();
 }
 
 function fecharInventario() {
@@ -330,6 +330,28 @@ function atualizarPainelArma() {
     if (elMsg)   elMsg.textContent   = "";
 }
 
+function atualizarPainelAtributos() {
+    let elHpLevel = document.getElementById("inv-hp-level");
+    let elHpMax = document.getElementById("inv-hp-max");
+    let elHpCost = document.getElementById("inv-hp-cost");
+
+    let elSpLevel = document.getElementById("inv-sp-level");
+    let elSpMax = document.getElementById("inv-sp-max");
+    let elSpCost = document.getElementById("inv-sp-cost");
+
+    let elAlmas = document.getElementById("inv-almas");
+
+    if (elHpLevel) elHpLevel.textContent = hpLevel;
+    if (elHpMax) elHpMax.textContent = hpMax;
+    if (elHpCost) elHpCost.textContent = hpUpgradeCost;
+
+    if (elSpLevel) elSpLevel.textContent = spLevel;
+    if (elSpMax) elSpMax.textContent = spMax;
+    if (elSpCost) elSpCost.textContent = spUpgradeCost;
+
+    if (elAlmas) elAlmas.textContent = souls;
+}
+
 // ============================================================
 // Upagem da arma
 // ============================================================
@@ -372,6 +394,9 @@ function uparArma() {
             }
         }, 1200);
     }
+    if (typeof SaveManager !== "undefined") {
+        SaveManager.salvarAuto();
+    }
 }
 
 // ============================================================
@@ -394,9 +419,12 @@ function collectItem(item) {
 function adicionarAlmas(quantidade) {
     souls += quantidade;
 
-    // Atualiza o contador no inventário se estiver aberto
     let el = document.getElementById("inv-almas");
     if (el) el.textContent = souls;
+
+    if (typeof SaveManager !== "undefined") {
+        SaveManager.salvarAuto();
+    }
 }
 
 function uparVida() {
@@ -437,6 +465,11 @@ function uparVida() {
         elMsg.textContent = "✓ Upado! Vida máxima: " + hpMax;
         setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
     }
+    atualizarPainelAtributos();
+
+    if (typeof SaveManager !== "undefined") {
+        SaveManager.salvarAuto();
+    }
 }
 
 
@@ -476,6 +509,11 @@ function uparStamina() {
     if (elMsg) {
         elMsg.textContent = "✓ Upado! Stamina máxima: " + spMax;
         setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
+    }
+    atualizarPainelAtributos();
+
+    if (typeof SaveManager !== "undefined") {
+        SaveManager.salvarAuto();
     }
 }
 

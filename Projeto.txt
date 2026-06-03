@@ -186,12 +186,32 @@ Adições atuais:
 
         -> ajustar bug do inventário 
             (almas devolvidas e power ups retirados)
+    -> estátua amarela
+    -> quando salva slot não aparece no jogo
+    -> atacar com j e K
+    -> quando deleta o save de continuar o save dos slots também é apagado
+    -> arrumar fantasma bugado
+    ->remover colisão player e mob
+    -> arrumar final da fase
     -> Efeito de dano na tela
     -> combo de ataque
     -> upgrades visuais da espada
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
     -> sistema de drop (fantasminha tem chance de dropar itens)
     -> fase do boss inicial (tutorial)
+        -> cenário
+        -> adicionar boss
+        -> adicionar mecanicas
+        -> barra de vida superior
+    -> fase intermediária
+        -> mais uma variação de fantasma
+    -> fase do boss principal
+        -> cenário
+        -> adicionar boss
+        -> mecâncias
+        -> barra de vida
+        -> transformações
+    -> finalização do jogo
 
 
 
