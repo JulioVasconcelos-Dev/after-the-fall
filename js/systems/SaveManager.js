@@ -10,7 +10,12 @@ const SaveManager = {
 
     criarEstadoBase() {
         return {
-            scene: "CenaJogo",
+            scene:
+                typeof game !== "undefined" &&
+                game.scene &&
+                game.scene.isActive("Fase2Scene")
+                    ? "Fase2Scene"
+                    : "CenaJogo",
             player: {
                 x: typeof player !== "undefined" && player ? player.x : 1000,
                 y: typeof player !== "undefined" && player ? player.y : 560

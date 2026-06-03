@@ -141,18 +141,22 @@ const config = {  //Configurações do jogo
     // Definimos duas cenas baseadas em objetos de funções
     scene: [
         {
-            key: 'CenaLoading',
+            key: "CenaLoading",
             preload: loadingPreload,
             create: loadingCreate
         },
-        CasaScene,      // ADICIONE — classe da cena inicial
-            {
-                key: "CenaJogo",
-                preload: preload,
-                create: create,
-                update: update
-            }
-        ]
+        CasaScene,
+        {
+            key: "CenaJogo",
+            preload: preload,
+            create: create,
+            update: update
+        },
+
+        // mantenha aqui sua cena final atual
+
+        Fase2Scene
+    ]
 };
 
 const game = new Phaser.Game(config);
@@ -276,6 +280,8 @@ function loadingPreload() {
     this.load.image("fantasma2", "../assets/sprites/fantasma2.png");
     this.load.image("fantasma3", "../assets/sprites/fantasma3.png");
     this.load.image("fantasma4", "../assets/sprites/fantasma4.png");
+    this.load.image("fase2_fundo", "../assets/maps/fase2_fundo.png?v=1");
+    this.load.image("fase2_frente", "../assets/maps/fase2_frente.png?v=1");
         // Baú
     this.load.image("bau_fechado", "../assets/sprites/chests/bau_fechado.png");
     this.load.spritesheet("bau_trancado", "../assets/sprites/chests/bau_trancado.png", {
@@ -314,7 +320,11 @@ function loadingCreate() {
                         slot &&
                         SaveManager.carregarCheckpoint(slot)
                     ) {
-                        this.scene.start("CenaJogo");
+                        let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene
+                            ? SaveManager.estadoPendente.scene
+                            : "CenaJogo";
+
+                        this.scene.start(destino);
                         return;
                     }
 
@@ -323,7 +333,11 @@ function loadingCreate() {
                         loadMode === "auto" &&
                         SaveManager.carregarAuto()
                     ) {
-                        this.scene.start("CenaJogo");
+                        let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene
+                            ? SaveManager.estadoPendente.scene
+                            : "CenaJogo";
+
+                        this.scene.start(destino);
                         return;
                     }
 
@@ -1769,29 +1783,53 @@ function togglePauseMenu() {
     }
 }
 
-function openPauseMenu() {
+function getCenaGameplayAtiva() {
+    let fase2 = game.scene.getScene("Fase2Scene");
 
-    // Só abre se o CenaJogo estiver ativo
-    if (!game.scene.isActive("CenaJogo")) return;
+    if (fase2 && fase2.sys && fase2.sys.isActive()) {
+        return fase2;
+    }
+
+    let fase1 = game.scene.getScene("CenaJogo");
+
+    if (fase1 && fase1.sys && fase1.sys.isActive()) {
+        return fase1;
+    }
+
+    return null;
+}
+
+function openPauseMenu() {
+    let scene = getCenaGameplayAtiva();
+
+    if (!scene || !scene.physics) {
+        return;
+    }
+
     gamePaused = true;
-    let scene = game.scene.scenes[2]; // CenaJogo é a terceira cena (índice 2)
-    if (!scene || !scene.physics) return;
+
     updatePauseMenuPosition(scene);
+
     pauseMenu.setVisible(true);
     pauseMenu.setDepth(1000);
-    scene.physics.pause();
 
+    scene.physics.pause();
 }
 
 
 // Fecha o menu de pausa.
 function closePauseMenu() {
-
     gamePaused = false;
-    if (pauseMenu) pauseMenu.setVisible(false);
-    let scene = game.scene.scenes[2];
-    if (scene && scene.physics) scene.physics.resume();
 
+    if (pauseMenu) {
+        pauseMenu.setVisible(false);
+    }
+
+    let scene = getCenaGameplayAtiva();
+
+    if (scene && scene.physics) {
+        scene.physics.resume();
+    }
 }
 
 
@@ -1864,7 +1902,6 @@ function playerAttack(scene) {
         playerCanAttack = true;
     });
 }
-
 function iniciarTransicaoFase(scene) {
     if (transicaoFaseAtiva) return;
     transicaoFaseAtiva = true;
@@ -1874,7 +1911,7 @@ function iniciarTransicaoFase(scene) {
     player.body.setAllowGravity(false);
     player.body.enable = false;
     player.play("idle", true);
-    if (textoTransicaoFase) textoTransicaoFase.setVisible(false);
+    if (typeof textoTransicaoFase !== 'undefined' && textoTransicaoFase) textoTransicaoFase.setVisible(false);
 
     // ── OVERLAY DOM PRETO ────────────────────────────────────────────────────
     // DOM cobre o iframe do HUD também. Phaser puro não consegue isso.
@@ -1907,54 +1944,86 @@ function iniciarTransicaoFase(scene) {
         // ── CRIAÇÃO DOS ELEMENTOS ─────────────────────────────────────────────
 
         let eTitulo = document.createElement("p");
-        eTitulo.style.cssText =
-            "color:#cc9944;font-size:11px;letter-spacing:10px;margin:0 0 22px;";
+        eTitulo.style.cssText = "color:#cc9944;font-size:11px;letter-spacing:10px;margin:0 0 22px;";
         eTitulo.textContent = "AFTER  THE  FALL";
 
         let eLinha1 = document.createElement("div");
-        eLinha1.style.cssText =
-            "width:260px;height:1px;background:#cc994440;margin:0 auto 30px;";
+        eLinha1.style.cssText = "width:260px;height:1px;background:#cc994440;margin:0 auto 30px;";
 
         let eFase = document.createElement("p");
-        eFase.style.cssText =
-            "color:#ffffff;font-size:56px;letter-spacing:10px;" +
-            "margin:0 0 6px;font-weight:bold;";
-        eFase.textContent = "FASE  I";
+        eFase.style.cssText = "color:#ffffff;font-size:56px;letter-spacing:10px;margin:0 0 6px;font-weight:bold;";
+        eFase.textContent = "ATO  I";
 
         let eConcluida = document.createElement("p");
-        eConcluida.style.cssText =
-            "color:#cc9944;font-size:11px;letter-spacing:8px;margin:0 0 30px;";
+        eConcluida.style.cssText = "color:#cc9944;font-size:11px;letter-spacing:8px;margin:0 0 30px;";
         eConcluida.textContent = "\u2014  CONCLU\u00CDDA  \u2014";
 
         let eLinha2 = document.createElement("div");
-        eLinha2.style.cssText =
-            "width:260px;height:1px;background:#cc994440;margin:0 auto 34px;";
+        eLinha2.style.cssText = "width:260px;height:1px;background:#cc994440;margin:0 auto 34px;";
 
         let eCitacao = document.createElement("p");
-        eCitacao.style.cssText =
-            "color:#464646;font-size:13px;font-style:italic;" +
-            "line-height:2;max-width:460px;margin:0 auto 8px;";
-        eCitacao.innerHTML =
-            "\u201cE vi o c\u00E9u novo e a terra nova,<br>" +
-            "pois o primeiro c\u00E9u e a primeira terra tinham passado.\u201d";
+        eCitacao.style.cssText = "color:#464646;font-size:13px;font-style:italic;line-height:2;max-width:460px;margin:0 auto 8px;";
+        eCitacao.innerHTML = "\u201cE vi o c\u00E9u novo e a terra nova,<br>pois o primeiro c\u00E9u e a primeira terra tinham passado.\u201d";
 
         let eVersiculo = document.createElement("p");
-        eVersiculo.style.cssText =
-            "color:#2c2c2c;font-size:10px;letter-spacing:4px;margin:0 0 52px;";
+        eVersiculo.style.cssText = "color:#2c2c2c;font-size:10px;letter-spacing:4px;margin:0 0 52px;";
         eVersiculo.textContent = "Apocalipse 21:1";
 
+        // ── BOTÃO CONTINUAR ─────────────────────────────────────────────
+        let continuarBtn = document.createElement("button");
+        continuarBtn.textContent = "CONTINUAR";
+        continuarBtn.style.cssText =
+            "background:transparent;border:1px solid #cc994450;color:#cc9944;" +
+            "font-family:'Courier New',monospace;font-size:11px;letter-spacing:5px;" +
+            "padding:14px 36px;cursor:pointer;transition:background 0.3s,border-color 0.3s,color 0.3s;" +
+            "display:block;margin:0 auto 15px;"; // display block e margin para alinhar um em cima do outro
+
+        continuarBtn.onmouseover = function() {
+            continuarBtn.style.background = "#cc994422";
+            continuarBtn.style.borderColor = "#cc9944";
+            continuarBtn.style.color = "#ffcc66";
+        };
+
+        continuarBtn.onmouseout = function() {
+            continuarBtn.style.background = "transparent";
+            continuarBtn.style.borderColor = "#cc994450";
+            continuarBtn.style.color = "#cc9944";
+        };
+
+        continuarBtn.onclick = function() {
+            // Salva progresso
+            if (typeof SaveManager !== "undefined") {
+                SaveManager.salvarAuto();
+            }
+
+            // A MÁGICA DA REMOÇÃO DA TELA PRETA:
+            overlay.remove(); 
+
+            // Devolve HUD
+            let hud = document.getElementById("hud-jogo");
+            if (hud) {
+                hud.style.display = "block";
+            }
+
+            // Tira pause
+            gamePaused = false;
+            let cenaAtual = game.scene.getScene("CenaJogo");
+            if (cenaAtual && cenaAtual.physics) {
+                cenaAtual.physics.resume();
+            }
+
+            // Inicia Fase 2
+            game.scene.start("Fase2Scene");
+        };
+        
+        // ── BOTÃO VOLTAR AO MENU ─────────────────────────────────────────────
         let eBtn = document.createElement("button");
         eBtn.textContent = "VOLTAR AO MENU";
         eBtn.style.cssText =
-            "background:transparent;" +
-            "border:1px solid #cc994450;" +
-            "color:#cc9944;" +
-            "font-family:'Courier New',monospace;" +
-            "font-size:11px;" +
-            "letter-spacing:5px;" +
-            "padding:14px 36px;" +
-            "cursor:pointer;" +
-            "transition:background 0.3s,border-color 0.3s,color 0.3s;";
+            "background:transparent;border:1px solid #cc994450;color:#cc9944;" +
+            "font-family:'Courier New',monospace;font-size:11px;letter-spacing:5px;" +
+            "padding:14px 36px;cursor:pointer;transition:background 0.3s,border-color 0.3s,color 0.3s;" +
+            "display:block;margin:0 auto;";
 
         eBtn.onmouseover = function () {
             eBtn.style.background    = "#cc994415";
@@ -1976,6 +2045,7 @@ function iniciarTransicaoFase(scene) {
             eFase, eConcluida,
             eLinha2,
             eCitacao, eVersiculo,
+            continuarBtn, // <--- O botão continuar está na lista
             eBtn
         ];
 
@@ -1989,7 +2059,6 @@ function iniciarTransicaoFase(scene) {
         void centro.offsetWidth;
 
         // ── REVELAÇÃO EM CASCATA (300ms entre cada elemento) ─────────────────
-        // Resultado: ~2.5 segundos para tudo aparecer, de forma cinematográfica
         elementos.forEach(function (el, i) {
             setTimeout(function () {
                 el.style.opacity = "1";

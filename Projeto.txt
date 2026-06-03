@@ -182,16 +182,16 @@ Adições atuais:
     -> checkpoints === Adicionado
         -> ajustar bug da estamina === Adicionado
     -> fazer aparecer que ja tem save no slot hora que for salvar checkpoint === Adicionado
-====================================================================================================
 
-        -> ajustar bug do inventário 
+        -> ajustar bug do inventário === Adicionado
             (almas devolvidas e power ups retirados)
+====================================================================================================
     -> estátua amarela
     -> quando salva slot não aparece no jogo
     -> atacar com j e K
     -> quando deleta o save de continuar o save dos slots também é apagado
     -> arrumar fantasma bugado
-    ->remover colisão player e mob
+    -> remover colisão player e mob
     -> arrumar final da fase
     -> Efeito de dano na tela
     -> combo de ataque
