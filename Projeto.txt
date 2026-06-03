@@ -193,7 +193,6 @@ Adições atuais:
     -> arrumar fantasma bugado
     -> remover colisão player e mob
     -> arrumar final da fase
-    -> Efeito de dano na tela
     -> combo de ataque
     -> upgrades visuais da espada
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
