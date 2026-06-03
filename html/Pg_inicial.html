@@ -1,88 +1,48 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>After The Fall</title>
+    <title>After The Fall - Menu Principal</title>
     <link rel="stylesheet" href="../css/pg_inicial.css">
 </head>
 <body>
+
     <div class="container-paralaxe">
-        <div class="camada-paralaxe teste-fundo" data-velocidade="0.1"></div>
-        <div class="camada-paralaxe teste-meio" data-velocidade="0.3"></div>
-        <div class="camada-paralaxe teste-frente" data-velocidade="0.6"></div>
+        <div class="camada-paralaxe teste-fundo"></div>
+        <div class="camada-paralaxe teste-meio"></div>
     </div>
 
     <div class="menu">
-        <h1 class="titulo-jogo">AFTER<br><span class="sub-titulo">THE FALL</span></h1>
-
-        <a id="btn-iniciar" href="jogo.html" class="botao-menu">Iniciar Jogo</a>
+        <h1 class="titulo-jogo">AFTER THE FALL</h1>
+        <a href="jogo.html" class="botao-menu">Iniciar Jogo</a>
         <a href="saves.html" class="botao-menu">Carregar / Saves</a>
         <a href="controles.html" class="botao-menu">Controles</a>
         <a href="creditos.html" class="botao-menu">Créditos</a>
+        <a href="#" class="botao-menu" onclick="window.close(); return false;">Sair</a>
     </div>
 
-    <div id="audio-entrada"></div>
     <script>
-    (function () {
-        var btn = document.getElementById('btn-iniciar');
-        if (!btn) return;
+        const fundoPredios = document.querySelector('.teste-fundo');
+        const fundoSala = document.querySelector('.teste-meio');
 
-        var autosave = localStorage.getItem('atf_autosave');
-        var slot1    = localStorage.getItem('atf_checkpoint_slot_1');
-        var slot2    = localStorage.getItem('atf_checkpoint_slot_2');
-        var slot3    = localStorage.getItem('atf_checkpoint_slot_3');
+        window.addEventListener('mousemove', (e) => {
+            const centroX = window.innerWidth / 2;
+            const centroY = window.innerHeight / 2;
 
-        var candidatos = [];
+            const moverX = e.clientX - centroX;
+            const moverY = e.clientY - centroY;
 
-        function parsearSave(tipo, slotNum, raw) {
-            try {
-                var dados = JSON.parse(raw);
-                if (dados && dados.savedAt) {
-                    return { savedAt: dados.savedAt, tipo: tipo, slot: slotNum };
-                }
-            } catch (e) {}
-            return null;
-        }
-
-        if (autosave) candidatos.push(parsearSave('auto', null, autosave));
-        if (slot1)    candidatos.push(parsearSave('slot', 1, slot1));
-        if (slot2)    candidatos.push(parsearSave('slot', 2, slot2));
-        if (slot3)    candidatos.push(parsearSave('slot', 3, slot3));
-
-        candidatos = candidatos.filter(function(c) { return c !== null; });
-
-        if (candidatos.length === 0) return; // sem saves, fica "Iniciar Jogo"
-
-        // Pega o save mais recente
-        candidatos.sort(function(a, b) { return b.savedAt - a.savedAt; });
-        var maisRecente = candidatos[0];
-
-        // Muda o botão
-        btn.textContent = 'Continuar';
-
-        // Gera o link com os mesmos parâmetros que o loadingCreate já lê
-        if (maisRecente.tipo === 'auto') {
-            btn.href = 'jogo.html?load=auto';
-        } else {
-            btn.href = 'jogo.html?slot=' + maisRecente.slot;
-        }
-    })();
-    </script>
-    <div id="som-ambiente"></div>
-
-    <script>
-        document.addEventListener("mousemove", (e) => {
-            const x = e.clientX;
-            const y = e.clientY;
-
-            document.querySelectorAll('.camada-paralaxe').forEach(camada => {
-                const velocidade = camada.getAttribute('data-velocidade');
-                const moverX = (window.innerWidth / 2 - x) * velocidade * 0.05;
-                const moverY = (window.innerHeight / 2 - y) * velocidade * 0.05;
-                camada.style.transform = `translate(${moverX}px, ${moverY}px) scale(1.1)`;
-            });
+            // Move os prédios ao fundo mais devagar
+            if (fundoPredios) {
+                fundoPredios.style.transform = `translate(${moverX * 0.015}px, ${moverY * 0.015}px)`;
+            }
+            // Move a sala da frente um pouco mais rápido para dar o efeito 3D
+            if (fundoSala) {
+                fundoSala.style.transform = `translate(${moverX * 0.035}px, ${moverY * 0.035}px)`;
+            }
         });
     </script>
+
 </body>
 </html>
