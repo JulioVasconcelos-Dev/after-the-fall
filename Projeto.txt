@@ -199,9 +199,9 @@ Adições atuais:
     -> sistema de drop (fantasminha tem chance de dropar itens)
     -> fase do boss inicial (tutorial)
         -> cenário === adicionado
-        bugs
-            adicionar pulo duplo
-            adicionar inventario, debug, esc, itens, ataque
+        bugs 
+            adicionar pulo duplo === adicionado
+            adicionar inventario, debug, esc, itens, ataque === Adicionado
         -> adicionar boss
         -> adicionar mecanicas
         -> barra de vida superior

@@ -103,3 +103,4 @@
 
 [04/06]
     (16:11) bugs da fase 2 arrumados
+    (17:54) boss adicionado com sucesso

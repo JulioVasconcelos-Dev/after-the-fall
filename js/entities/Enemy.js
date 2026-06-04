@@ -275,6 +275,13 @@ function applyEnemyKnockback(enemy) {
 function damageEnemy(enemy, dano = null, aplicarKnockback = null) {
     if (!enemy || !enemy.active) return;
 
+    // ── SE É UM BOSS — delega para o Boss.takeDamage() ────────────
+    if (enemy.bossInstance && typeof enemy.bossInstance.takeDamage === "function") {
+        let danoFinal = dano !== null ? dano : weaponDamage;
+        enemy.bossInstance.takeDamage(danoFinal, playerDirection);
+        return;
+    }
+
     let danoFinal = dano !== null ? dano : weaponDamage;
     enemy.health -= danoFinal;
 

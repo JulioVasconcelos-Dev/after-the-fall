@@ -1,0 +1,428 @@
+// ============================================================
+// BOSS.JS — Entidade de Boss do After The Fall
+// Reutiliza: hitPlayer() de Enemy.js via integration
+// Integra com: enemies group, playerAttack(), SaveManager
+// Física: gravidadePhaser + collider chão + knockback real
+// ============================================================
+
+// ============================================================
+// CLASSE BOSS
+// ============================================================
+class Boss {
+    // ----------------------------------------------------------
+    // Construtor
+    // scene: referência à cena do Phaser
+    // x, y: posição inicial (y = onde vai ficar no chão)
+    // config: { name, maxHealth, damage, attackRange, speed }
+    // ----------------------------------------------------------
+    constructor(scene, x, y, config = {}) {
+        this.scene = scene;
+
+        // ── STATUS ────────────────────────────────────────────
+        this.name = config.name || "BOSS";
+        this.maxHealth = config.maxHealth || 500;
+        this.health = this.maxHealth;
+        this.damage = config.damage || 35;
+        this.attackRange = config.attackRange || 120;
+        this.speed = config.speed || 90;
+
+        // ── ESTADO DA IA ──────────────────────────────────────
+        this.state = "IDLE";        // IDLE | CHASE | ATTACK | COOLDOWN | STUNNED | DEAD
+        this.direction = 1;         // 1 = direita, -1 = esquerda
+        this.groundY = y;          // posição Y do chão (base)
+
+        // ── KNOCKBACK ─────────────────────────────────────────
+        this.knockbackForce = 280;
+        this.stunDuration = 300;   // ms de stun após knockback
+        this._isStunned = false;
+        this._knockbackVelocityX = 0;
+
+        // ── ATAQUE ────────────────────────────────────────────
+        this.attackCooldownMs = 1400;
+        this.telegraphMs = 700;
+        this._attackScheduled = false;   // previne double-scheduling
+
+        // ── DETECÇÃO ──────────────────────────────────────────
+        this.detectRange = 450;
+        this.attackRangeY = 180;    // tolerância vertical para atacar
+
+        // ── STATUS ────────────────────────────────────────────
+        this.isDead = false;
+
+        // ── SPRITE ────────────────────────────────────────────
+        this.sprite = scene.add.sprite(x, y, "boss_1");
+        this.sprite.setDisplaySize(160, 160);
+        this.sprite.setDepth(15);
+        this.sprite.setFlipX(false);
+
+        scene.physics.add.existing(this.sprite);
+        this.sprite.body.setAllowGravity(true);
+        // Hitbox proporcional ao sprite 128x128 original (displaySize 160x160)
+        this.sprite.body.setSize(110, 120);
+        this.sprite.body.setOffset(9, 8);
+        this.sprite.body.setCollideWorldBounds(true);
+
+        // Referência circular (para damageEnemy detectar)
+        this.sprite.bossInstance = this;
+
+        // ── FÍSICA DO BOSS ─────────────────────────────────────
+        // setMaxVelocity: limita velocidade de queda para evitar tunelamento
+        this.sprite.body.setMaxVelocity(300, 800);
+
+        // Segurança: se o sprite passar de Y=680 (atravessar o chão), força volta
+        this._fallbackY = 680;
+
+        // ── ADICIONA AO GRUPO DE INIMIGOS ────────────────────
+        // Boss é alvejado automaticamente pelo playerAttack()
+        enemies.add(this.sprite);
+
+        // ── BARRA DE HP (HUD fixa no topo) ───────────────────
+        this._createHealthBar();
+
+        console.log(`[Boss] Spawned: ${this.name} | HP: ${this.maxHealth} | groundY: ${this.groundY}`);
+    }
+
+    // ========================================================
+    // CRIA A BARRA DE HP — screen-space, não segue câmera
+    // ========================================================
+    _createHealthBar() {
+        // Usa coordenadas fixas da tela (não depende de câmera/scroll)
+        const screenW = this.scene.scale.width;
+        const barWidth = Math.min(520, screenW * 0.65);
+        const barHeight = 24;
+        const posX = screenW / 2;
+        const posY = 44;
+
+        this._barFullWidth = barWidth;
+
+        // Fundo escuro com borda
+        this.hpBarBg = this.scene.add.rectangle(
+            posX, posY, barWidth + 8, barHeight + 8, 0x0a0a0a
+        );
+        this.hpBarBg.setOrigin(0.5, 0.5);
+        this.hpBarBg.setDepth(999);
+        this.hpBarBg.setScrollFactor(0);
+        this.hpBarBg.setStrokeStyle(2, 0x333333);
+
+        // Barra preenchida (verde)
+        this.hpBar = this.scene.add.rectangle(
+            posX - barWidth / 2, posY,
+            barWidth, barHeight,
+            0x44ee55
+        );
+        this.hpBar.setOrigin(0, 0.5);
+        this.hpBar.setDepth(1000);
+        this.hpBar.setScrollFactor(0);
+
+        // Barra de dano (vermelho, fica para trás mostrando dano recente)
+        this.hpBarDamage = this.scene.add.rectangle(
+            posX - barWidth / 2, posY,
+            barWidth, barHeight,
+            0xee4444
+        );
+        this.hpBarDamage.setOrigin(0, 0.5);
+        this.hpBarDamage.setDepth(998);
+        this.hpBarDamage.setScrollFactor(0);
+
+        // Nome do boss centralizado
+        this.hpLabel = this.scene.add.text(posX, posY - 20, this.name, {
+            fontSize: "15px",
+            fill: "#ffcc66",
+            fontFamily: "Courier New",
+            fontStyle: "bold",
+            letterSpacing: 4
+        });
+        this.hpLabel.setOrigin(0.5, 0.5);
+        this.hpLabel.setDepth(1001);
+        this.hpLabel.setScrollFactor(0);
+
+        // Texto HP
+        this.hpText = this.scene.add.text(posX, posY + 2, `${this.health} / ${this.maxHealth}`, {
+            fontSize: "11px",
+            fill: "#eeeeee",
+            fontFamily: "Courier New"
+        });
+        this.hpText.setOrigin(0.5, 0.5);
+        this.hpText.setDepth(1001);
+        this.hpText.setScrollFactor(0);
+
+        this._hideHealthBar();
+    }
+
+    _showHealthBar() {
+        [this.hpBarBg, this.hpBar, this.hpBarDamage, this.hpLabel, this.hpText]
+            .forEach(el => { if (el) el.setVisible(true); });
+    }
+
+    _hideHealthBar() {
+        [this.hpBarBg, this.hpBar, this.hpBarDamage, this.hpLabel, this.hpText]
+            .forEach(el => { if (el) el.setVisible(false); });
+    }
+
+    _updateHealthBar() {
+        if (!this.hpBar || !this.hpBarDamage || this.isDead) return;
+
+        const pct = Math.max(0, Math.min(1, this.health / this.maxHealth));
+        const barWidth = this._barFullWidth;
+
+        // Cor baseada na vida
+        let cor;
+        if (pct > 0.6) cor = 0x44ee55;
+        else if (pct > 0.3) cor = 0xffcc00;
+        else cor = 0xff3333;
+
+        this.hpBar.setFillStyle(cor);
+        this.hpBar.setSize(barWidth * pct, 24);
+
+        this.hpText.setText(`${Math.round(Math.max(0, this.health))} / ${this.maxHealth}`);
+    }
+
+    _animateHealthBar() {
+        // Anima a barra de dano mais devagar (efeito de "sangue escorrendo")
+        if (!this.hpBarDamage) return;
+        const targetPct = Math.max(0, Math.min(1, this.health / this.maxHealth));
+        const barWidth = this._barFullWidth;
+
+        this.hpBarDamage.setSize(barWidth * targetPct, 24);
+    }
+
+    // ========================================================
+    // UPDATE — chamado a cada frame pela Fase2Scene
+    // ========================================================
+    update() {
+        if (!this.sprite || !this.sprite.active || this.isDead) return;
+
+        // Segurança máxima: se boss atravessar o chão, teletransporta de volta
+        if (this.sprite.y > this._fallbackY) {
+            this.sprite.y = this._fallbackY;
+            this.sprite.body.velocity.y = 0;
+            this.groundY = this._fallbackY;
+            console.log("[Boss] Correção de posição —Y forçada para o chão");
+        }
+
+        // Se está stunned, só deixa a física actuar
+        if (this._isStunned) {
+            if (Math.abs(this.sprite.body.velocity.x) < 5) {
+                this._isStunned = false;
+                this.state = "IDLE";
+            }
+            return;
+        }
+
+        // Distâncias
+        let distX = player.x - this.sprite.x;
+        let distAbs = Math.abs(distX);
+        let distY = Math.abs(player.y - this.sprite.y);
+
+        let playerNear   = distAbs < this.detectRange && distY < this.attackRangeY;
+        let playerAttack = distAbs < this.attackRange && distY < 130;
+
+        switch (this.state) {
+            case "IDLE":
+                this.sprite.body.setVelocityX(0);
+                this._showHealthBar();
+                if (playerNear) this.state = "CHASE";
+                break;
+
+            case "CHASE":
+                if (!playerNear) {
+                    this.state = "IDLE";
+                    this.sprite.body.setVelocityX(0);
+                    break;
+                }
+                if (playerAttack) {
+                    this.state = "TELEGRAPHING";
+                    break;
+                }
+                // Persegue
+                this.direction = distX > 0 ? 1 : -1;
+                this.sprite.body.setVelocityX(this.speed * this.direction);
+                this.sprite.setFlipX(this.direction === -1);
+                break;
+
+            case "TELEGRAPHING":
+                this.sprite.body.setVelocityX(0);
+                this.sprite.setTint(0xff4444);
+
+                // Só agenda uma vez
+                if (!this._attackScheduled) {
+                    this._attackScheduled = true;
+                    this.scene.time.delayedCall(this.telegraphMs, () => {
+                        if (this.isDead) return;
+                        this.sprite.clearTint();
+                        this._attackScheduled = false;
+                        this.state = "ATTACK";
+                    });
+                }
+                break;
+
+            case "ATTACK":
+                // Executa ataque
+                let dX = Math.abs(player.x - this.sprite.x);
+                let dY = Math.abs(player.y - this.sprite.y);
+                if (dX < this.attackRange && dY < 130) {
+                    hitPlayer(player, this.sprite);
+                }
+                this.state = "COOLDOWN";
+                break;
+
+            case "COOLDOWN":
+                // Cooldown — vuelve a perseguir ou idle
+                let dXc = Math.abs(player.x - this.sprite.x);
+                let dYc = Math.abs(player.y - this.sprite.y);
+                if (dXc < this.detectRange && dYc < this.attackRangeY) {
+                    this.state = "CHASE";
+                } else {
+                    this.state = "IDLE";
+                }
+                break;
+        }
+    }
+
+    // ========================================================
+    // takeDamage — chamado por damageEnemy() em Enemy.js
+    // knockbackDir: direcção do knockback (-1 esquerda, 1 direita)
+    // ========================================================
+    takeDamage(dano = null, knockbackDir = null) {
+        if (!this.sprite || !this.sprite.active || this.isDead) return;
+
+        // Corrige posição se atravessou o chão
+        if (this.sprite.y > this._fallbackY) {
+            this.sprite.y = this._fallbackY;
+            this.sprite.body.velocity.y = 0;
+        }
+
+        let danoFinal = dano !== null ? dano : weaponDamage;
+        this.health -= danoFinal;
+
+        // Flash branco
+        this.sprite.setTint(0xffffff);
+        this.scene.time.delayedCall(120, () => {
+            if (this.sprite && this.sprite.active) this.sprite.clearTint();
+        });
+
+        // ── KNOCKBACK ───────────────────────────────────────
+        let dir = knockbackDir !== null ? knockbackDir : (this.direction * -1);
+        this._applyKnockback(dir);
+
+        // Atualiza barra (barra de dano segue mais suave)
+        this._updateHealthBar();
+        this._animateHealthBar();
+
+        if (this.health <= 0) {
+            this.die();
+        }
+    }
+
+    _applyKnockback(dir) {
+        this._isStunned = true;
+        this.state = "STUNNED";
+
+        let forceX = this.knockbackForce * dir;
+        this.sprite.body.setVelocityX(forceX);
+
+        // Après que a velocidade baixar, termina stun
+        this.scene.time.delayedCall(this.stunDuration, () => {
+            if (!this.isDead && this.sprite && this.sprite.active) {
+                this.sprite.body.setVelocityX(0);
+                this._isStunned = false;
+                this.state = "IDLE";
+            }
+        });
+    }
+
+    // ========================================================
+    // die — executado quando HP chega a 0
+    // ========================================================
+    die() {
+        if (this.isDead) return;
+        this.isDead = true;
+        this.state = "DEAD";
+
+        this.sprite.body.setVelocity(0, 0);
+        this.sprite.body.setAllowGravity(false);
+
+        console.log(`[Boss] ${this.name} derrotado!`);
+
+        this._hideHealthBar();
+
+        if (typeof adicionarAlmas === "function") {
+            adicionarAlmas(300);
+        }
+
+        if (typeof SaveManager !== "undefined") {
+            SaveManager.marcarInimigoMorto("boss_primeiro");
+            SaveManager.salvarAuto();
+        }
+
+        this.scene.tweens.add({
+            targets: this.sprite,
+            alpha: 0,
+            scaleX: 0.4,
+            scaleY: 0.4,
+            angle: 20,
+            duration: 1200,
+            ease: "Power2",
+            onComplete: () => { this._destroy(); }
+        });
+
+        this._showVictoryScreen();
+    }
+
+    _showVictoryScreen() {
+        let overlay = document.createElement("div");
+        overlay.style.cssText =
+            "position:fixed;top:0;left:0;width:100vw;height:100vh;" +
+            "background:rgba(0,0,0,0);transition:background 2s ease;" +
+            "z-index:99999;pointer-events:all;display:flex;align-items:center;justify-content:center;";
+        document.body.appendChild(overlay);
+
+        setTimeout(() => { overlay.style.background = "rgba(0,0,0,0.88)"; }, 80);
+
+        let box = document.createElement("div");
+        box.style.cssText =
+            "text-align:center;font-family:'Courier New',monospace;" +
+            "opacity:0;transition:opacity 1.5s ease;";
+        box.innerHTML = `
+            <p style="color:#ffcc66;font-size:13px;letter-spacing:10px;margin:0 0 28px;text-transform:uppercase;">Vitória</p>
+            <p style="color:#ffffff;font-size:40px;font-weight:bold;letter-spacing:5px;margin:0 0 18px;">BOSS DERROTADO</p>
+            <p style="color:#888;font-size:13px;margin:0 0 38px;">+300 almas coletadas</p>
+            <button onclick="fecharBossVitória(this)" style="
+                background:transparent;border:1px solid #ffcc6655;color:#ffcc66;
+                font-family:'Courier New',monospace;font-size:12px;letter-spacing:4px;
+                padding:13px 38px;cursor:pointer;transition:all 0.25s ease;
+            ">CONTINUAR</button>
+        `;
+
+        overlay.appendChild(box);
+        setTimeout(() => { box.style.opacity = "1"; }, 1200);
+    }
+
+    _destroy() {
+        if (this.hpBar) { this.hpBar.destroy(); this.hpBar = null; }
+        if (this.hpBarDamage) { this.hpBarDamage.destroy(); this.hpBarDamage = null; }
+        if (this.hpBarBg) { this.hpBarBg.destroy(); this.hpBarBg = null; }
+        if (this.hpLabel) { this.hpLabel.destroy(); this.hpLabel = null; }
+        if (this.hpText) { this.hpText.destroy(); this.hpText = null; }
+        if (this.sprite) { this.sprite.destroy(); this.sprite = null; }
+    }
+}
+
+// ============================================================
+// FACTORY — cria e retorna instância do Boss
+// ============================================================
+function createBoss(scene, x, y, config = {}) {
+    return new Boss(scene, x, y, config);
+}
+
+// ============================================================
+//fecha a tela de vitória
+function fecharBossVitória(botao) {
+    let overlay = botao.closest("div");
+    if (overlay) {
+        overlay.style.opacity = "0";
+        overlay.style.background = "rgba(0,0,0,0)";
+        setTimeout(() => overlay.remove(), 600);
+    }
+    gamePaused = false;
+}

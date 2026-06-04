@@ -7,11 +7,14 @@ class Fase2Scene extends Phaser.Scene {
         // ── CARREGUE SUAS IMAGENS AQUI ──────────────────────────────
         this.load.image("fase2_fundo", "../assets/maps/fase2_fundo.png");
         this.load.image("fase2_frente", "../assets/maps/fase2_frente-.png");
-        
+
         // Carregando as 3 folhas de sprite do player
         this.load.spritesheet("player_idle_novo", "../assets/sprites/player/idle.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_walk_novo", "../assets/sprites/player/walk.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_run_novo", "../assets/sprites/player/run.png", { frameWidth: 80, frameHeight: 80 });
+
+        // ── SPRITE DO BOSS ─────────────────────────────────────────
+        this.load.image("boss_1", "../assets/sprites/primeiroboss/boss_1.png");
     }
 
     create() {
@@ -40,6 +43,11 @@ class Fase2Scene extends Phaser.Scene {
         this.physics.world.gravity.y = 1000;
         this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
 
+        // ── CHÃO ───────────────────────────────────────────────
+        // Centro em Y=680, altura 80 → top do chão em Y=640
+        ground = this.add.rectangle(this.worldWidth / 2, 680, this.worldWidth, 80, 0xffffff, 0);
+        this.physics.add.existing(ground, true);
+
         // O FUNDO (Céu/Parallax - Continua tileSprite para o céu se mover suavemente)
         let fundoX = -700; 
         let fundoY = -300; 
@@ -49,10 +57,6 @@ class Fase2Scene extends Phaser.Scene {
         this.fundo = this.add.tileSprite(fundoX, fundoY, fundoLargura, fundoAltura, "fase2_fundo");
         this.fundo.setOrigin(0, 0).setScrollFactor(0).setDepth(-50);
         this.fundo.setScale(1.5);
-
-        // 2. Chão (Agora se ajusta perfeitamente ao tamanho da sua imagem)
-        ground = this.add.rectangle(this.worldWidth / 2, 680, this.worldWidth, 80, 0xffffff, 0);
-        this.physics.add.existing(ground, true);
 
         // ==============================================================
         // 3. ANIMAÇÕES DO PLAYER
@@ -150,6 +154,11 @@ class Fase2Scene extends Phaser.Scene {
         if (typeof createPauseMenu === "function") createPauseMenu(this);
         if (typeof createVignette === "function") createVignette(this);
 
+        // Debug — só inicializa uma vez (se já existe debugDOM, skip)
+        if (typeof criarDebug === "function" && !debugDOM) {
+            criarDebug(this);
+        }
+
         if (typeof SaveManager !== "undefined") {
             SaveManager.aplicarEstadoPendente();
         }
@@ -172,6 +181,23 @@ class Fase2Scene extends Phaser.Scene {
 
         // Reset das variáveis de controle do player
         jumpCount = 0;
+
+        // ==============================================================
+        // 6. BOSS — Spawna o boss da Fase 2
+        // Sprite 128x128, posicionado no chão (y do sprite = groundY - half height)
+        // O boss aparece apenas na Fase 2 e é alvejado pelo playerAttack()
+        // ==============================================================
+        let bossSpawnX = this.worldWidth - 350;
+        let bossSpawnY = 560;  // displaySize 160x160 → sprite.bottom = y+80 = 640 (topo do chão)
+
+        this.boss = createBoss(this, bossSpawnX, bossSpawnY, {
+            name: "BOSS",
+            maxHealth: 500,
+            damage: 35,
+            attackRange: 130,
+            speed: 85,
+            worldWidth: this.worldWidth
+        });
     }
 
     update() {
@@ -297,6 +323,11 @@ class Fase2Scene extends Phaser.Scene {
     
         // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)
         if (this.fundo) this.fundo.tilePositionX = this.cameras.main.scrollX * 0.15;
+
+        // ── Update do Boss ──────────────────────────────────────────
+        if (this.boss && !this.boss.isDead) {
+            this.boss.update();
+        }
     }
 
     redimensionar(largura, altura) {

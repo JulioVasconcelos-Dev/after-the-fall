@@ -488,6 +488,7 @@
                 </div>
                 <div class="slot-actions">
                     <button class="btn btn-carregar" onclick="carregarAuto()">Carregar</button>
+                    <button class="btn btn-deletar" onclick="deletarAuto()">Deletar</button>
                 </div>
             `;
         }
@@ -540,11 +541,10 @@
         renderizarCardAuto();
         renderizarSlots();
 
-        // Só mostra o botão "+ Novo Jogo" se existir algum save
-        let temSave = lerSave(AUTO_KEY) !== null;
+        // O botão "+ Novo Jogo" SEMPRE aparece
         let btnNovo = document.getElementById("btn-novo-jogo");
         if (btnNovo) {
-            btnNovo.style.display = temSave ? "block" : "none";
+            btnNovo.style.display = "block";
         }
     }
 
@@ -569,10 +569,8 @@
         }
 
         function iniciarNovoJogo() {
+            // Só apaga o autosave, checkpoints permanecem
             localStorage.removeItem(AUTO_KEY);
-            for (let i = 1; i <= TOTAL_SLOTS; i++) {
-                localStorage.removeItem(SLOT_PREFIX + i);
-            }
             window.location.href = "jogo.html";
         }
 
@@ -581,14 +579,9 @@
 }
 
 document.getElementById("novo-jogo-sim").onclick = function() {
-    // Apaga todos os saves
     localStorage.removeItem(AUTO_KEY);
-    for (let i = 1; i <= TOTAL_SLOTS; i++) {
-        localStorage.removeItem(SLOT_PREFIX + i);
-    }
-    // Vai direto para o jogo começando do zero
     window.location.href = "jogo.html";
-    };
+};
 
 document.getElementById("novo-jogo-nao").onclick = function() {
     document.getElementById("novo-jogo-overlay").classList.remove("aberto");
