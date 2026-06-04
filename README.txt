@@ -94,9 +94,14 @@
     (18:13) botao de continuar no menu inicial, e botao de novo jogo no carregar saves
     (19:40) bug do sofa, bug da estatua arrumados, tela final com o texto para continuar a fase
 
-[02/06]
+[03/06]
     (18:30) bug do inventário resolvido
     (19:49) botão continuar finalmente adicionado
     (21:06) bugs com checkpoints resolvidos
     (22:23) paralaxe da tela inicial implementado
     (23:32) Foi adicionado a logo do jogo na guia do chrome
+    (00:15) arrumado quase todos os bugs  da fase 1
+
+[04/06]
+    (14:23) bug do sofa e drop dos mobs e ajuste no final da fase
+    (17:30) base do sistema de loucura

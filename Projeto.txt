@@ -196,7 +196,7 @@ Adições atuais:
     -> combo de ataque
     -> upgrades visuais da espada
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
-    -> sistema de drop (fantasminha tem chance de dropar itens)
+    -> sistema de drop (fantasminha tem chance de dropar itens) == adicionado
     -> fase do boss inicial (tutorial)
         -> cenário === adicionado
         bugs
