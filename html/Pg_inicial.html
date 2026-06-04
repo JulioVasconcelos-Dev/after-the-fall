@@ -18,7 +18,7 @@
     </div>
 
     <div class="menu">
-        <h1 class="titulo-jogo">AFTER THE FALL</h1>
+        <h1 class="titulo-jogo">AFTER <br>THE FALL</h1>
         <a id="btn-continuar" href="jogo.html?load=auto" class="botao-menu" style="display:none;">Continuar</a>
         <a href="saves.html" class="botao-menu">Novo Jogo / Saves</a>
         <a href="controles.html" class="botao-menu">Controles</a>
@@ -26,21 +26,27 @@
     </div>
 
     <script>
-        const frente = document.querySelector('.camada-frente');
+            const fundo = document.querySelector('.camada-predios');
+            const frente = document.querySelector('.camada-frente');
 
-        window.addEventListener('mousemove', (e) => {
-            const centroX = window.innerWidth / 2;
-            const centroY = window.innerHeight / 2;
+            window.addEventListener('mousemove', (e) => {
+                const centroX = window.innerWidth / 2;
+                const centroY = window.innerHeight / 2;
 
-            const moverX = e.clientX - centroX;
-            const moverY = e.clientY - centroY;
+                const moverX = e.clientX - centroX;
+                const moverY = e.clientY - centroY;
 
-            // Apenas a camada da frente se move com o mouse
-            if (frente) {
-                frente.style.transform = `translate(${moverX * 0.04}px, ${moverY * 0.04}px)`;
-            }
-        });
-    </script>
+                // Fundo se move com intensidade 0.01 (muito sutil, simula grande distância)
+                if (fundo) {
+                    fundo.style.transform = `translate(${moverX * 0.01}px, ${moverY * 0.01}px)`;
+                }
+
+                // Frente se move com intensidade 0.03 (um pouco mais rápida, simula proximidade)
+                if (frente) {
+                    frente.style.transform = `translate(${moverX * 0.03}px, ${moverY * 0.03}px)`;
+                }
+            });
+        </script>
 
 
     <script>

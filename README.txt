@@ -97,3 +97,5 @@
 [02/06]
     (18:30) bug do inventário resolvido
     (19:49) botão continuar finalmente adicionado
+    (21:06) bugs com checkpoints resolvidos
+    (22:23) paralaxe da tela inicial implementado
