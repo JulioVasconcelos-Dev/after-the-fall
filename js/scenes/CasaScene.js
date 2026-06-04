@@ -5,7 +5,7 @@ class CasaScene extends Phaser.Scene {
     }
 
     preload() {
-        this.load.image("espada_item", "../assets/sprites/espada.png");
+        this.load.image("terco_item", "../assets/sprites/terco.png");
         this.load.image("casa_fundo", "../assets/maps/casa_fundo.png");
 
         this.load.spritesheet("player_idle", "../assets/sprites/player/idle.png", {
@@ -183,9 +183,9 @@ class CasaScene extends Phaser.Scene {
     }
 
     criarEspada(W, H) {
-        const baseY = this.chaoY - 90;
+        const baseY = this.chaoY - 190;
 
-        this.espada = this.add.image(W * 0.58, baseY, "espada_item");
+        this.espada = this.add.image(W * 0.65, baseY, "terco_item");
         this.espada.setDisplaySize(200, 200);
         this.espada.setDepth(5);
         this.espada.setOrigin(0.5, 0.5);
@@ -225,7 +225,7 @@ class CasaScene extends Phaser.Scene {
         InventarioManager.espadaColetada = true;
         this.espada.destroy();
         this.espada = null;
-        this.mostrarMensagem("Você obteve: A Palavra de Deus");
+        this.mostrarMensagem("Você obteve: Terço Sagrado");
         this.cameras.main.flash(400, 255, 204, 0, true);
     }
 
@@ -320,7 +320,7 @@ class CasaScene extends Phaser.Scene {
                 this.coletarEspada();
             } else if (this.objetoProximo === "saida") {
                 if (!InventarioManager.espadaColetada) {
-                    this.mostrarMensagem("Pegue a espada primeiro.");
+                    this.mostrarMensagem("Pegue o Terço primeiro.");
                 } else {
                     this.sairPelaPorta();
                 }

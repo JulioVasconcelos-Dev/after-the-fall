@@ -106,3 +106,4 @@
     (14:23) bug do sofa e drop dos mobs e ajuste no final da fase
     (16:11) bugs da fase 2 arrumados
     (17:30) base do sistema de loucura
+    (17:50) terço na cena da casa
