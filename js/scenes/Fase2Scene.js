@@ -88,7 +88,9 @@ class Fase2Scene extends Phaser.Scene {
         player.body.setOffset(20, 8);
         player.body.setAllowGravity(true);
         player.body.setCollideWorldBounds(true); // Faz o player colidir com o fim do mapa
-        
+
+        playerDirection = 1;
+
         player.play("idle");
 
         this.physics.add.collider(player, ground);
@@ -139,17 +141,9 @@ class Fase2Scene extends Phaser.Scene {
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
         attackBox.setVisible(false).setDepth(50);
 
-        let cena = this;
-        
         this.input.on("pointerdown", function() {
-            try {
-                if (typeof useSelectedHandItem === "function") {
-                    useSelectedHandItem(cena);
-                }
-            } catch (erro) {
-                console.error("ERRO NO ITEM (Mas o player não vai travar):", erro);
-            }
-        });
+            useSelectedHandItem(this);
+        }, this);
 
         if (typeof createHandHud === "function") createHandHud(this);
         if (typeof updateSelectedItemText === "function") updateSelectedItemText();
@@ -207,6 +201,18 @@ class Fase2Scene extends Phaser.Scene {
         // Exatamente como na Fase 1 (main.js linha 730-733)
         if (Phaser.Input.Keyboard.JustDown(escKey)) {
             togglePauseMenu();
+        }
+
+        // ── Teclas 1/2/3 — Selecionar item na mão ──────────────
+        // Mesmo padrão da Fase 1 (main.js linhas 691-701)
+        if (Phaser.Input.Keyboard.JustDown(slotKeys.espada)) {
+            selectHandItem("espada");
+        }
+        if (Phaser.Input.Keyboard.JustDown(slotKeys.aguaBenta)) {
+            selectHandItem("agua_benta");
+        }
+        if (Phaser.Input.Keyboard.JustDown(slotKeys.cruz)) {
+            selectHandItem("cruz");
         }
 
         // ── Verificação de existência do player ────────────────
