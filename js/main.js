@@ -28,6 +28,7 @@ let interactKey;         // tecla F
 let textoTransicaoFase = null;
 let transicaoFaseAtiva = false;
 let nearbyTransicao = false;
+let cameraMaxX = 18000;
 
 let checkpointsGroup;
 let nearbyCheckpoint = null;
@@ -527,9 +528,11 @@ function create() {
     // ── Câmera ───────────────────────────────────────────────
     this.cameras.main.startFollow(player, false);
     this.cameras.main.setDeadzone(300, 200);
-    this.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
+    const FASE1_LARGURA_VISUAL = 8300; // ajuste fino conforme a imagem de fundo
+    this.cameras.main.setBounds(0, 0, FASE1_LARGURA_VISUAL, 640);
     this.cameras.main.roundPixels = true;
     this.cameras.main.followOffset.set(-50, 30);
+// ─────────────────────────────────────────────────────────────────
 
     // ── Teclado ──────────────────────────────────────────────
     cursors = this.input.keyboard.addKeys({
@@ -640,31 +643,14 @@ function create() {
     this.physics.add.existing(barreiraFim, true);
     this.physics.add.collider(player, barreiraFim);
 
-    // ── PAREDE DE ESCURIDÃO DO FIM DA FASE ──────────────────────────────────────
-// Gradiente preto que aumenta progressivamente até virar parede sólida.
-// Começa antes da barreira para o jogador ver a escuridão se aproximando.
-let muroFim = this.add.graphics();
-
-let xGradInicio = 7900;   // onde a sombra começa a aparecer
-let xGradFim    = 8250;   // onde vira parede sólida (mesma posição da barreiraFim)
-let numFaixas   = 50;     // mais faixas = gradiente mais suave
-
-for (let i = 0; i < numFaixas; i++) {
-    let t      = i / numFaixas;
-    // Curva exponencial: suave no início, abrupta perto da parede
-    let alpha  = Math.pow(t, 1.6) * 0.95;
-    let xFaixa = xGradInicio + t * (xGradFim - xGradInicio);
-    let largFaixa = Math.ceil((xGradFim - xGradInicio) / numFaixas) + 1;
-    muroFim.fillStyle(0x000000, alpha);
-    muroFim.fillRect(xFaixa, 0, largFaixa, mapWorldHeight + 200);
-}
-
-// Parede 100% preta da barreira até o fim do mapa
-muroFim.fillStyle(0x000000, 1);
-muroFim.fillRect(8250, 0, mapWorldWidth + 500, mapWorldHeight + 200);
-
-// Depth 70: na frente dos cenários (60) mas atrás dos textos de HUD (200+)
-muroFim.setDepth(70);
+        // Parede preta após o fim do mapa
+    let paredeEscura = this.add.rectangle(
+        8250 + 5000, mapWorldHeight / 2,
+        10000, mapWorldHeight + 200,
+        0x000000
+    );
+    paredeEscura.setDepth(70);
+    paredeEscura.setScrollFactor(1);
 
 
     textoTransicaoFase = this.add.text(0, 0, "[ F ]  Avançar", {
@@ -1697,8 +1683,9 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     let larguraFinal = largura || window.innerWidth;
     let alturaFinal = altura || window.innerHeight;
 
+    cameraMaxX = 8300;
     scene.cameras.main.setViewport(0, 0, larguraFinal, alturaFinal);
-    scene.cameras.main.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
+    scene.cameras.main.setBounds(0, 0, cameraMaxX, mapWorldHeight);
 
     if (nuvens) {
         nuvens.setPosition(0, 0);

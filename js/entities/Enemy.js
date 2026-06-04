@@ -19,8 +19,9 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
     enemy.body.setImmovable(false); // precisa ser false para perseguição funcionar
     enemy.body.setCollideWorldBounds(true);
 
-    enemy.body.setSize(70, 90);
-    enemy.body.setOffset(5, 3);
+    enemy.body.setSize(0, 0);
+    enemy.body.setOffset(0, 0);
+    enemy.body.checkCollision.none = true; 
 
     enemy.spawnY = y;
 
@@ -382,74 +383,85 @@ function useAguaBenta(scene) {
     projectile.body.setVelocityX(playerDirection * 550);
     projectile.body.setVelocityY(-40);
 
-    scene.physics.add.overlap(
-        projectile,
-        enemies,
-        function(proj, enemy) {
-            if (!enemy || !enemy.active) return;
-
-            proj.destroy();
-
-            // Dano imediato
-            damageEnemy(enemy, 20);
-            if (!enemy.active) return;
-
-            // [PARALISIA] Tinta azul via tint (funciona em sprites)
-            if (!enemy.frozen) {
-                enemy.frozen = true;
-                enemy.setTint(0x66ccff); // azul — substitui setFillStyle
-
-                scene.time.delayedCall(3000, function() {
-                    if (enemy.active) {
-                        enemy.frozen = false;
-                        // restaura tint conforme estado atual
-                        if (enemy.poisoned) {
-                            enemy.setTint(0x9b59b6);
-                        } else {
-                            enemy.clearTint();
-                        }
-                    }
-                });
+    // Verifica colisão manualmente por distância — necessário pois hitbox dos inimigos é 0
+    let checagem = scene.time.addEvent({
+        delay: 16,
+        loop: true,
+        callback: function() {
+            if (!projectile || !projectile.active) {
+                checagem.destroy();
+                return;
             }
 
-            // [VENENO] 5 ticks de 10 de dano a cada 0.8s
-            if (!enemy.poisoned) {
-                enemy.poisoned = true;
-                enemy.setTint(0x9b59b6); // roxo
+            enemies.children.iterate(function(enemy) {
+                if (!enemy || !enemy.active) return;
 
-                let ticksRestantes = 5;
+                let dist = Phaser.Math.Distance.Between(
+                    projectile.x, projectile.y,
+                    enemy.x, enemy.y
+                );
 
-                let poisonTimer = scene.time.addEvent({
-                    delay: 800,
-                    repeat: ticksRestantes - 1,
-                    callback: function() {
-                        if (!enemy || !enemy.active) {
-                            poisonTimer.destroy();
-                            return;
+                if (dist > 70) return;
+
+                projectile.destroy();
+                checagem.destroy();
+
+                damageEnemy(enemy, 20);
+                if (!enemy.active) return;
+
+                if (!enemy.frozen) {
+                    enemy.frozen = true;
+                    enemy.setTint(0x66ccff);
+
+                    scene.time.delayedCall(3000, function() {
+                        if (enemy.active) {
+                            enemy.frozen = false;
+                            if (enemy.poisoned) {
+                                enemy.setTint(0x9b59b6);
+                            } else {
+                                enemy.clearTint();
+                            }
                         }
+                    });
+                }
 
-                        damageEnemy(enemy, 10);
-                        ticksRestantes--;
+                if (!enemy.poisoned) {
+                    enemy.poisoned = true;
+                    enemy.setTint(0x9b59b6);
 
-                        if (ticksRestantes <= 0) {
-                            if (enemy.active) {
-                                enemy.poisoned = false;
-                                if (enemy.frozen) {
-                                    enemy.setTint(0x66ccff);
-                                } else {
-                                    enemy.clearTint();
+                    let ticksRestantes = 5;
+
+                    let poisonTimer = scene.time.addEvent({
+                        delay: 800,
+                        repeat: ticksRestantes - 1,
+                        callback: function() {
+                            if (!enemy || !enemy.active) {
+                                poisonTimer.destroy();
+                                return;
+                            }
+
+                            damageEnemy(enemy, 10);
+                            ticksRestantes--;
+
+                            if (ticksRestantes <= 0) {
+                                if (enemy.active) {
+                                    enemy.poisoned = false;
+                                    if (enemy.frozen) {
+                                        enemy.setTint(0x66ccff);
+                                    } else {
+                                        enemy.clearTint();
+                                    }
                                 }
                             }
                         }
-                    }
-                });
-            }
-        },
-        null,
-        scene
-    );
+                    });
+                }
+            });
+        }
+    });
 
     scene.time.delayedCall(1000, function() {
         if (projectile.active) projectile.destroy();
+        checagem.destroy();
     });
 }

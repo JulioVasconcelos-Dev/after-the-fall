@@ -190,9 +190,9 @@ Adições atuais:
     -> quando salva slot não aparece no jogo == Adicionado
     -> atacar com j e K == Adicionado
     -> quando deleta o save de continuar o save dos slots também é apagado == Adicionado
-    -> arrumar fantasma bugado
-    -> remover colisão player e mob
-    -> arrumar final da fase
+    -> arrumar fantasma bugado == adicionado
+    -> remover colisão player e mob == adicionado
+    -> arrumar final da fase == adicionado
     -> combo de ataque
     -> upgrades visuais da espada
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
