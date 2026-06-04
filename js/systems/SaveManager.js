@@ -79,7 +79,11 @@ const SaveManager = {
         };
 
         this.estadoAtual = estado;
+
+        // Salva no slot específico
         localStorage.setItem(this.slotPrefix + slot, JSON.stringify(estado));
+
+        // Atualiza o autosave MAS preserva os outros slots — não apaga nada
         localStorage.setItem(this.autoKey, JSON.stringify(estado));
     },
 
@@ -206,5 +210,23 @@ const SaveManager = {
             x: 1000,
             y: 300
         };
+    },
+
+    deletarAutosave() {
+        // Apaga APENAS o autosave — os slots de checkpoint ficam intactos
+        localStorage.removeItem(this.autoKey);
+    },
+
+    deletarSlot(slot) {
+        // Apaga apenas um slot específico
+        localStorage.removeItem(this.slotPrefix + slot);
+    },
+
+    deletarTudo() {
+        // Apaga autosave E todos os slots — usar só no "Novo Jogo" completo
+        localStorage.removeItem(this.autoKey);
+        localStorage.removeItem(this.slotPrefix + "1");
+        localStorage.removeItem(this.slotPrefix + "2");
+        localStorage.removeItem(this.slotPrefix + "3");
     }
 };

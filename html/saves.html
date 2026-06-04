@@ -473,9 +473,6 @@
                         <div class="slot-label">AUTOSAVE</div>
                         <div class="slot-empty">Nenhum autosave encontrado</div>
                     </div>
-                    <div class="slot-actions">
-                        <button class="btn btn-novo" onclick="iniciarNovoJogo()">Novo jogo</button>
-                    </div>
                 `;
                 return;
             }
@@ -491,8 +488,6 @@
                 </div>
                 <div class="slot-actions">
                     <button class="btn btn-carregar" onclick="carregarAuto()">Carregar</button>
-                    <button class="btn btn-editar" onclick="abrirJanelaEditar('${AUTO_KEY}', '${tituloExibido.replace(/'/g, "\\'")}')">Editar</button>
-                    <button class="btn btn-deletar" onclick="deletarAuto()">Deletar</button>
                 </div>
             `;
         }

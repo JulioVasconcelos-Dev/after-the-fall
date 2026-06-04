@@ -15,8 +15,8 @@
 
     <div class="menu">
         <h1 class="titulo-jogo">AFTER THE FALL</h1>
-        <a href="jogo.html" class="botao-menu">Iniciar Jogo</a>
-        <a href="saves.html" class="botao-menu">Carregar / Saves</a>
+        <a id="btn-continuar" href="jogo.html?load=auto" class="botao-menu" style="display:none;">Continuar</a>
+        <a href="saves.html" class="botao-menu">Novo Jogo / Saves</a>
         <a href="controles.html" class="botao-menu">Controles</a>
         <a href="creditos.html" class="botao-menu">Créditos</a>
         <a href="#" class="botao-menu" onclick="window.close(); return false;">Sair</a>
@@ -39,5 +39,14 @@
         });
     </script>
 
+
+    <script>
+        // Mostra "Continuar" só se existir autosave
+        try {
+            if (localStorage.getItem("atf_autosave") !== null) {
+                document.getElementById("btn-continuar").style.display = "block";
+            }
+        } catch(e) {}
+    </script>
 </body>
 </html>

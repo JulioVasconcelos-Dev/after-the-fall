@@ -125,7 +125,7 @@ const config = {  //Configurações do jogo
     //Tamanho da tela
     scale: {
         mode: Phaser.Scale.RESIZE,
-        autoCenter: Phaser.Scale.CENTER_BOTH
+        autoCenter: Phaser.Scale.CENTER_BOTHDF
     },
     backgroundColor: "#0b0d11", // Cor escura do menu no fundo do loading
 
@@ -614,6 +614,14 @@ function create() {
         useSelectedHandItem(cenaJogo);
     });
 
+    // Teclas J (esquerda) e K (direita) para atacar
+    let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+
+    teclaK.on("down", function () {
+        if (gamePaused) return;
+        playerAttack(cenaJogo);
+    });
+
     // ── Menus e sistemas ─────────────────────────────────────
     createPauseMenu(this);
     criarInventario(this);
@@ -873,9 +881,6 @@ function update() {
         itemPromptText.setText("[ F ] Abrir baú");
         itemPromptText.setVisible(true);
     } else if (nearbyCheckpoint) {
-        if (!nearbyCheckpoint.activated) {
-            nearbyCheckpoint.setTint(0xffcc66);
-        }
         itemPromptText.setPosition(
             nearbyCheckpoint.x - 95,
             nearbyCheckpoint.y - 170
@@ -1099,6 +1104,8 @@ function createCheckpoint(scene, config) {
         "estatua_checkpoint"
     );
 
+    checkpoint.clearTint();
+
     checkpoint.setOrigin(0.5, 1);
     checkpoint.setScale(config.scale || 0.5); // menor
     checkpoint.setDepth(8);
@@ -1179,9 +1186,101 @@ function checkpointButtonStyle() {
 
 function openCheckpointSaveMenu(checkpoint) {
     nearbyCheckpoint = checkpoint;
-    checkpointSaveMenuDOM.style.display = "flex";
     gamePaused = true;
     game.scene.getScene("CenaJogo").physics.pause();
+
+    // Reconstrói o conteúdo toda vez que abre (para ler os slots atuais)
+    checkpointSaveMenuDOM.innerHTML = "";
+
+    let box = document.createElement("div");
+    box.style.cssText =
+        "width:360px;" +
+        "background:#0d0f14;" +
+        "border:1px solid #cc994455;" +
+        "border-radius:12px;" +
+        "padding:22px;" +
+        "box-shadow:0 0 35px #000;";
+
+    let titulo = document.createElement("h2");
+    titulo.style.cssText =
+        "color:#cc9944;font-size:16px;letter-spacing:4px;" +
+        "margin:0 0 20px;text-align:center;font-weight:normal;";
+    titulo.textContent = "SALVAR CHECKPOINT";
+    box.appendChild(titulo);
+
+    // Cria os 3 botões de slot
+    [1, 2, 3].forEach(function (slot) {
+        let temSave = false;
+        try {
+            let dado = localStorage.getItem("atf_checkpoint_slot_" + slot);
+            temSave = dado !== null;
+        } catch (e) {}
+
+        let btn = document.createElement("button");
+        btn.id = "checkpoint-slot-btn-" + slot;
+        btn.style.cssText =
+            "width:100%;" +
+            "margin-bottom:10px;" +
+            "padding:12px;" +
+            "background:#1a1c22;" +
+            "border:1px solid #cc994455;" +
+            "color:#cc9944;" +
+            "cursor:pointer;" +
+            "font-family:'Courier New',monospace;" +
+            "letter-spacing:1px;" +
+            "font-size:13px;" +
+            "text-align:left;" +
+            "display:flex;" +
+            "justify-content:space-between;" +
+            "align-items:center;";
+
+        let labelEsq = document.createElement("span");
+        labelEsq.textContent = "Slot " + slot;
+
+        let labelDir = document.createElement("span");
+        labelDir.style.cssText =
+            "font-size:10px;letter-spacing:2px;" +
+            (temSave ? "color:#886622;" : "color:#333;");
+        labelDir.textContent = temSave ? "EM USO" : "VAZIO";
+
+        btn.appendChild(labelEsq);
+        btn.appendChild(labelDir);
+
+        btn.onmouseover = function () {
+            btn.style.background = "#2a2c32";
+            btn.style.borderColor = "#cc9944";
+        };
+        btn.onmouseout = function () {
+            btn.style.background = "#1a1c22";
+            btn.style.borderColor = "#cc994455";
+        };
+        btn.onclick = function () {
+            saveCheckpointSlot(slot);
+        };
+
+        box.appendChild(btn);
+    });
+
+    // Botão cancelar
+    let btnCancelar = document.createElement("button");
+    btnCancelar.style.cssText =
+        "width:100%;" +
+        "margin-top:4px;" +
+        "padding:10px;" +
+        "background:#11151b;" +
+        "border:1px solid #333;" +
+        "color:#666;" +
+        "cursor:pointer;" +
+        "font-family:'Courier New',monospace;" +
+        "letter-spacing:1px;";
+    btnCancelar.textContent = "Cancelar";
+    btnCancelar.onclick = function () {
+        closeCheckpointSaveMenu();
+    };
+    box.appendChild(btnCancelar);
+
+    checkpointSaveMenuDOM.appendChild(box);
+    checkpointSaveMenuDOM.style.display = "flex";
 }
 
 function closeCheckpointSaveMenu() {
@@ -1194,16 +1293,61 @@ function saveCheckpointSlot(slot) {
     if (!nearbyCheckpoint) return;
 
     SaveManager.salvarCheckpoint(slot, nearbyCheckpoint.checkpointId);
-
     nearbyCheckpoint.activated = true;
     nearbyCheckpoint.clearTint();
 
-    closeCheckpointSaveMenu();
+    // Atualiza o botão daquele slot para mostrar confirmação
+    let btn = document.getElementById("checkpoint-slot-btn-" + slot);
+    if (btn) {
+        btn.style.background = "#1a2010";
+        btn.style.borderColor = "#6a9944";
+        btn.style.cursor = "default";
+        btn.onclick = null;
+
+        btn.innerHTML =
+            "<span style='color:#aad066;letter-spacing:1px;'>Slot " + slot + "</span>" +
+            "<span style='font-size:10px;letter-spacing:3px;color:#6a9944;'>✓  SALVO</span>";
+    }
+
+    // Notificação embaixo da tela
+    let notif = document.createElement("div");
+    notif.style.cssText =
+        "position:fixed;" +
+        "bottom:80px;left:50%;" +
+        "transform:translateX(-50%);" +
+        "z-index:20000;" +
+        "background:#0a0c10;" +
+        "border:1px solid #cc994460;" +
+        "color:#cc9944;" +
+        "font-family:'Courier New',monospace;" +
+        "font-size:12px;" +
+        "letter-spacing:4px;" +
+        "padding:12px 28px;" +
+        "opacity:0;" +
+        "transition:opacity 0.4s ease;" +
+        "pointer-events:none;";
+    notif.textContent = "✦  SLOT " + slot + "  SALVO  ✦";
+    document.body.appendChild(notif);
+
+    void notif.offsetWidth;
+    notif.style.opacity = "1";
+
+    setTimeout(function () {
+        notif.style.transition = "opacity 0.6s ease";
+        notif.style.opacity = "0";
+        setTimeout(function () { notif.remove(); }, 600);
+    }, 2500);
+
+    // Fecha o menu após 1.2s
+    setTimeout(function () {
+        closeCheckpointSaveMenu();
+    }, 1200);
 
     if (typeof debugLog === "function") {
         debugLog("Checkpoint salvo no slot " + slot);
     }
 }
+
 
 //=========================
 // Cria um item no chão com sprite
@@ -1862,7 +2006,10 @@ function playerAttack(scene) {
 
     playerCanAttack = false;
 
-    let attackX = player.x + (playerDirection * 65);
+    // Lê o flipX do sprite — é sempre a direção real que o personagem está olhando
+    let direcaoAtual = player.flipX ? -1 : 1;
+
+    let attackX = player.x + (direcaoAtual * 65);
 
     attackBox.setPosition(attackX, player.y);
     attackBox.setVisible(true);
@@ -1877,11 +2024,11 @@ function playerAttack(scene) {
 
         let enemyIsInFront = false;
 
-        if (playerDirection === 1 && enemy.x >= player.x) {
+        if (direcaoAtual === 1 && enemy.x >= player.x) {
             enemyIsInFront = true;
         }
 
-        if (playerDirection === -1 && enemy.x <= player.x) {
+        if (direcaoAtual === -1 && enemy.x <= player.x) {
             enemyIsInFront = true;
         }
 
@@ -1902,6 +2049,8 @@ function playerAttack(scene) {
         playerCanAttack = true;
     });
 }
+
+
 function iniciarTransicaoFase(scene) {
     if (transicaoFaseAtiva) return;
     transicaoFaseAtiva = true;
