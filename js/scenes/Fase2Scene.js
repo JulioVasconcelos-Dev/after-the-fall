@@ -17,6 +17,8 @@ class Fase2Scene extends Phaser.Scene {
     create() {
         gamePaused = false;
 
+        this.cameras.main.fadeIn(800, 0, 0, 0);
+
         let hud = document.getElementById("hud-jogo");
         if (hud) hud.style.display = "block";
 
@@ -124,9 +126,9 @@ class Fase2Scene extends Phaser.Scene {
             cruz: Phaser.Input.Keyboard.KeyCodes.THREE
         });
 
-        if (typeof invDOM !== "undefined" && invDOM) {
-            inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
-        } else if (typeof criarInventario === "function") {
+        inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+
+        if (typeof criarInventario === "function") {
             criarInventario(this);
         }
 
@@ -173,14 +175,47 @@ class Fase2Scene extends Phaser.Scene {
                 if (typeof SaveManager !== "undefined") SaveManager.salvarAuto();
             }
         });
+
+        // Reset das variáveis de controle do player
+        jumpCount = 0;
     }
 
     update() {
+        // ── Verificação se o jogo está pausado ─────────────────────
+        // Exatamente como na Fase 1 (main.js linhas 688-692)
+        if (gamePaused) {
+            if (typeof updatePauseMenuPosition === "function" && pauseMenu) {
+                updatePauseMenuPosition(this);
+            }
+            if (player && player.body) {
+                player.body.setVelocityX(0);
+            }
+            return;
+        }
+
+        // ── Tecla E — Abre/fecha inventário ─────────────────────
+        // Exatamente como na Fase 1 (main.js linhas 735-741)
+        if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+            if (inventoryOpen) {
+                fecharInventario();
+            } else {
+                abrirInventario();
+            }
+        }
+
+        // ── Tecla ESC — Pausa o jogo ───────────────────────────
+        // Exatamente como na Fase 1 (main.js linha 730-733)
+        if (Phaser.Input.Keyboard.JustDown(escKey)) {
+            togglePauseMenu();
+        }
+
+        // ── Verificação de existência do player ────────────────
         if (!player) return;
-    
+
         let moving = false;
         let running = false;
-        let speed = shiftKey.isDown ? 320 : 180;
+        let canRun = shiftKey.isDown && stamina > 0 && !isExhausted;
+        let speed = canRun ? 320 : 180;
     
         if (cursors.left.isDown) {
             player.setVelocityX(-speed);
@@ -198,7 +233,25 @@ class Fase2Scene extends Phaser.Scene {
             player.setVelocityX(0);
         }
     
-        running = shiftKey.isDown && moving;
+        running = canRun && moving;
+
+        // ── Sistema de stamina ──────────────────────────────
+        let delta = game.loop.delta / 1000;
+        if (canRun) {
+            stamina = Math.max(0, stamina - 25 * delta);
+            if (stamina === 0) isExhausted = true;
+        } else {
+            stamina = Math.min(100, stamina + 10 * delta);
+            if (isExhausted && stamina >= 20) isExhausted = false;
+        }
+
+        // Atualiza a HUD
+        try {
+            let hudFrame = document.getElementById("hud-jogo");
+            if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStamina) {
+                hudFrame.contentWindow.atualizarStamina(stamina);
+            }
+        } catch(e) {}
     
         if (!moving) {
             if (player.anims.currentAnim?.key !== "idle") {
@@ -218,16 +271,26 @@ class Fase2Scene extends Phaser.Scene {
             }
         }
     
-        if (Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(jumpKey)) {
-            if (player.body.blocked.down) {
-                player.setVelocityY(-500);
+        if (player.body.blocked.down) {
+            jumpCount = 0;
+        }
+
+        if (
+            (Phaser.Input.Keyboard.JustDown(cursors.up) ||
+            Phaser.Input.Keyboard.JustDown(jumpKey)) &&
+            jumpCount < maxJumps
+        ) {
+            player.body.setVelocityY(-500);
+            jumpCount++;
+
+            if (jumpCount === 2) {
+                stamina = Math.max(0, stamina - 20);
+                if (stamina === 0) isExhausted = true;
             }
         }
     
         // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)
-        this.fundo.tilePositionX = this.cameras.main.scrollX * 0.15;
-        
-        // A LINHA DA FRENTE FOI REMOVIDA DAQUI (Pois agora ela acompanha a câmera nativamente)
+        if (this.fundo) this.fundo.tilePositionX = this.cameras.main.scrollX * 0.15;
     }
 
     redimensionar(largura, altura) {

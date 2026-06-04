@@ -100,3 +100,6 @@
     (21:06) bugs com checkpoints resolvidos
     (22:23) paralaxe da tela inicial implementado
     (23:32) Foi adicionado a logo do jogo na guia do chrome
+
+[04/06]
+    (16:11) bugs da fase 2 arrumados

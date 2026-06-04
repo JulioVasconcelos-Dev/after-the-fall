@@ -1839,6 +1839,14 @@ function createPauseMenu(scene) {
 
 
 function updatePauseMenuPosition(scene) {
+    // Verifica se a cena ainda está ativa antes de mover o menu
+    // Isso evita erros quando a cena foi destruída ou substituída
+    if (!scene || !scene.sys || !scene.sys.isActive()) {
+        return;
+    }
+    if (!pauseMenu) {
+        return;
+    }
     pauseMenu.setPosition(
         scene.cameras.main.scrollX + scene.cameras.main.width / 2,
         scene.cameras.main.scrollY + scene.cameras.main.height / 2
@@ -1907,6 +1915,12 @@ function createMenuButton(scene, x, y, text, callback) {
 }
 
 function togglePauseMenu() {
+    // Se não houver cena ativa para pausar, não faz nada
+    let scene = getCenaGameplayAtiva();
+    if (!scene && !gamePaused) {
+        return;
+    }
+
     if (gamePaused) {
         closePauseMenu();
     } else {
@@ -2149,6 +2163,7 @@ function iniciarTransicaoFase(scene) {
             }
 
             // Inicia Fase 2
+            game.scene.stop("CenaJogo");
             game.scene.start("Fase2Scene");
         };
         
