@@ -40,18 +40,20 @@ body {
 }
 
 /* Camada de Trás: Prédios (IMOBILIZADA E FIXA) */
+/* Camada de Trás: Prédios (AGORA COM MOVIMENTO) */
+/* Camada de Trás: Prédios (Move bem devagar) */
 .camada-predios {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    top: -5%;
+    left: -5%;
+    width: 110%;
+    height: 110%;
     z-index: 2;
+    transition: transform 0.12s ease-out;
     background-image: url('../assets/sprites/menu.png/fundo_predios.png');
 }
 
-/* Camada da Frente: Sala e Personagem (COM MOVIMENTO) */
+/* Camada da Frente: Sala e Personagem (Move um pouco mais rápido) */
 .camada-frente {
-    /* Margem de segurança apenas para a camada que se move */
     top: -5%;
     left: -5%;
     width: 110%;
@@ -64,29 +66,31 @@ body {
 /* ==========================================
             INTERFACE DO MENU
    ========================================== */
-.menu {
-    position: absolute;
-    left: 6%;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    z-index: 99;
-}
 
+   
+.menu {
+   position: absolute;
+   left: 6%;
+   top: 50%;
+   transform: translateY(-50%);
+   display: flex;
+   flex-direction: column;
+   gap: 15px; /* Se achar que os botões ficaram muito separados agora que estão menores, você pode diminuir esse gap para 10px */
+   z-index: 99;
+}
+    
 .titulo-jogo {
     color: #ffffff;
     font-size: 54px;
     line-height: 0.9;
-    margin: 0 0 40px 0;
+    margin: 0 0 30px 0;
     letter-spacing: 2px;
     text-shadow: 3px 3px 0px #bd1111;
 }
 
 .botao-menu {
     color: #d1d1d1;
-    font-size: 29px;
+    font-size: 18px; /* <-- Tamanho dos botões reduzido aqui */
     letter-spacing: 5px;
     text-decoration: none;
     transition: 0.3s;
