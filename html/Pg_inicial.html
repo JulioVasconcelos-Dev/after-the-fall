@@ -9,8 +9,8 @@
 <body>
 
     <div class="container-paralaxe">
-        <div class="camada-paralaxe teste-fundo"></div>
-        <div class="camada-paralaxe teste-meio"></div>
+        <div class="camada-paralaxe camada-predios"></div>
+        <div class="camada-paralaxe camada-frente"></div>
     </div>
 
     <div class="menu">
@@ -23,8 +23,7 @@
     </div>
 
     <script>
-        const fundoPredios = document.querySelector('.teste-fundo');
-        const fundoSala = document.querySelector('.teste-meio');
+        const frente = document.querySelector('.camada-frente');
 
         window.addEventListener('mousemove', (e) => {
             const centroX = window.innerWidth / 2;
@@ -33,13 +32,9 @@
             const moverX = e.clientX - centroX;
             const moverY = e.clientY - centroY;
 
-            // Move os prédios ao fundo mais devagar
-            if (fundoPredios) {
-                fundoPredios.style.transform = `translate(${moverX * 0.015}px, ${moverY * 0.015}px)`;
-            }
-            // Move a sala da frente um pouco mais rápido para dar o efeito 3D
-            if (fundoSala) {
-                fundoSala.style.transform = `translate(${moverX * 0.035}px, ${moverY * 0.035}px)`;
+            // Apenas a camada da frente se move com o mouse
+            if (frente) {
+                frente.style.transform = `translate(${moverX * 0.04}px, ${moverY * 0.04}px)`;
             }
         });
     </script>

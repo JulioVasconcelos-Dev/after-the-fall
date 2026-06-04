@@ -33,22 +33,36 @@ body {
 
 .camada-paralaxe {
     position: absolute;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    image-rendering: pixelated; 
+}
+
+/* Camada de Trás: Prédios (IMOBILIZADA E FIXA) */
+.camada-predios {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    background-image: url('../assets/sprites/menu.png/fundo_predios.png');
+}
+
+/* Camada da Frente: Sala e Personagem (COM MOVIMENTO) */
+.camada-frente {
+    /* Margem de segurança apenas para a camada que se move */
     top: -5%;
     left: -5%;
     width: 110%;
     height: 110%;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    transition: transform 0.1s ease-out;
-    image-rendering: pixelated; /* Deixa a pixel art nítida */
+    z-index: 3;
+    transition: transform 0.12s ease-out;
+    background-image: url('../assets/sprites/menu.png/fundo_ceu.png');
 }
 
-
-
-
 /* ==========================================
-        INTERFACES DO MENU
+            INTERFACE DO MENU
    ========================================== */
 .menu {
     position: absolute;
