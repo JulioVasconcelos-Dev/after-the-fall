@@ -106,4 +106,8 @@
     (14:23) bug do sofa e drop dos mobs e ajuste no final da fase
     (16:11) bugs da fase 2 arrumados
     (17:30) base do sistema de loucura
+<<<<<<< HEAD
     (17:54) boss adicionado com sucesso
+=======
+    (17:50) terço na cena da casa
+>>>>>>> 404f1d17f7fdf618e56effb2fe0a2c593a431450
