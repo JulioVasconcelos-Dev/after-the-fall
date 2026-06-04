@@ -3,47 +3,106 @@ class Fase2Scene extends Phaser.Scene {
         super({ key: "Fase2Scene" });
     }
 
+    preload() {
+        // ── CARREGUE SUAS IMAGENS AQUI ──────────────────────────────
+        this.load.image("fase2_fundo", "../assets/maps/fase2_fundo.png");
+        this.load.image("fase2_frente", "../assets/maps/fase2_frente-.png");
+        
+        // Carregando as 3 folhas de sprite do player
+        this.load.spritesheet("player_idle_novo", "../assets/sprites/player/idle.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("player_walk_novo", "../assets/sprites/player/walk.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("player_run_novo", "../assets/sprites/player/run.png", { frameWidth: 80, frameHeight: 80 });
+    }
+
     create() {
         gamePaused = false;
 
         let hud = document.getElementById("hud-jogo");
         if (hud) hud.style.display = "block";
 
-        this.worldWidth = 9000;
+        // ==============================================================
+        // 1. CONFIGURAÇÃO DOS CENÁRIOS (FUNDO E FRENTE)
+        // ==============================================================
+
+        // A FRENTE (Agora como uma IMAGEM estática, ela dita o fim do mapa)
+        let alturaDaFrente = -420; 
+        this.frente = this.add.image(0, alturaDaFrente, "fase2_frente");
+        this.frente.setOrigin(0, 0).setDepth(5);
+        this.frente.setScale(1.5);
+
+        // CONFIGURAÇÃO AUTOMÁTICA DO TAMANHO DO MUNDO
+        // displayWidth pega a largura exata do PNG já multiplicada pelo scale(1.5)
+        this.worldWidth = this.frente.displayWidth;
         this.worldHeight = 720;
 
         this.physics.world.gravity.y = 1000;
         this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
 
-        this.fundo = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "fase2_fundo");
+        // O FUNDO (Céu/Parallax - Continua tileSprite para o céu se mover suavemente)
+        let fundoX = -700; 
+        let fundoY = -300; 
+        let fundoLargura = this.scale.width;
+        let fundoAltura = this.scale.height + 400; 
+
+        this.fundo = this.add.tileSprite(fundoX, fundoY, fundoLargura, fundoAltura, "fase2_fundo");
         this.fundo.setOrigin(0, 0).setScrollFactor(0).setDepth(-50);
+        this.fundo.setScale(1.5);
 
-        this.frente = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "fase2_frente");
-        this.frente.setOrigin(0, 0).setScrollFactor(0).setDepth(60);
-
+        // 2. Chão (Agora se ajusta perfeitamente ao tamanho da sua imagem)
         ground = this.add.rectangle(this.worldWidth / 2, 680, this.worldWidth, 80, 0xffffff, 0);
         this.physics.add.existing(ground, true);
 
-        player = this.physics.add.sprite(300, 560, "player_idle", 0);
+        // ==============================================================
+        // 3. ANIMAÇÕES DO PLAYER
+        // ==============================================================
+        this.anims.create({
+            key: "idle",
+            frames: this.anims.generateFrameNumbers("player_idle_novo", { start: 0, end: 3 }), 
+            frameRate: 6,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: "walk",
+            frames: this.anims.generateFrameNumbers("player_walk_novo", { start: 0, end: 5 }), 
+            frameRate: 10,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: "run",
+            frames: this.anims.generateFrameNumbers("player_run_novo", { start: 0, end: 7 }), 
+            frameRate: 14, 
+            repeat: -1
+        });
+
+        // ==============================================================
+        // 4. CRIAÇÃO DO PLAYER
+        // ==============================================================
+        player = this.physics.add.sprite(300, 560, "player_idle_novo", 0);
         player.setDepth(10);
-        player.setScale(2);
-        player.body.setSize(40, 72);
+        player.setScale(2); 
+        player.body.setSize(40, 72); 
         player.body.setOffset(20, 8);
         player.body.setAllowGravity(true);
-        player.body.setCollideWorldBounds(true);
+        player.body.setCollideWorldBounds(true); // Faz o player colidir com o fim do mapa
+        
         player.play("idle");
 
         this.physics.add.collider(player, ground);
 
+        // ==============================================================
+        // 5. RESTO DO CÓDIGO
+        // ==============================================================
         enemies = this.physics.add.group();
         itemsGroup = this.physics.add.staticGroup();
         chestsGroup = this.physics.add.staticGroup();
 
         this.physics.add.collider(enemies, ground);
 
-        this.cameras.main.startFollow(player, false);
+        this.cameras.main.startFollow(player, true);
         this.cameras.main.setDeadzone(300, 200);
-        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
+        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight); // Trava a câmera no fim do mapa
         this.cameras.main.roundPixels = true;
         this.cameras.main.followOffset.set(-50, 30);
 
@@ -67,29 +126,33 @@ class Fase2Scene extends Phaser.Scene {
 
         if (typeof invDOM !== "undefined" && invDOM) {
             inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
-        } else {
+        } else if (typeof criarInventario === "function") {
             criarInventario(this);
         }
 
         itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
-            fontSize: "16px",
-            fill: "#ffffff",
-            backgroundColor: "#000000",
-            padding: { x: 8, y: 4 }
+            fontSize: "16px", fill: "#ffffff", backgroundColor: "#000000", padding: { x: 8, y: 4 }
         }).setDepth(200).setVisible(false);
 
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
         attackBox.setVisible(false).setDepth(50);
 
         let cena = this;
+        
         this.input.on("pointerdown", function() {
-            useSelectedHandItem(cena);
+            try {
+                if (typeof useSelectedHandItem === "function") {
+                    useSelectedHandItem(cena);
+                }
+            } catch (erro) {
+                console.error("ERRO NO ITEM (Mas o player não vai travar):", erro);
+            }
         });
 
-        createHandHud(this);
-        updateSelectedItemText();
-        createPauseMenu(this);
-        createVignette(this);
+        if (typeof createHandHud === "function") createHandHud(this);
+        if (typeof updateSelectedItemText === "function") updateSelectedItemText();
+        if (typeof createPauseMenu === "function") createPauseMenu(this);
+        if (typeof createVignette === "function") createVignette(this);
 
         if (typeof SaveManager !== "undefined") {
             SaveManager.aplicarEstadoPendente();
@@ -99,17 +162,72 @@ class Fase2Scene extends Phaser.Scene {
             this.redimensionar(gameSize.width, gameSize.height);
         }, this);
 
-        this.redimensionar(this.scale.width, this.scale.height);
+        try {
+            this.redimensionar(this.scale.width, this.scale.height);
+        } catch (e) {}
 
         this.time.addEvent({
             delay: 2000,
             loop: true,
             callback: function() {
-                if (typeof SaveManager !== "undefined") {
-                    SaveManager.salvarAuto();
-                }
+                if (typeof SaveManager !== "undefined") SaveManager.salvarAuto();
             }
         });
+    }
+
+    update() {
+        if (!player) return;
+    
+        let moving = false;
+        let running = false;
+        let speed = shiftKey.isDown ? 320 : 180;
+    
+        if (cursors.left.isDown) {
+            player.setVelocityX(-speed);
+            player.setFlipX(true);
+            playerDirection = -1;
+            moving = true;
+        }
+        else if (cursors.right.isDown) {
+            player.setVelocityX(speed);
+            player.setFlipX(false);
+            playerDirection = 1;
+            moving = true;
+        }
+        else {
+            player.setVelocityX(0);
+        }
+    
+        running = shiftKey.isDown && moving;
+    
+        if (!moving) {
+            if (player.anims.currentAnim?.key !== "idle") {
+                player.play("idle", true);
+            }
+        }
+        else {
+            if (running) {
+                if (player.anims.currentAnim?.key !== "run") {
+                    player.play("run", true);
+                }
+            }
+            else {
+                if (player.anims.currentAnim?.key !== "walk") {
+                    player.play("walk", true);
+                }
+            }
+        }
+    
+        if (Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(jumpKey)) {
+            if (player.body.blocked.down) {
+                player.setVelocityY(-500);
+            }
+        }
+    
+        // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)
+        this.fundo.tilePositionX = this.cameras.main.scrollX * 0.15;
+        
+        // A LINHA DA FRENTE FOI REMOVIDA DAQUI (Pois agora ela acompanha a câmera nativamente)
     }
 
     redimensionar(largura, altura) {
@@ -117,99 +235,10 @@ class Fase2Scene extends Phaser.Scene {
         this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
 
         if (this.fundo) this.fundo.setSize(largura, altura);
-        if (this.frente) this.frente.setSize(largura, altura);
+        // Removida a linha que redimensionava a 'frente' para não distorcer a imagem estática do mapa
 
-        updateHandHudPosition(largura, altura);
-        resizeVignette(largura, altura);
-
-        if (pauseMenu) updatePauseMenuPosition(this);
-    }
-
-    update() {
-        if (gamePaused) {
-            updatePauseMenuPosition(this);
-            player.body.setVelocityX(0);
-            return;
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(escKey)) togglePauseMenu();
-
-        if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-            if (inventoryOpen) fecharInventario();
-            else abrirInventario();
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(slotKeys.espada)) selectHandItem("espada");
-        if (Phaser.Input.Keyboard.JustDown(slotKeys.aguaBenta)) selectHandItem("agua_benta");
-        if (Phaser.Input.Keyboard.JustDown(slotKeys.cruz)) selectHandItem("cruz");
-
-        let camX = this.cameras.main.scrollX;
-        let camY = this.cameras.main.scrollY;
-
-        this.fundo.tilePositionX = Math.round(camX * 0.18);
-        this.fundo.tilePositionY = Math.round(camY * 0.08);
-
-        this.frente.tilePositionX = Math.round(camX * 1.25);
-        this.frente.tilePositionY = Math.round(camY * 1.05);
-
-        updateEnemies();
-
-        let delta = game.loop.delta / 1000;
-        let wantsToRun = shiftKey.isDown;
-        let isMoving = cursors.left.isDown || cursors.right.isDown;
-        let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
-        let speed = canRun ? 320 : 200;
-
-        player.body.setVelocityX(0);
-
-        if (cursors.left.isDown) {
-            player.body.setVelocityX(-speed);
-            player.setFlipX(true);
-            playerDirection = -1;
-            player.play(canRun ? "run" : "walk", true);
-        } else if (cursors.right.isDown) {
-            player.body.setVelocityX(speed);
-            player.setFlipX(false);
-            playerDirection = 1;
-            player.play(canRun ? "run" : "walk", true);
-        } else {
-            player.play("idle", true);
-        }
-
-        if (canRun) {
-            stamina = Math.max(0, stamina - staminaDrain * delta);
-            if (stamina === 0) isExhausted = true;
-        } else {
-            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
-            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
-        }
-
-        if (player.body.blocked.down) jumpCount = 0;
-
-        if (
-            (Phaser.Input.Keyboard.JustDown(cursors.up) ||
-            Phaser.Input.Keyboard.JustDown(jumpKey)) &&
-            jumpCount < maxJumps
-        ) {
-            player.body.setVelocityY(-500);
-            jumpCount++;
-
-            if (jumpCount === 2) {
-                stamina = Math.max(0, stamina - 20);
-                if (stamina === 0) isExhausted = true;
-            }
-        }
-
-        let hudFrame = document.getElementById("hud-jogo");
-
-        if (hudFrame && hudFrame.contentWindow) {
-            if (hudFrame.contentWindow.atualizarVida) {
-                hudFrame.contentWindow.atualizarVida(playerHealth);
-            }
-
-            if (hudFrame.contentWindow.atualizarStamina) {
-                hudFrame.contentWindow.atualizarStamina(stamina);
-            }
-        }
+        if (typeof updateHandHudPosition === "function") updateHandHudPosition(largura, altura);
+        if (typeof resizeVignette === "function") resizeVignette(largura, altura);
+        if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) updatePauseMenuPosition(this);
     }
 }

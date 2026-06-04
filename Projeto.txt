@@ -198,7 +198,10 @@ Adições atuais:
     -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
     -> sistema de drop (fantasminha tem chance de dropar itens)
     -> fase do boss inicial (tutorial)
-        -> cenário
+        -> cenário === adicionado
+        bugs
+            adicionar pulo duplo
+            adicionar inventario, debug, esc, itens, ataque
         -> adicionar boss
         -> adicionar mecanicas
         -> barra de vida superior
