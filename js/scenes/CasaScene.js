@@ -177,7 +177,7 @@ class CasaScene extends Phaser.Scene {
 
         // Parede invisível no sofá (lado direito do sofá)
         // Ajuste o W * 0.32 para a esquerda ou direita até ficar no lugar certo
-        let paredesofa = this.add.rectangle(W * 0.28, chaoY - 100, espessura, 220, 0x000000, 0);
+        let paredesofa = this.add.rectangle(W * 0.26, chaoY - 100, espessura, 220, 0x000000, 0);
         this.physics.add.existing(paredesofa, true);
         this.paredes.add(paredesofa);
     }

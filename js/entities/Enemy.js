@@ -11,7 +11,7 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
 
     let enemy = scene.add.sprite(x, y, "fantasma1");
     enemy.setDisplaySize(125, 125);
-    enemy.setDepth(10);
+    enemy.setDepth(9);
 
     scene.physics.add.existing(enemy);
 
@@ -269,6 +269,87 @@ function applyEnemyKnockback(enemy) {
     });
 }
 
+const ENEMY_DROPS = [
+    { itemKey: "agua_benta", chance: 0.25 }, // 25%
+    { itemKey: "cruz", chance: 0.10 }        // 10%
+];
+
+function sortearDropInimigo() {
+    let sorteio = Math.random();
+    let acumulado = 0;
+
+    for (let i = 0; i < ENEMY_DROPS.length; i++) {
+        acumulado += ENEMY_DROPS[i].chance;
+
+        if (sorteio < acumulado) {
+            return ENEMY_DROPS[i].itemKey;
+        }
+    }
+
+    return null;
+}
+
+function aplicarDropInimigo() {
+    let itemDropado = sortearDropInimigo();
+
+    if (!itemDropado) return;
+
+    if (typeof inventory !== "undefined" && Array.isArray(inventory)) {
+        inventory.push(itemDropado);
+    }
+
+    if (typeof updateSelectedItemText === "function") {
+        updateSelectedItemText();
+    }
+
+    if (
+        typeof renderizarSlots === "function" &&
+        typeof inventoryOpen !== "undefined" &&
+        inventoryOpen
+    ) {
+        renderizarSlots();
+    }
+
+    if (typeof SaveManager !== "undefined" && SaveManager.salvarAuto) {
+        SaveManager.salvarAuto();
+    }
+}
+
+function aplicarDropInimigo() {
+    let itemDropado = sortearDropInimigo();
+
+    if (!itemDropado) return;
+
+    // Adiciona no inventário novo
+    if (typeof inventory !== "undefined" && Array.isArray(inventory)) {
+        inventory.push(itemDropado);
+    }
+
+    // Adiciona também no InventarioManager, se ele estiver sendo usado
+    if (typeof InventarioManager !== "undefined" && InventarioManager.adicionar) {
+        InventarioManager.adicionar(itemDropado);
+    }
+
+    // Atualiza o texto/slot que aparece no HUD
+    if (typeof updateSelectedItemText === "function") {
+        updateSelectedItemText();
+    }
+
+    // Atualiza o inventário aberto, se estiver aberto
+    if (
+        typeof renderizarSlots === "function" &&
+        typeof inventoryOpen !== "undefined" &&
+        inventoryOpen
+    ) {
+        renderizarSlots();
+    }
+
+    // Salva sem travar caso o SaveManager não exista
+    if (typeof SaveManager !== "undefined" && SaveManager.salvarAuto) {
+        SaveManager.salvarAuto();
+    }
+}
+
 //=========================
 // Aplica dano em um inimigo
 //=========================
@@ -297,16 +378,72 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null) {
     let scene = enemy.scene;
 
     if (enemy.health <= 0) {
-        if (enemy.hpBar) enemy.hpBar.destroy();
-        if (enemy.hpBarBg) enemy.hpBarBg.destroy();
-        adicionarAlmas(50);
-        if (enemy.saveId) {
-            SaveManager.marcarInimigoMorto(enemy.saveId);
-        }
+    if (enemy.hpBar) enemy.hpBar.destroy();
+    if (enemy.hpBarBg) enemy.hpBarBg.destroy();
 
-        SaveManager.salvarAuto();
-        enemy.destroy();
-        return;
+    // =========================
+    // LOUCURA: ao matar inimigo
+    // =========================
+    // Você vai precisar que exista uma instância global do sistema:
+    // exemplo: window.loucuraSystem (criada no main.js).
+    try {
+        if (
+            typeof window !== "undefined" &&
+            window.loucuraSystem &&
+            typeof window.loucuraSystem.add === "function"
+        ) {
+            // Debug para confirmar fluxo kill -> add(2) -> loucura muda
+            let before = 0;
+            try {
+                before =
+                    typeof window.loucuraSystem.getPercent === "function"
+                        ? window.loucuraSystem.getPercent()
+                        : 0;
+            } catch (e) {}
+
+            console.log("[LOUCURA] kill enemy -> add(2). Antes:", before, {
+                enemySaveId: enemy.saveId
+            });
+
+            try {
+                window.loucuraSystem.add(2); // +2% por inimigo (ajustável)
+            } catch (e) {
+                console.warn("[LOUCURA] erro em loucuraSystem.add(2):", e);
+            }
+
+            let after = 0;
+            try {
+                after =
+                    typeof window.loucuraSystem.getPercent === "function"
+                        ? window.loucuraSystem.getPercent()
+                        : 0;
+            } catch (e) {}
+
+            console.log("[LOUCURA] kill enemy -> add(2). Depois:", after, {
+                enemySaveId: enemy.saveId
+            });
+        } else {
+            console.warn("[LOUCURA] window.loucuraSystem não disponível no kill.", {
+                hasWindow: typeof window !== "undefined",
+                hasLoucurasystem: !!(typeof window !== "undefined" && window.loucuraSystem),
+                hasAdd: !!(typeof window !== "undefined" && window.loucuraSystem && typeof window.loucuraSystem.add === "function"),
+                enemySaveId: enemy.saveId
+            });
+        }
+    } catch (e) {
+        console.warn("[LOUCURA] erro ao chamar loucuraSystem.add no kill:", e);
+    }
+
+    adicionarAlmas(50);
+    aplicarDropInimigo();
+
+    if (enemy.saveId) {
+        SaveManager.marcarInimigoMorto(enemy.saveId);
+    }
+
+    SaveManager.salvarAuto();
+    enemy.destroy();
+    return;
     }
 
     // Toca animação de hit

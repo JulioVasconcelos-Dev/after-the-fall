@@ -1,4 +1,7 @@
 let player; //player
+// =========================
+// LOUCURA (System)
+// =========================
 let cursors;
 let ground; //chão
 let jumpKey; // pular com espaço
@@ -135,7 +138,7 @@ const config = {  //Configurações do jogo
         default: "arcade",
         arcade: {
             gravity: { y: 1000 },
-            debug: false //debug
+            debug: true //debug
         }
     },
 
@@ -633,6 +636,58 @@ function create() {
 
     SaveManager.aplicarEstadoPendente();
 
+    // =========================
+    // Inicializa o sistema de Loucura
+    // =========================
+    try {
+        window.loucuraSystem = new LoucuraSystem({
+            hud: {
+            setLoucuraPercent: function (percent) {
+                    let hudFrame = document.getElementById("hud-jogo");
+
+                    // Debug ponte HUD
+                    try {
+                        console.log("[LOUCURA] HUD setLoucuraPercent chamado:", {
+                            percent,
+                            hudExists: !!hudFrame,
+                            hasContentWindow: !!(hudFrame && hudFrame.contentWindow),
+                            hasAtualizarLoucura:
+                                !!(hudFrame &&
+                                   hudFrame.contentWindow &&
+                                   hudFrame.contentWindow.atualizarLoucura)
+                        });
+                    } catch (e) {}
+
+                    if (
+                        hudFrame &&
+                        hudFrame.contentWindow &&
+                        hudFrame.contentWindow.atualizarLoucura
+                    ) {
+                        hudFrame.contentWindow.atualizarLoucura(percent);
+                    }
+                }
+            },
+            getScene: () => this,
+            onEvent: (type, payload) => {
+                // TODO: aqui você liga os sons quando tiver os arquivos
+                // - type = "voices_human"
+                // - type = "loucura_45_scream" ou "scream_sound"
+                // Exemplo:
+                // if(type === "voices_human") playAudio("vozes_human");
+            }
+        });
+
+        // Força sync da HUD imediatamente (pra garantir barra preenchendo)
+        if (window.loucuraSystem && typeof window.loucuraSystem.getPercent === "function") {
+            window.loucuraSystem.setValue(window.loucuraSystem.getPercent());
+        }
+
+        console.log("[LOUCURA] LoucuraSystem inicializado:", window.loucuraSystem);
+    } catch (e) {
+        console.warn("[LOUCURA] Falha ao inicializar LoucuraSystem:", e);
+        console.warn("[LOUCURA] LoucuraSystem no window?", typeof window !== "undefined" ? !!window.LoucuraSystem : false);
+    }
+
         // ── Barreira e transição no fim do mapa ──────────────────
     let barreiraFim = this.add.rectangle(
     8250,
@@ -739,6 +794,16 @@ function update() {
     if (!gamePaused) {
         updateEnemies();
     }
+
+    // =========================
+    // Atualiza Loucura (efeitos por tick)
+    // =========================
+    try {
+        if (window.loucuraSystem && typeof window.loucuraSystem.update === "function") {
+            let delta = game.loop.delta / 1000;
+            window.loucuraSystem.update(delta);
+        }
+    } catch (e) {}
 
     // velocidade horizontal
     //=========================
