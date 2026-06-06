@@ -2058,6 +2058,25 @@ function respawnPlayer() {
     player.setPosition(respawn.x, respawn.y);
     player.body.setVelocity(0, 0);
 
+    // Se o player respawnar durante a Fase 2, reinicia o boss:
+    // vida cheia e volta ao spawn inicial da Fase 2.
+    try {
+        const fase2 = game && game.scene ? game.scene.getScene("Fase2Scene") : null;
+        if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
+            if (window.__bossFase2 && typeof window.__bossFase2.resetToSpawn === "function") {
+                const sp = window.__bossFase2Spawn;
+                if (sp && typeof sp.x === "number" && typeof sp.y === "number") {
+                    window.__bossFase2.resetToSpawn(sp.x, sp.y);
+                } else {
+                    // Fallback: tenta reset sem coordenadas (caso o Boss já tenha groundY/spawn fixo)
+                    window.__bossFase2.resetToSpawn();
+                }
+            }
+        }
+    } catch (e) {
+        console.warn("[respawnPlayer] Falha ao resetar boss da Fase 2:", e);
+    }
+
     playerCanTakeDamage = true;
     player.clearTint();
 }

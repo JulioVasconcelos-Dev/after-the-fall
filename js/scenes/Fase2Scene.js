@@ -190,14 +190,22 @@ class Fase2Scene extends Phaser.Scene {
         let bossSpawnX = this.worldWidth - 350;
         let bossSpawnY = 560;  // displaySize 160x160 → sprite.bottom = y+80 = 640 (topo do chão)
 
+        // Guarda o spawn para resetar o boss quando o player morrer/respawnar na Fase 2
+        this.bossSpawnX = bossSpawnX;
+        this.bossSpawnY = bossSpawnY;
+
         this.boss = createBoss(this, bossSpawnX, bossSpawnY, {
             name: "BOSS",
             maxHealth: 500,
             damage: 35,
             attackRange: 130,
-            speed: 85,
+            speed: 150,
             worldWidth: this.worldWidth
         });
+
+        // Referência acessível pelo main.js (onde fica respawnPlayer())
+        window.__bossFase2 = this.boss;
+        window.__bossFase2Spawn = { x: this.bossSpawnX, y: this.bossSpawnY };
     }
 
     update() {

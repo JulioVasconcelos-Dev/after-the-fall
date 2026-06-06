@@ -332,6 +332,7 @@ class Boss {
 
     applyFreeze(durationMs = this.freezeDurationMs) {
         if (this.isDead) return;
+        if (!this.sprite || !this.sprite.active) return;
 
         this.frozen = true;
         this.sprite.setTint(0x66ccff);
@@ -347,6 +348,51 @@ class Boss {
             this.frozen = false;
             this.sprite.clearTint();
         });
+    }
+
+    // ========================================================
+    // resetToSpawn — usado quando o player respawna na Fase 2
+    // (reaproveita runtime sem afetar saves/checkpoints)
+    // ========================================================
+    resetToSpawn(spawnX, spawnY) {
+        // Se o sprite já foi destruído no die(), não dá pra resetar; o chamador deve recriar.
+        if (!this.sprite || !this.sprite.active) {
+            return false;
+        }
+
+        // Remove efeitos temporários
+        if (this._freezeTimer) {
+            this._freezeTimer.remove(false);
+            this._freezeTimer = null;
+        }
+        this.frozen = false;
+
+        // Se a física/gravity tiver sido desativada no die(), reabilita
+        if (this.sprite.body) {
+            this.sprite.body.setVelocity(0, 0);
+            if (typeof this.sprite.body.setAllowGravity === "function") {
+                this.sprite.body.setAllowGravity(true);
+            }
+        }
+
+        this.health = this.maxHealth;
+        this.isDead = false;
+        this.state = "IDLE";
+        this.direction = 1;
+
+        // Reposiciona no spawn da Fase 2
+        if (spawnX !== undefined && spawnY !== undefined) {
+            this.sprite.setPosition(spawnX, spawnY);
+            this.groundY = spawnY;
+        }
+
+        // Restaura tint/flash e barra
+        try { this.sprite.clearTint(); } catch (e) {}
+        this._showHealthBar();
+        this._updateHealthBar();
+        this._animateHealthBar();
+
+        return true;
     }
 
     _applyKnockback(dir) {
