@@ -353,13 +353,13 @@ function aplicarDropInimigo() {
 //=========================
 // Aplica dano em um inimigo
 //=========================
-function damageEnemy(enemy, dano = null, aplicarKnockback = null) {
+function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = false) {
     if (!enemy || !enemy.active) return;
 
     // ── SE É UM BOSS — delega para o Boss.takeDamage() ────────────
     if (enemy.bossInstance && typeof enemy.bossInstance.takeDamage === "function") {
         let danoFinal = dano !== null ? dano : weaponDamage;
-        enemy.bossInstance.takeDamage(danoFinal, playerDirection);
+        enemy.bossInstance.takeDamage(danoFinal, playerDirection, isAguaBenta);
         return;
     }
 
@@ -550,7 +550,7 @@ function useAguaBenta(scene) {
                 projectile.destroy();
                 checagem.destroy();
 
-                damageEnemy(enemy, 20);
+                damageEnemy(enemy, 20, null, true);
                 if (!enemy.active) return;
 
                 if (!enemy.frozen) {
@@ -584,7 +584,9 @@ function useAguaBenta(scene) {
                                 return;
                             }
 
-                            damageEnemy(enemy, 10);
+                            // Se o alvo ainda estiver congelado (fantasma) ou congelado
+                            // via água benta (boss), não reaplica knockback no boss.
+                            damageEnemy(enemy, 10, null, !!enemy.frozen);
                             ticksRestantes--;
 
                             if (ticksRestantes <= 0) {

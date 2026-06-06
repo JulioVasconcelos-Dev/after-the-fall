@@ -31,6 +31,11 @@ class Boss {
         this.direction = 1;         // 1 = direita, -1 = esquerda
         this.groundY = y;          // posição Y do chão (base)
 
+        // ── FREEZE (ÁGUA BENTA) ───────────────────────────────
+        this.frozen = false;
+        this.freezeDurationMs = 3000;
+        this._freezeTimer = null;
+
         // ── KNOCKBACK ─────────────────────────────────────────
         this.knockbackForce = 280;
         this.stunDuration = 300;   // ms de stun após knockback
@@ -200,6 +205,12 @@ class Boss {
             console.log("[Boss] Correção de posição —Y forçada para o chão");
         }
 
+        // Freeze: paralisa e impede knockback/IA durante o efeito
+        if (this.frozen) {
+            this.sprite.body.setVelocity(0, 0);
+            return;
+        }
+
         // Se está stunned, só deixa a física actuar
         if (this._isStunned) {
             if (Math.abs(this.sprite.body.velocity.x) < 5) {
@@ -283,7 +294,7 @@ class Boss {
     // takeDamage — chamado por damageEnemy() em Enemy.js
     // knockbackDir: direcção do knockback (-1 esquerda, 1 direita)
     // ========================================================
-    takeDamage(dano = null, knockbackDir = null) {
+    takeDamage(dano = null, knockbackDir = null, isAguaBenta = false) {
         if (!this.sprite || !this.sprite.active || this.isDead) return;
 
         // Corrige posição se atravessou o chão
@@ -301,9 +312,14 @@ class Boss {
             if (this.sprite && this.sprite.active) this.sprite.clearTint();
         });
 
-        // ── KNOCKBACK ───────────────────────────────────────
-        let dir = knockbackDir !== null ? knockbackDir : (this.direction * -1);
-        this._applyKnockback(dir);
+        // ── EFEITO: ÁGUA BENTA (freeze) ─────────────────────
+        if (isAguaBenta) {
+            this.applyFreeze();
+        } else {
+            // ── KNOCKBACK ────────────────────────────────────
+            let dir = knockbackDir !== null ? knockbackDir : (this.direction * -1);
+            this._applyKnockback(dir);
+        }
 
         // Atualiza barra (barra de dano segue mais suave)
         this._updateHealthBar();
@@ -312,6 +328,25 @@ class Boss {
         if (this.health <= 0) {
             this.die();
         }
+    }
+
+    applyFreeze(durationMs = this.freezeDurationMs) {
+        if (this.isDead) return;
+
+        this.frozen = true;
+        this.sprite.setTint(0x66ccff);
+
+        // Reinicia timer se outro golpe de água benta atingir enquanto congela
+        if (this._freezeTimer) {
+            this._freezeTimer.remove(false);
+            this._freezeTimer = null;
+        }
+
+        this._freezeTimer = this.scene.time.delayedCall(durationMs, () => {
+            if (!this.sprite || !this.sprite.active || this.isDead) return;
+            this.frozen = false;
+            this.sprite.clearTint();
+        });
     }
 
     _applyKnockback(dir) {
