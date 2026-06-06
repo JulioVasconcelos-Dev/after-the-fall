@@ -47,6 +47,19 @@ class Boss {
         this.telegraphMs = 700;
         this._attackScheduled = false;   // previne double-scheduling
 
+        // ── ATAQUE SECUNDÁRIO (BOLA ROXA / VENENO NO PLAYER) ─────────
+        this._purpleBallDecisionCooldownMs = 3000; // decide a cada 3s
+        this._purpleBallDecisionAt = 0;
+        this._purpleBallActive = null;
+        this._purpleBallHasHit = false;
+
+        // Veneno: 5 ticks, 800ms entre ticks, dano por tick no player = 7
+        this._bossPoisonTicks = 5;
+        this._bossPoisonTickDelayMs = 800;
+        this._bossPoisonDamagePerTick = 7;
+        this._bossPoisonPlayerToken = 0; // invalida timers antigos após novos hits/respawn
+        this._bossPoisonTimer = null;
+
         // ── DETECÇÃO ──────────────────────────────────────────
         this.detectRange = 450;
         this.attackRangeY = 180;    // tolerância vertical para atacar
@@ -225,8 +238,41 @@ class Boss {
         let distAbs = Math.abs(distX);
         let distY = Math.abs(player.y - this.sprite.y);
 
+        // "Campo de visão / perseguição" existente no boss:
+        // playerNear indica que ele entrou/está na lógica CHASE.
         let playerNear   = distAbs < this.detectRange && distY < this.attackRangeY;
+        // Range do ataque normal:
         let playerAttack = distAbs < this.attackRange && distY < 130;
+
+        // Ataque secundário:
+        // - só quando playerNear (FOV/perseguição ativa)
+        // - só quando NÃO está no range do ataque normal (playerAttack)
+        // - cooldown: decisão a cada 3s
+        // Observação: executa enquanto boss persegue (não durante telegraph/attack para não conflitar).
+        if (
+            playerNear &&
+            !playerAttack &&
+            !this.frozen &&
+            !this._isStunned &&
+            !this.isDead &&
+            (this.state === "CHASE" || this.state === "IDLE" || this.state === "COOLDOWN")
+        ) {
+            const now = this.scene.time.now;
+
+            if (!this._purpleBallDecisionAt) {
+                this._purpleBallDecisionAt = now + this._purpleBallDecisionCooldownMs;
+            }
+
+            // Evita múltiplas bolas ao mesmo tempo
+            if (now >= this._purpleBallDecisionAt && !this._purpleBallActive) {
+                const shouldThrow = Math.random() < 0.30;
+                this._purpleBallDecisionAt = now + this._purpleBallDecisionCooldownMs;
+
+                if (shouldThrow) {
+                    this._throwPurpleBall(distX);
+                }
+            }
+        }
 
         switch (this.state) {
             case "IDLE":
@@ -330,6 +376,152 @@ class Boss {
         }
     }
 
+    _throwPurpleBall(distX) {
+        if (this.isDead) return;
+        if (!player || !player.active) return;
+        if (this.frozen || this._isStunned) return;
+        if (this._purpleBallActive) return;
+
+        // Emissor da bola
+        const originX = this.sprite.x;
+        const originY = this.sprite.y - 5;
+
+        // Placeholder: círculo roxo com hit simples por distância
+        const ball = this.scene.add.circle(originX, originY, 10, 0x7d2cff, 0.9);
+        ball.setDepth(14);
+
+        this.scene.physics.add.existing(ball);
+        ball.body.setAllowGravity(false);
+        ball.body.setCircle(10);
+
+        // Direção: usa o sinal do distX (para não depender de ângulo)
+        this.direction = distX > 0 ? 1 : -1;
+
+        const speed = 320;
+        ball.body.setVelocityX(speed * this.direction);
+        ball.body.setVelocityY(0);
+
+        this._purpleBallActive = ball;
+        this._purpleBallHasHit = false;
+
+        // Loop de detecção por distância (evita colisão complexa sem hitbox/phisics)
+        const hitCheck = this.scene.time.addEvent({
+            delay: 16,
+            loop: true,
+            callback: () => {
+                if (!ball || !ball.active) {
+                    hitCheck.destroy();
+                    return;
+                }
+
+                // Se boss estiver morto (ou congelado) durante o voo, destrói a bola
+                if (this.isDead) {
+                    hitCheck.destroy();
+                    ball.destroy();
+                    if (this._purpleBallActive === ball) this._purpleBallActive = null;
+                    return;
+                }
+
+                const d = Phaser.Math.Distance.Between(ball.x, ball.y, player.x, player.y);
+
+                // atingiu o player (placeholder)
+                if (!this._purpleBallHasHit && d < 24) {
+                    this._purpleBallHasHit = true;
+                    hitCheck.destroy();
+                    this._applyBossPoisonToPlayer();
+                    this._destroyPurpleBall();
+                    return;
+                }
+
+                // Despawn se passar muito longe
+                const distFromBoss = Phaser.Math.Distance.Between(ball.x, ball.y, originX, originY);
+                if (distFromBoss > 1200) {
+                    hitCheck.destroy();
+                    this._destroyPurpleBall();
+                }
+            }
+        });
+
+        // Segurança: limpa check em caso de cleanup
+        ball.__hitCheck = hitCheck;
+    }
+
+    _destroyPurpleBall() {
+        const ball = this._purpleBallActive;
+        if (ball) {
+            if (ball.__hitCheck && ball.__hitCheck.destroy) {
+                try { ball.__hitCheck.destroy(); } catch (e) {}
+            }
+            try { ball.destroy(); } catch (e) {}
+        }
+        this._purpleBallActive = null;
+        this._purpleBallHasHit = false;
+    }
+
+    _applyBossPoisonToPlayer() {
+        if (!player || !player.active) return;
+
+        // Token para invalidar ticks anteriores
+        this._bossPoisonPlayerToken += 1;
+        const token = this._bossPoisonPlayerToken;
+
+        // Se o player estiver morto e/ou puder ser respawnado, a referência deve ser segura.
+        if (this._bossPoisonTimer) {
+            try { this._bossPoisonTimer.destroy(); } catch (e) {}
+            this._bossPoisonTimer = null;
+        }
+
+        let ticksRestantes = this._bossPoisonTicks;
+
+        // Aplica ticks
+        this._bossPoisonTimer = this.scene.time.addEvent({
+            delay: this._bossPoisonTickDelayMs,
+            repeat: ticksRestantes - 1,
+            callback: () => {
+                if (!player || !player.active) {
+                    if (this._bossPoisonTimer) this._bossPoisonTimer.destroy();
+                    return;
+                }
+
+                // Se houver novo token (outro veneno), abandona loop antigo
+                if (token !== this._bossPoisonPlayerToken) {
+                    if (this._bossPoisonTimer) this._bossPoisonTimer.destroy();
+                    return;
+                }
+
+                // Aplica dano apenas por veneno
+                playerHealth = Math.max(0, playerHealth - this._bossPoisonDamagePerTick);
+
+                let hudFrame = document.getElementById("hud-jogo");
+                if (
+                    hudFrame &&
+                    hudFrame.contentDocument &&
+                    hudFrame.contentDocument.readyState === "complete" &&
+                    hudFrame.contentWindow &&
+                    hudFrame.contentWindow.atualizarVida
+                ) {
+                    hudFrame.contentWindow.atualizarVida(playerHealth);
+                } else {
+                    // Fallback caso contentDocument não esteja disponível (segurança)
+                    try {
+                        if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
+                            hudFrame.contentWindow.atualizarVida(playerHealth);
+                        }
+                    } catch (e) {}
+                }
+
+                ticksRestantes -= 1;
+
+                if (playerHealth <= 0) {
+                    respawnPlayer();
+                    // encerra cedo
+                    if (this._bossPoisonTimer) this._bossPoisonTimer.destroy();
+                    return;
+                }
+            }
+        });
+    }
+
     applyFreeze(durationMs = this.freezeDurationMs) {
         if (this.isDead) return;
         if (!this.sprite || !this.sprite.active) return;
@@ -366,6 +558,14 @@ class Boss {
             this._freezeTimer = null;
         }
         this.frozen = false;
+
+        // Cancela projétil e veneno runtime
+        this._destroyPurpleBall();
+        if (this._bossPoisonTimer) {
+            try { this._bossPoisonTimer.destroy(); } catch (e) {}
+            this._bossPoisonTimer = null;
+        }
+        this._bossPoisonPlayerToken += 1;
 
         // Se a física/gravity tiver sido desativada no die(), reabilita
         if (this.sprite.body) {
@@ -419,6 +619,14 @@ class Boss {
         if (this.isDead) return;
         this.isDead = true;
         this.state = "DEAD";
+
+        // Cancela projétil e veneno em runtime
+        this._destroyPurpleBall();
+        if (this._bossPoisonTimer) {
+            try { this._bossPoisonTimer.destroy(); } catch (e) {}
+            this._bossPoisonTimer = null;
+        }
+        this._bossPoisonPlayerToken += 1;
 
         this.sprite.body.setVelocity(0, 0);
         this.sprite.body.setAllowGravity(false);
