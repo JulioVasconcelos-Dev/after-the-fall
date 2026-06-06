@@ -489,35 +489,21 @@ class Boss {
                     return;
                 }
 
-                // Aplica dano apenas por veneno
-                playerHealth = Math.max(0, playerHealth - this._bossPoisonDamagePerTick);
+                // Reaproveita o mesmo comportamento visual/knockback do hit normal:
+                // (tint vermelho + pulo) via hitPlayer()
+                //
+                // hitPlayer() também atualiza HUD e respawn quando chega a 0.
+                // Passamos um "source" com .damage e .x para direcionar knockback.
+                const poisonSource = {
+                    active: true,
+                    x: this.sprite ? this.sprite.x : player.x,
+                    damage: this._bossPoisonDamagePerTick
+                };
 
-                let hudFrame = document.getElementById("hud-jogo");
-                if (
-                    hudFrame &&
-                    hudFrame.contentDocument &&
-                    hudFrame.contentDocument.readyState === "complete" &&
-                    hudFrame.contentWindow &&
-                    hudFrame.contentWindow.atualizarVida
-                ) {
-                    hudFrame.contentWindow.atualizarVida(playerHealth);
-                } else {
-                    // Fallback caso contentDocument não esteja disponível (segurança)
-                    try {
-                        if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
-                            hudFrame.contentWindow.atualizarVida(playerHealth);
-                        }
-                    } catch (e) {}
-                }
+                // hitPlayer aplica o dano, tint avermelhado, pulo/knockback e faz respawn se necessário.
+                hitPlayer(player, poisonSource);
 
                 ticksRestantes -= 1;
-
-                if (playerHealth <= 0) {
-                    respawnPlayer();
-                    // encerra cedo
-                    if (this._bossPoisonTimer) this._bossPoisonTimer.destroy();
-                    return;
-                }
             }
         });
     }
