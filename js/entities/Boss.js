@@ -606,8 +606,14 @@ class Boss {
         this.isDead = true;
         this.state = "DEAD";
 
-        // Cancela projétil e veneno em runtime
+        // Cancela projétil
         this._destroyPurpleBall();
+
+        // Se o player estava envenenado, precisamos evitar mostrar vitória
+        // caso o player morra por causa do veneno (mesmo após derrotar o boss).
+        // Observação: o veneno roda via callbacks Phaser, então usamos playerHealth como fonte de verdade.
+        const wasPlayerPoisoned = !!this._bossPoisonTimer;
+
         if (this._bossPoisonTimer) {
             try { this._bossPoisonTimer.destroy(); } catch (e) {}
             this._bossPoisonTimer = null;
@@ -641,7 +647,31 @@ class Boss {
             onComplete: () => { this._destroy(); }
         });
 
-        this._showVictoryScreen();
+        // Mostra vitória apenas se player não morrer após derrotar o boss.
+        // - se não estava envenenado: mostra imediatamente
+        // - se estava envenenado: espera o tempo total do veneno (com margem)
+        if (!wasPlayerPoisoned) {
+            this._showVictoryScreen();
+            return;
+        }
+
+        // Evita múltiplas exibições em cenários inesperados
+        if (this._victoryShown) return;
+        this._victoryShown = true;
+
+        const totalPoisonMs = (this._bossPoisonTicks * this._bossPoisonTickDelayMs);
+        const safetyMarginMs = 60; // margem pequena para callbacks já enfileirados
+        this.scene.time.delayedCall(totalPoisonMs + safetyMarginMs, () => {
+            try {
+                // Se player morreu (respawn pode ter sido disparado), não mostramos vitória.
+                if (typeof playerHealth === "number" && playerHealth <= 0) return;
+            } catch (e) {}
+
+            // Só mostra se o boss ainda estiver no contexto correto (não foi resetado)
+            if (this.isDead) {
+                this._showVictoryScreen();
+            }
+        });
     }
 
     _showVictoryScreen() {
@@ -693,11 +723,53 @@ function createBoss(scene, x, y, config = {}) {
 // ============================================================
 //fecha a tela de vitória
 function fecharBossVitória(botao) {
-    let overlay = botao.closest("div");
-    if (overlay) {
-        overlay.style.opacity = "0";
-        overlay.style.background = "rgba(0,0,0,0)";
-        setTimeout(() => overlay.remove(), 600);
+    // O overlay full-screen do _showVictoryScreen() é um DIV com estilos bem específicos.
+    // Não confiar em closest("div") porque pode retornar um container interno.
+    const overlays = Array.from(document.querySelectorAll("div"));
+
+    const overlay = overlays.find(el => {
+        const cs = window.getComputedStyle(el);
+        return (
+            cs.position === "fixed" &&
+            (cs.width === "100vw" || cs.width === "100vmax") &&
+            (cs.height === "100vh" || cs.height === "100vmax") &&
+            cs.zIndex === "99999"
+        );
+    });
+
+    // fallback: tenta pelo closest caso não encontre pelo filtro
+    const fallbackOverlay = overlay ? overlay : botao.closest("div");
+
+    const targetOverlay = fallbackOverlay;
+    if (targetOverlay) {
+        // caixa interna (texto) — não trava se não achar
+        const box = targetOverlay.querySelector("div");
+
+        if (box) {
+            box.style.transition = "opacity 0.6s ease";
+            box.style.opacity = "0";
+        }
+
+        targetOverlay.style.transition = "opacity 0.6s ease, background 0.6s ease";
+        targetOverlay.style.opacity = "0";
+        targetOverlay.style.background = "rgba(0,0,0,0)";
+
+        // Remove depois do fade (kill-switch para não deixar tela escura presa)
+        setTimeout(() => {
+            if (targetOverlay && targetOverlay.parentNode) targetOverlay.remove();
+        }, 700);
     }
+
+    // Kill-switch adicional: se por algum motivo o overlay correto não foi removido,
+    // remove todos overlays z-index 99999 fixed que ainda existirem.
+    setTimeout(() => {
+        Array.from(document.querySelectorAll("div")).forEach(el => {
+            const cs = window.getComputedStyle(el);
+            if (cs.position === "fixed" && cs.zIndex === "99999") {
+                el.remove();
+            }
+        });
+    }, 900);
+
     gamePaused = false;
 }

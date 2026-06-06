@@ -115,3 +115,4 @@
     (11:37) sistema de respawn do boss ajustado
     (12:58) sistema de segundo ataque pra boss adicionado
     (13:11) efeito de dano adicionado ao player
+    (15:42) bug da tela preta resolvido
