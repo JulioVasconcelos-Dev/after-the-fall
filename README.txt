@@ -119,3 +119,4 @@
 
 [07/06]
     (13:12) fase 3 base implementada
+    (19:21) checkpoint fase 2 implementado

@@ -61,7 +61,7 @@ class Boss {
         this._bossPoisonTimer = null;
 
         // ── DETECÇÃO ──────────────────────────────────────────
-        this.detectRange = 450;
+        this.detectRange = 1100;
         this.attackRangeY = 180;    // tolerância vertical para atacar
 
         // ── STATUS ────────────────────────────────────────────

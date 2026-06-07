@@ -10,12 +10,27 @@ const SaveManager = {
 
     criarEstadoBase() {
         return {
+            // Determina a cena com base no contexto atual do jogo.
+            // Importante: NÃO use isActive() de forma frágil, pois pode falhar durante transições.
             scene:
                 typeof game !== "undefined" &&
                 game.scene &&
-                game.scene.isActive("Fase2Scene")
-                    ? "Fase2Scene"
-                    : "CenaJogo",
+                game.scene.getScene &&
+                (() => {
+                    try {
+                        const fase2 = game.scene.getScene("Fase2Scene");
+                        if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
+                            return "Fase2Scene";
+                        }
+
+                        const fase3 = game.scene.getScene("Fase3Scene");
+                        if (fase3 && fase3.sys && fase3.sys.isActive && fase3.sys.isActive()) {
+                            // Evita regressão inesperada para a fase1 caso exista retorno também para fase3 no futuro.
+                            return "Fase3Scene";
+                        }
+                    } catch (e) {}
+                    return "CenaJogo";
+                })(),
             player: {
                 x: typeof player !== "undefined" && player ? player.x : 1000,
                 y: typeof player !== "undefined" && player ? player.y : 560
@@ -193,7 +208,7 @@ const SaveManager = {
             if (hudFrame.contentWindow.atualizarStamina) {
                 hudFrame.contentWindow.atualizarStamina(stamina);
             }
-}
+        }
 
         this.estadoPendente = null;
     },
