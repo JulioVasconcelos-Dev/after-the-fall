@@ -19,6 +19,7 @@ class Fase2Scene extends Phaser.Scene {
 
     create() {
         gamePaused = false;
+        this._phase3Started = false;
 
         this.cameras.main.fadeIn(800, 0, 0, 0);
 
@@ -335,6 +336,13 @@ class Fase2Scene extends Phaser.Scene {
         // ── Update do Boss ──────────────────────────────────────────
         if (this.boss && !this.boss.isDead) {
             this.boss.update();
+        } else if (this.boss && this.boss.isDead && !this._phase3Started) {
+            this._phase3Started = true;
+
+            // Evita conflito com overlays DOM de vitória do boss:
+            // a troca de cena será feita imediatamente após morte.
+            this.scene.start("Fase3Scene");
+            return;
         }
     }
 

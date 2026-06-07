@@ -239,7 +239,25 @@ function abrirDebug() {
         }
     }, 200);
 
-    let cena = game.scene.getScene("CenaJogo");
+    // Pausa a cena de gameplay ativa (funciona para CenaJogo/Fase2/Fase3)
+    let cena = null;
+
+    if (typeof getCenaGameplayAtiva === "function") {
+        cena = getCenaGameplayAtiva();
+    }
+
+    if (!cena) {
+        // Fallback: pega qualquer cena ativa que tenha physics
+        let cenasAtivas = game && game.scene && game.scene.scenes ? game.scene.scenes : [];
+        for (let i = 0; i < cenasAtivas.length; i++) {
+            let s = cenasAtivas[i];
+            if (s && s.sys && s.sys.isActive && s.sys.isActive() && s.physics) {
+                cena = s;
+                break;
+            }
+        }
+    }
+
     if (cena && cena.physics) {
         cena.physics.pause();
         gamePaused = true;
@@ -255,7 +273,24 @@ function fecharDebug() {
         debugPositionTimer = null;
     }
 
-    let cena = game.scene.getScene("CenaJogo");
+    // Resume a mesma cena de gameplay ativa (funciona para CenaJogo/Fase2/Fase3)
+    let cena = null;
+
+    if (typeof getCenaGameplayAtiva === "function") {
+        cena = getCenaGameplayAtiva();
+    }
+
+    if (!cena) {
+        let cenasAtivas = game && game.scene && game.scene.scenes ? game.scene.scenes : [];
+        for (let i = 0; i < cenasAtivas.length; i++) {
+            let s = cenasAtivas[i];
+            if (s && s.sys && s.sys.isActive && s.sys.isActive() && s.physics) {
+                cena = s;
+                break;
+            }
+        }
+    }
+
     if (cena && cena.physics) {
         cena.physics.resume();
         gamePaused = false;

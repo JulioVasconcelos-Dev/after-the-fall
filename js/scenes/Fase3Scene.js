@@ -1,0 +1,294 @@
+class Fase3Scene extends Phaser.Scene {
+    constructor() {
+        super({ key: "Fase3Scene" });
+    }
+
+    preload() {
+        // Reutiliza sprites do player já existentes (fase2 “_novo”)
+        this.load.spritesheet("player_idle_novo", "../assets/sprites/player/idle.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+        this.load.spritesheet("player_walk_novo", "../assets/sprites/player/walk.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+        this.load.spritesheet("player_run_novo", "../assets/sprites/player/run.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+    }
+
+    create() {
+        gamePaused = false;
+
+        this.cameras.main.fadeIn(800, 0, 0, 0);
+
+        let hud = document.getElementById("hud-jogo");
+        if (hud) hud.style.display = "block";
+
+        // Dimensão simples (mesma altura das fases atuais)
+        this.worldWidth = 3000;
+        this.worldHeight = 720;
+
+        this.physics.world.gravity.y = 1000;
+        this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
+
+        // Chão
+        // Centro em Y=680, altura 80 → top do chão em Y=640 (mesmo padrão das fases)
+        ground = this.add.rectangle(this.worldWidth / 2, 680, this.worldWidth, 80, 0xffffff, 0);
+        this.physics.add.existing(ground, true);
+
+        // Player (reaproveita sprite/anims do padrão “_novo”)
+        this.anims.create({
+            key: "idle",
+            frames: this.anims.generateFrameNumbers("player_idle_novo", { start: 0, end: 3 }),
+            frameRate: 6,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: "walk",
+            frames: this.anims.generateFrameNumbers("player_walk_novo", { start: 0, end: 5 }),
+            frameRate: 10,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: "run",
+            frames: this.anims.generateFrameNumbers("player_run_novo", { start: 0, end: 7 }),
+            frameRate: 14,
+            repeat: -1
+        });
+
+        player = this.physics.add.sprite(300, 560, "player_idle_novo", 0);
+        player.setDepth(10);
+        player.setScale(2);
+        player.body.setSize(40, 72);
+        player.body.setOffset(20, 8);
+        player.body.setAllowGravity(true);
+        player.body.setCollideWorldBounds(true);
+
+        playerDirection = 1;
+        player.play("idle");
+
+        this.physics.add.collider(player, ground);
+
+        // Grupos (mantém consistência com playerAttack e sistemas globais)
+        enemies = this.physics.add.group();
+        itemsGroup = this.physics.add.staticGroup();
+        chestsGroup = this.physics.add.staticGroup();
+
+        this.physics.add.collider(enemies, ground);
+
+        // Câmera
+        this.cameras.main.startFollow(player, true);
+        this.cameras.main.setDeadzone(300, 200);
+        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
+        this.cameras.main.roundPixels = true;
+        this.cameras.main.followOffset.set(-50, 30);
+
+        // Teclado
+        cursors = this.input.keyboard.addKeys({
+            up: Phaser.Input.Keyboard.KeyCodes.W,
+            left: Phaser.Input.Keyboard.KeyCodes.A,
+            down: Phaser.Input.Keyboard.KeyCodes.S,
+            right: Phaser.Input.Keyboard.KeyCodes.D
+        });
+
+        jumpKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+        shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+        interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+        escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+
+        // Ataque (mesmo padrão da cena principal)
+        let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+        teclaK.on("down", function () {
+            if (gamePaused) return;
+            if (typeof playerAttack === "function") playerAttack(this);
+        }, this);
+
+        slotKeys = this.input.keyboard.addKeys({
+            espada: Phaser.Input.Keyboard.KeyCodes.ONE,
+            aguaBenta: Phaser.Input.Keyboard.KeyCodes.TWO,
+            cruz: Phaser.Input.Keyboard.KeyCodes.THREE
+        });
+
+        inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+
+        // Sistemas/Dom (quando existirem no escopo global)
+        if (typeof criarInventario === "function") {
+            criarInventario(this);
+
+            // Sincroniza visual do inventário após o DOM existir
+            // (necessário na Fase 3 para refletir upgrades vindos do SaveManager)
+            if (typeof atualizarPainelArma === "function") {
+                atualizarPainelArma();
+            }
+            if (typeof atualizarPainelAtributos === "function") {
+                atualizarPainelAtributos();
+            }
+        }
+
+        itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
+            fontSize: "16px",
+            fill: "#ffffff",
+            backgroundColor: "#000000",
+            padding: { x: 8, y: 4 }
+        }).setDepth(200).setVisible(false);
+
+        attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
+        attackBox.setVisible(false).setDepth(50);
+
+        this.input.on("pointerdown", function () {
+            useSelectedHandItem(this);
+        }, this);
+
+        if (typeof createHandHud === "function") createHandHud(this);
+        if (typeof updateSelectedItemText === "function") updateSelectedItemText();
+        if (typeof createPauseMenu === "function") createPauseMenu(this);
+        if (typeof createVignette === "function") createVignette(this);
+
+        if (typeof criarDebug === "function" && !debugDOM) {
+            criarDebug(this);
+        }
+
+        if (typeof SaveManager !== "undefined") {
+            SaveManager.aplicarEstadoPendente();
+        }
+
+        this.scale.on("resize", function (gameSize) {
+            this.redimensionar(gameSize.width, gameSize.height);
+        }, this);
+
+        try {
+            this.redimensionar(this.scale.width, this.scale.height);
+        } catch (e) {}
+
+        // Auto-save (mesmo padrão de Fase2)
+        this.time.addEvent({
+            delay: 2000,
+            loop: true,
+            callback: function () {
+                if (typeof SaveManager !== "undefined") SaveManager.salvarAuto();
+            }
+        });
+
+        // Reset controle
+        jumpCount = 0;
+    }
+
+    update() {
+        if (gamePaused) {
+            if (typeof updatePauseMenuPosition === "function" && pauseMenu) {
+                updatePauseMenuPosition(this);
+            }
+            if (player && player.body) {
+                player.body.setVelocityX(0);
+            }
+            return;
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+            if (inventoryOpen) fecharInventario();
+            else abrirInventario();
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(escKey)) {
+            togglePauseMenu();
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(slotKeys.espada)) selectHandItem("espada");
+        if (Phaser.Input.Keyboard.JustDown(slotKeys.aguaBenta)) selectHandItem("agua_benta");
+        if (Phaser.Input.Keyboard.JustDown(slotKeys.cruz)) selectHandItem("cruz");
+
+        if (!player) return;
+
+        let moving = false;
+        let running = false;
+        let canRun = shiftKey.isDown && stamina > 0 && !isExhausted;
+        let speed = canRun ? 320 : 180;
+
+        if (cursors.left.isDown) {
+            player.setVelocityX(-speed);
+            player.setFlipX(true);
+            playerDirection = -1;
+            moving = true;
+        } else if (cursors.right.isDown) {
+            player.setVelocityX(speed);
+            player.setFlipX(false);
+            playerDirection = 1;
+            moving = true;
+        } else {
+            player.setVelocityX(0);
+        }
+
+        running = canRun && moving;
+
+        let delta = game.loop.delta / 1000;
+        if (canRun) {
+            // Reaproveita o mesmo sistema de stamina do CenaJogo/Fase2
+            stamina = Math.max(0, stamina - staminaDrain * delta);
+            if (stamina === 0) isExhausted = true;
+        } else {
+            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+        }
+
+        // HUD stamina (DOM iframe)
+        try {
+            let hudFrame = document.getElementById("hud-jogo");
+            if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStamina) {
+                hudFrame.contentWindow.atualizarStamina(stamina);
+            }
+        } catch (e) {}
+
+        if (!moving) {
+            if (player.anims.currentAnim?.key !== "idle") {
+                player.play("idle", true);
+            }
+        } else {
+            if (running) {
+                if (player.anims.currentAnim?.key !== "run") {
+                    player.play("run", true);
+                }
+            } else {
+                if (player.anims.currentAnim?.key !== "walk") {
+                    player.play("walk", true);
+                }
+            }
+        }
+
+        if (player.body.blocked.down) {
+            jumpCount = 0;
+        }
+
+        if (
+            (Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(jumpKey)) &&
+            jumpCount < maxJumps
+        ) {
+            player.body.setVelocityY(-500);
+            jumpCount++;
+
+            if (jumpCount === 2) {
+                stamina = Math.max(0, stamina - 20);
+                if (stamina === 0) isExhausted = true;
+            }
+        }
+    }
+
+    redimensionar(largura, altura) {
+        this.cameras.main.setViewport(0, 0, largura, altura);
+        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
+        if (typeof updateHandHudPosition === "function") updateHandHudPosition(largura, altura);
+        if (typeof resizeVignette === "function") resizeVignette(largura, altura);
+        if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) {
+            updatePauseMenuPosition(this);
+        }
+    }
+}
+
+// Garante que o símbolo exista no escopo global (navegador sem módulos)
+if (typeof window !== "undefined") {
+    window.Fase3Scene = Fase3Scene;
+}

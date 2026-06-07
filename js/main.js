@@ -159,7 +159,8 @@ const config = {  //Configurações do jogo
 
         // mantenha aqui sua cena final atual
 
-        Fase2Scene
+        Fase2Scene,
+        Fase3Scene
     ]
 };
 
@@ -1995,13 +1996,16 @@ function togglePauseMenu() {
 
 function getCenaGameplayAtiva() {
     let fase2 = game.scene.getScene("Fase2Scene");
-
     if (fase2 && fase2.sys && fase2.sys.isActive()) {
         return fase2;
     }
 
-    let fase1 = game.scene.getScene("CenaJogo");
+    let fase3 = game.scene.getScene("Fase3Scene");
+    if (fase3 && fase3.sys && fase3.sys.isActive()) {
+        return fase3;
+    }
 
+    let fase1 = game.scene.getScene("CenaJogo");
     if (fase1 && fase1.sys && fase1.sys.isActive()) {
         return fase1;
     }
