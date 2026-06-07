@@ -9,6 +9,9 @@ let debugDOM = null;
 let debugKeys = { shift: false };
 let debugPositionTimer = null;
 
+// Cena que foi pausada ao abrir o debug (evita resume errado)
+let debugCenaPausada = null;
+
 // ============================================================
 // Inicializa o sistema de debug
 // Chame criarDebug(this) no final do create() do main.js
@@ -191,6 +194,49 @@ function criarDebug(scene) {
                     ">X: — Y: —</p>
                 </div>
 
+                <!-- FASES (DEBUG) -->
+                <div style="
+                    background:#111318;
+                    border:1px solid #2a2d35;
+                    border-radius:8px;
+                    padding:14px;
+                ">
+                    <p style="color:#cc9944; font-size:10px; letter-spacing:2px; margin:0 0 10px;">
+                        🕹️ FASES (DEBUG)
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button onclick="debugIrParaFase2()"
+                            style="${estiloBtn('#cc9944')}">Ir pra Fase 2</button>
+                        <button onclick="debugIrParaCasa()"
+                            style="${estiloBtn('#cc9944')}">Ir pra Casa</button>
+                    </div>
+                </div>
+
+                <!-- LOUCURA (DEBUG) -->
+                <div style="
+                    background:#111318;
+                    border:1px solid #2a2d35;
+                    border-radius:8px;
+                    padding:14px;
+                ">
+                    <p style="color:#e10606; font-size:10px; letter-spacing:2px; margin:0 0 10px;">
+                        🤯 LOUCURA (DEBUG)
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <input id="debug-loucura-valor" type="number" value="10"
+                            style="
+                                width:90px; background:#1a1c22;
+                                border:1px solid #2a2d35; border-radius:6px;
+                                color:#fff; font-family:'Courier New',monospace;
+                                font-size:12px; padding:6px 8px;
+                            " placeholder="Valor"/>
+                        <button onclick="debugAdicionarLoucura(Number(document.getElementById('debug-loucura-valor').value))"
+                            style="${estiloBtn('#e10606')}">Adicionar</button>
+                        <button onclick="debugRemoverLoucura(Number(document.getElementById('debug-loucura-valor').value))"
+                            style="${estiloBtn('#44dd44')}">Remover</button>
+                    </div>
+                </div>
+
                 <!-- LOG -->
                 <div id="debug-log" style="
                     background:#07090c;
@@ -209,10 +255,51 @@ function criarDebug(scene) {
 
     document.body.appendChild(debugDOM);
 
-    // Fecha clicando no fundo escuro
-    debugDOM.addEventListener("click", function(e) {
-        if (e.target === debugDOM) fecharDebug();
+    // Fecha clicando no fundo escuro (overlay)
+    // (usamos pointerdown porque alguns layouts podem afetar click/target)
+    debugDOM.addEventListener("pointerdown", function(e) {
+        const overlay = document.getElementById("debug-overlay");
+        if (!overlay) return;
+
+        const painelInterno = overlay.querySelector("div");
+        // Se o clique veio de algum elemento que NÃO é o painel interno, fecha.
+        if (!painelInterno || !painelInterno.contains(e.target)) {
+            fecharDebug();
+        }
     });
+
+    // Fallback: fecha também com ESC (quando o debug estiver aberto)
+    window.addEventListener("keydown", function(e) {
+        if (debugOpen && e.key === "Escape") {
+            try { console.log("[DEBUG] ESC recebido, fechando"); } catch(e2) {}
+            debugLog("Fechando com ESC...");
+            e.preventDefault();
+            fecharDebug();
+        }
+    });
+
+    // Mais um fallback: fecha ao clicar fora do painel quando estiver aberto.
+    // Isso contorna casos onde click/pointerdown não chega no overlay.
+    window.addEventListener("pointerdown", function(e) {
+        if (!debugOpen) return;
+        if (!debugDOM || debugDOM.style.display === "none") return;
+        if (debugDOM.contains(e.target)) return;
+
+        try { console.log("[DEBUG] pointerdown fora do debug"); } catch(e2) {}
+        debugLog("Fechando com clique fora...");
+        fecharDebug();
+    });
+
+    // Fallback “forte”: captura no capture-phase (funciona mesmo se a Cena interferir com propagation)
+    document.addEventListener("pointerdown", function(e) {
+        if (!debugOpen) return;
+        if (!debugDOM || debugDOM.style.display === "none") return;
+        if (debugDOM.contains(e.target)) return;
+
+        try { console.log("[DEBUG] pointerdown (capture) fora do debug"); } catch(e2) {}
+        // não chamar debugLog aqui pra evitar spam excessivo
+        fecharDebug();
+    }, { capture: true });
 }
 
 // ============================================================
@@ -259,42 +346,54 @@ function abrirDebug() {
     }
 
     if (cena && cena.physics) {
+        debugCenaPausada = cena;
         cena.physics.pause();
         gamePaused = true;
     }
 }
 
 function fecharDebug() {
+    try {
+        console.log("[DEBUG] fecharDebug() chamado");
+    } catch(e) {}
     debugOpen = false;
-    debugDOM.style.display = "none";
+    if (debugDOM) debugDOM.style.display = "none";
 
     if (debugPositionTimer) {
         clearInterval(debugPositionTimer);
         debugPositionTimer = null;
     }
 
-    // Resume a mesma cena de gameplay ativa (funciona para CenaJogo/Fase2/Fase3)
-    let cena = null;
+    // Resume SEMPRE a cena que foi pausada ao abrir (evita ficar preso)
+    if (debugCenaPausada && debugCenaPausada.physics) {
+        debugCenaPausada.physics.resume();
+        gamePaused = false;
+    } else {
+        // fallback antigo (mantido por segurança)
+        let cena = null;
 
-    if (typeof getCenaGameplayAtiva === "function") {
-        cena = getCenaGameplayAtiva();
-    }
+        if (typeof getCenaGameplayAtiva === "function") {
+            cena = getCenaGameplayAtiva();
+        }
 
-    if (!cena) {
-        let cenasAtivas = game && game.scene && game.scene.scenes ? game.scene.scenes : [];
-        for (let i = 0; i < cenasAtivas.length; i++) {
-            let s = cenasAtivas[i];
-            if (s && s.sys && s.sys.isActive && s.sys.isActive() && s.physics) {
-                cena = s;
-                break;
+        if (!cena) {
+            let cenasAtivas = game && game.scene && game.scene.scenes ? game.scene.scenes : [];
+            for (let i = 0; i < cenasAtivas.length; i++) {
+                let s = cenasAtivas[i];
+                if (s && s.sys && s.sys.isActive && s.sys.isActive() && s.physics) {
+                    cena = s;
+                    break;
+                }
             }
+        }
+
+        if (cena && cena.physics) {
+            cena.physics.resume();
+            gamePaused = false;
         }
     }
 
-    if (cena && cena.physics) {
-        cena.physics.resume();
-        gamePaused = false;
-    }
+    debugCenaPausada = null;
 }
 
 // Atualiza os textos informativos ao abrir
@@ -437,3 +536,109 @@ function debugMostrarPosicao() {
 
     debugLog("Posição atual: X:" + x + " Y:" + y);
 }
+
+// ============================================================
+// BOTÕES NOVOS — FASE 2 E LOUCURA
+// ============================================================
+
+
+function debugIrParaCasa() {
+    try {
+        let cena =
+            (typeof getCenaGameplayAtiva === "function") ?
+                getCenaGameplayAtiva() :
+                null;
+
+        if (cena && typeof TransicaoManager !== "undefined" && TransicaoManager.ir) {
+            debugLog("Indo para Casa (com transição)...");
+            TransicaoManager.ir(cena, "CasaScene");
+            return;
+        }
+
+        debugLog("Indo para Casa (fallback sem transição)...");
+        if (typeof game !== "undefined" && game.scene) {
+            game.scene.start("CasaScene");
+        }
+    } catch (e) {
+        debugLog("Erro ao ir para Casa: " + (e && e.message ? e.message : e));
+    }
+}
+
+function debugIrParaFase2() {
+    try {
+        // Preferir usar a cena gameplay ativa e a transição (fade)
+        let cena =
+            (typeof getCenaGameplayAtiva === "function") ?
+                getCenaGameplayAtiva() :
+                null;
+
+        if (cena && typeof TransicaoManager !== "undefined" && TransicaoManager.ir) {
+            debugLog("Indo para Fase 2 (com transição)...");
+            TransicaoManager.ir(cena, "Fase2Scene");
+            return;
+        }
+
+        debugLog("Indo para Fase 2 (fallback sem transição)...");
+        if (typeof game !== "undefined" && game.scene) {
+            game.scene.start("Fase2Scene");
+        }
+    } catch (e) {
+        debugLog("Erro ao ir para Fase 2: " + (e && e.message ? e.message : e));
+    }
+}
+
+function debugAdicionarLoucura(valor) {
+    try {
+        const amt = Number(valor);
+        if (!window.loucuraSystem || typeof window.loucuraSystem.add !== "function") {
+            debugLog("LoucuraSystem não inicializado.");
+            return;
+        }
+        if (!Number.isFinite(amt) || amt <= 0) {
+            debugLog("Valor de loucura inválido: " + valor);
+            return;
+        }
+
+        window.loucuraSystem.add(amt);
+
+        let p = (typeof window.loucuraSystem.getPercent === "function")
+            ? window.loucuraSystem.getPercent()
+            : "—";
+
+        debugLog("+" + amt + " loucura aplicada. Agora: " + p + "%");
+    } catch (e) {
+        debugLog("Erro ao adicionar loucura: " + (e && e.message ? e.message : e));
+    }
+}
+
+function debugRemoverLoucura(valor) {
+    try {
+        const amt = Number(valor);
+        if (!window.loucuraSystem || typeof window.loucuraSystem.setValue !== "function") {
+            debugLog("LoucuraSystem não inicializado.");
+            return;
+        }
+        if (!Number.isFinite(amt) || amt <= 0) {
+            debugLog("Valor de loucura inválido: " + valor);
+            return;
+        }
+
+        // Usa setValue para permitir diminuir sem depender do add() aceitar negativos
+        const atual =
+            (typeof window.loucuraSystem.getPercent === "function")
+                ? Number(window.loucuraSystem.getPercent())
+                : 0;
+
+        const novo = atual - amt;
+        window.loucuraSystem.setValue(novo);
+
+        let p = (typeof window.loucuraSystem.getPercent === "function")
+            ? window.loucuraSystem.getPercent()
+            : "—";
+
+        debugLog("-" + amt + " loucura removida. Agora: " + p + "%");
+    } catch (e) {
+        debugLog("Erro ao remover loucura: " + (e && e.message ? e.message : e));
+    }
+}
+
