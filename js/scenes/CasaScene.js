@@ -87,7 +87,11 @@ class CasaScene extends Phaser.Scene {
             left: Phaser.Input.Keyboard.KeyCodes.A,
             right: Phaser.Input.Keyboard.KeyCodes.D,
             up:   Phaser.Input.Keyboard.KeyCodes.W,
-            jump: Phaser.Input.Keyboard.KeyCodes.SPACE
+            jump: Phaser.Input.Keyboard.KeyCodes.SPACE,
+
+            arrowLeft: Phaser.Input.Keyboard.KeyCodes.LEFT,
+            arrowRight: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+            arrowUp: Phaser.Input.Keyboard.KeyCodes.UP
         });
 
         this.teclaF = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
@@ -245,19 +249,23 @@ class CasaScene extends Phaser.Scene {
     update() {
         if (!this.player || !this.player.body) return;
 
+        // Mantém o player parado por padrão (evita “vazamento” de velocidade)
         this.player.body.setVelocityX(0);
 
         let andando = false;
+        const leftDown = this.cursors.left.isDown || this.cursors.arrowLeft.isDown;
+        const rightDown = this.cursors.right.isDown || this.cursors.arrowRight.isDown;
 
-        if (this.cursors.left.isDown) {
+        if (leftDown) {
             this.player.body.setVelocityX(-220);
             this.player.setFlipX(true);
             andando = true;
-        } else if (this.cursors.right.isDown) {
+        } else if (rightDown) {
             this.player.body.setVelocityX(220);
             this.player.setFlipX(false);
             andando = true;
         }
+
 
         if (andando) {
             if (this.player.anims.currentAnim?.key !== "walk") {
@@ -271,6 +279,7 @@ class CasaScene extends Phaser.Scene {
 
         if (
             Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
+            Phaser.Input.Keyboard.JustDown(this.cursors.arrowUp) ||
             Phaser.Input.Keyboard.JustDown(this.cursors.jump)
         ) {
             if (this.player.body.blocked.down) {

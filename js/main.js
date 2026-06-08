@@ -591,7 +591,12 @@ function create() {
         up:    Phaser.Input.Keyboard.KeyCodes.W,
         left:  Phaser.Input.Keyboard.KeyCodes.A,
         down:  Phaser.Input.Keyboard.KeyCodes.S,
-        right: Phaser.Input.Keyboard.KeyCodes.D
+        right: Phaser.Input.Keyboard.KeyCodes.D,
+
+        arrowUp:    Phaser.Input.Keyboard.KeyCodes.UP,
+        arrowLeft:  Phaser.Input.Keyboard.KeyCodes.LEFT,
+        arrowDown:  Phaser.Input.Keyboard.KeyCodes.DOWN,
+        arrowRight: Phaser.Input.Keyboard.KeyCodes.RIGHT
     });
 
     jumpKey    = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
@@ -765,9 +770,9 @@ function create() {
             // - subida mais rápida
             // - pico maior
             // - decaimento um pouco mais lento
-            gain.gain.setValueAtTime(1.0001, now);
-            gain.gain.exponentialRampToValueAtTime(1.22, now + 0.015);
-            gain.gain.exponentialRampToValueAtTime(1.0001, now + 0.32);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
 
             osc.connect(filter);
             filter.connect(gain);
@@ -786,6 +791,19 @@ function create() {
             hud: {
             setLoucuraPercent: function (percent) {
                     let hudFrame = document.getElementById("hud-jogo");
+                    if (!hudFrame || !hudFrame.contentWindow) {
+                        // retry curto caso o iframe ainda não carregou
+                        try {
+                            window.setTimeout(() => {
+                                let hf = document.getElementById("hud-jogo");
+                                if (hf && hf.contentWindow && typeof hf.contentWindow.atualizarLoucura === "function") {
+                                    hf.contentWindow.atualizarLoucura(percent);
+                                }
+                            }, 50);
+                        } catch (e) {}
+                        return;
+                    }
+
 
                     // Debug ponte HUD
                     try {
@@ -1061,34 +1079,29 @@ function update() {
     let delta = game.loop.delta / 1000;
 
     let wantsToRun = shiftKey.isDown;
-    let isMoving = cursors.left.isDown || cursors.right.isDown;
+    let isMoving = cursors.left.isDown || cursors.right.isDown || cursors.arrowLeft.isDown || cursors.arrowRight.isDown;
     let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
     let speed = canRun ? 320 : 200;
 
     player.body.setVelocityX(0);
 
-    if (cursors.left.isDown) {
+    let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
+    let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
+
+    if (movingLeft) {
         player.body.setVelocityX(-speed);
         player.setFlipX(true);
         playerDirection = -1;
-        if (canRun) {
-            player.play("run", true);
-        } else {
-            player.play("walk", true);
-        }
-    } else if (cursors.right.isDown) {
+        if (canRun) player.play("run", true);
+        else player.play("walk", true);
+    } else if (movingRight) {
         player.body.setVelocityX(speed);
         player.setFlipX(false);
         playerDirection = 1;
-        if (canRun) {
-            player.play("run", true);
-        } else {
-            player.play("walk", true);
-        }
+        if (canRun) player.play("run", true);
+        else player.play("walk", true);
     } else {
-        if (player.anims.currentAnim?.key !== "idle") {
-            player.play("idle", true);
-        }
+        if (player.anims.currentAnim?.key !== "idle") player.play("idle", true);
     }
 
     if (canRun) {
@@ -1098,6 +1111,7 @@ function update() {
         stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
         if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     }
+
 
     var hudFrame = document.getElementById("hud-jogo");
     if (
@@ -1217,7 +1231,7 @@ function update() {
     }
 
     if (
-        (Phaser.Input.Keyboard.JustDown(cursors.up) ||
+        ((Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(cursors.arrowUp)) ||
         Phaser.Input.Keyboard.JustDown(jumpKey)) &&
         jumpCount < maxJumps
     ) {
@@ -2301,13 +2315,31 @@ function closePauseMenu() {
 function respawnPlayer() {
     playerHealth = 100;
 
+
+
+
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
         hudFrame.contentWindow.atualizarVida(playerHealth);
     }
 
     let respawn = SaveManager.getRespawnPoint();
-    player.setPosition(respawn.x, respawn.y);
+
+    // Se estiver na Fase 2, sempre reseta para o início da fase (canto esquerdo).
+    // Mantém checkpoint funcionando em fases diferentes.
+    try {
+        const fase2 = game && game.scene ? game.scene.getScene("Fase2Scene") : null;
+        if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
+            player.setPosition(0, 560);
+            if (player.body) player.body.setVelocity(0, 0);
+        } else {
+            player.setPosition(respawn.x, respawn.y);
+        }
+    } catch (e) {
+        player.setPosition(respawn.x, respawn.y);
+    }
+
+
     player.body.setVelocity(0, 0);
 
     // Se o player respawnar durante a Fase 2, reinicia o boss:

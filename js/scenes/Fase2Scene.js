@@ -119,7 +119,12 @@ class Fase2Scene extends Phaser.Scene {
             up: Phaser.Input.Keyboard.KeyCodes.W,
             left: Phaser.Input.Keyboard.KeyCodes.A,
             down: Phaser.Input.Keyboard.KeyCodes.S,
-            right: Phaser.Input.Keyboard.KeyCodes.D
+            right: Phaser.Input.Keyboard.KeyCodes.D,
+
+            arrowUp: Phaser.Input.Keyboard.KeyCodes.UP,
+            arrowLeft: Phaser.Input.Keyboard.KeyCodes.LEFT,
+            arrowDown: Phaser.Input.Keyboard.KeyCodes.DOWN,
+            arrowRight: Phaser.Input.Keyboard.KeyCodes.RIGHT
         });
 
         jumpKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
@@ -145,6 +150,14 @@ class Fase2Scene extends Phaser.Scene {
 
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
         attackBox.setVisible(false).setDepth(50);
+
+        // Tecla K (atacar) — igual Fase 1 (CenaJogo)
+        let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+        teclaK.on("down", function () {
+            if (gamePaused) return;
+            playerAttack(this);
+        }, this);
+
 
         this.input.on("pointerdown", function() {
             useSelectedHandItem(this);
@@ -253,38 +266,41 @@ class Fase2Scene extends Phaser.Scene {
         // ── Verificação de existência do player ────────────────
         if (!player) return;
 
-        let moving = false;
-        let running = false;
-        let canRun = shiftKey.isDown && stamina > 0 && !isExhausted;
+        let isMoving = cursors.left.isDown || cursors.right.isDown || cursors.arrowLeft.isDown || cursors.arrowRight.isDown;
+        let wantsToRun = shiftKey.isDown;
+        let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
         let speed = canRun ? 320 : 180;
-    
-        if (cursors.left.isDown) {
-            player.setVelocityX(-speed);
+
+        player.body.setVelocityX(0);
+
+        let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
+        let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
+
+        if (movingLeft) {
+            player.body.setVelocityX(-speed);
             player.setFlipX(true);
             playerDirection = -1;
-            moving = true;
-        }
-        else if (cursors.right.isDown) {
-            player.setVelocityX(speed);
+        } else if (movingRight) {
+            player.body.setVelocityX(speed);
             player.setFlipX(false);
             playerDirection = 1;
-            moving = true;
+        } else {
+            player.body.setVelocityX(0);
         }
-        else {
-            player.setVelocityX(0);
-        }
-    
-        running = canRun && moving;
 
-        // ── Sistema de stamina ──────────────────────────────
+        let running = canRun && (movingLeft || movingRight);
+
+
+        // ── Sistema de stamina (reutiliza igual fase 1 / HUD / save) ──
         let delta = game.loop.delta / 1000;
         if (canRun) {
-            stamina = Math.max(0, stamina - 25 * delta);
+            stamina = Math.max(0, stamina - staminaDrain * delta);
             if (stamina === 0) isExhausted = true;
         } else {
-            stamina = Math.min(100, stamina + 10 * delta);
-            if (isExhausted && stamina >= 20) isExhausted = false;
+            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
         }
+
 
         // Atualiza a HUD
         try {
@@ -294,18 +310,16 @@ class Fase2Scene extends Phaser.Scene {
             }
         } catch(e) {}
     
-        if (!moving) {
+        if (!isMoving) {
             if (player.anims.currentAnim?.key !== "idle") {
                 player.play("idle", true);
             }
-        }
-        else {
+        } else {
             if (running) {
                 if (player.anims.currentAnim?.key !== "run") {
                     player.play("run", true);
                 }
-            }
-            else {
+            } else {
                 if (player.anims.currentAnim?.key !== "walk") {
                     player.play("walk", true);
                 }
@@ -317,7 +331,7 @@ class Fase2Scene extends Phaser.Scene {
         }
 
         if (
-            (Phaser.Input.Keyboard.JustDown(cursors.up) ||
+            ((Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(cursors.arrowUp)) ||
             Phaser.Input.Keyboard.JustDown(jumpKey)) &&
             jumpCount < maxJumps
         ) {
@@ -328,6 +342,7 @@ class Fase2Scene extends Phaser.Scene {
                 stamina = Math.max(0, stamina - 20);
                 if (stamina === 0) isExhausted = true;
             }
+
         }
     
         // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)
