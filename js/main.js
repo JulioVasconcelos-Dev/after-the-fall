@@ -1080,34 +1080,29 @@ function update() {
     let delta = game.loop.delta / 1000;
 
     let wantsToRun = shiftKey.isDown;
-    let isMoving = cursors.left.isDown || cursors.right.isDown;
+    let isMoving = cursors.left.isDown || cursors.right.isDown || cursors.arrowLeft.isDown || cursors.arrowRight.isDown;
     let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
     let speed = canRun ? 320 : 200;
 
     player.body.setVelocityX(0);
 
-    if (cursors.left.isDown || cursors.arrowLeft.isDown) {
+    let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
+    let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
+
+    if (movingLeft) {
         player.body.setVelocityX(-speed);
         player.setFlipX(true);
         playerDirection = -1;
-        if (canRun) {
-            player.play("run", true);
-        } else {
-            player.play("walk", true);
-        }
-    } else if (cursors.right.isDown || cursors.arrowRight.isDown) {
+        if (canRun) player.play("run", true);
+        else player.play("walk", true);
+    } else if (movingRight) {
         player.body.setVelocityX(speed);
         player.setFlipX(false);
         playerDirection = 1;
-        if (canRun) {
-            player.play("run", true);
-        } else {
-            player.play("walk", true);
-        }
-    } else { 
-        if (player.anims.currentAnim?.key !== "idle") {
-            player.play("idle", true);
-        }
+        if (canRun) player.play("run", true);
+        else player.play("walk", true);
+    } else {
+        if (player.anims.currentAnim?.key !== "idle") player.play("idle", true);
     }
 
     if (canRun) {
@@ -1117,6 +1112,7 @@ function update() {
         stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
         if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     }
+
 
     var hudFrame = document.getElementById("hud-jogo");
     if (
@@ -2320,13 +2316,31 @@ function closePauseMenu() {
 function respawnPlayer() {
     playerHealth = 100;
 
+
+
+
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
         hudFrame.contentWindow.atualizarVida(playerHealth);
     }
 
     let respawn = SaveManager.getRespawnPoint();
-    player.setPosition(respawn.x, respawn.y);
+
+    // Se estiver na Fase 2, sempre reseta para o início da fase (canto esquerdo).
+    // Mantém checkpoint funcionando em fases diferentes.
+    try {
+        const fase2 = game && game.scene ? game.scene.getScene("Fase2Scene") : null;
+        if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
+            player.setPosition(0, 560);
+            if (player.body) player.body.setVelocity(0, 0);
+        } else {
+            player.setPosition(respawn.x, respawn.y);
+        }
+    } catch (e) {
+        player.setPosition(respawn.x, respawn.y);
+    }
+
+
     player.body.setVelocity(0, 0);
 
     // Se o player respawnar durante a Fase 2, reinicia o boss:
