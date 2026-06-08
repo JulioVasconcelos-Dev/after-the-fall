@@ -118,9 +118,6 @@ let nuvensOffsetY = 170;
 let margemMapaResize = 300;
 console.log("JS FUNCIONANDO");
 
-//========================================================================
-// NOVA PARTE: CONFIGURAÇÃO DE CENAS ADAPTADA (Preload primeiro, Game depois)
-//========================================================================
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
 
@@ -130,7 +127,7 @@ const config = {  //Configurações do jogo
     //Tamanho da tela
     scale: {
         mode: Phaser.Scale.RESIZE,
-        autoCenter: Phaser.Scale.CENTER_BOTHDF
+        autoCenter: Phaser.Scale.CENTER_BOTH
     },
     backgroundColor: "#0b0d11", // Cor escura do menu no fundo do loading
 
@@ -148,7 +145,8 @@ const config = {  //Configurações do jogo
         {
             key: "CenaLoading",
             preload: loadingPreload,
-            create: loadingCreate
+            create: loadingCreate,
+            update: loadingUpdate // Adicionado ciclo update explícito
         },
         CasaScene,
         {
@@ -168,114 +166,124 @@ const config = {  //Configurações do jogo
 const game = new Phaser.Game(config);
 
 //========================================================================
-// NOVA PARTE: FUNÇÕES DA TELA DE LOADING (100% Phaser, sem HTML/CSS)
+// VERSÃO CORRIGIDA: FUNÇÕES DA TELA DE LOADING (100% CENTRALIZADO)
 //========================================================================
 
-    // ========================================================================
-// FUNÇÕES DA TELA DE LOADING CONFIGURADAS PARA SEREM MAIS BONITAS E LENTAS
-// ========================================================================
-let progressoSuave = 0; // Variável global interna para controlar a animação da barra
+let progressoSuave = 0; 
+let progressoReal = 0;
+let carregamentoConcluido = false;
+
+// Referências globais para o update modificar dinamicamente
+let subTextoRef, textoPorcentagemRef, barraProgressoRef;
+let larguraJogo = 1024, alturaJogo = 768;
 
 function loadingPreload() {
-    progressoSuave = 0; 
-    const largura = this.cameras.main.width;
-    const altura = this.cameras.main.height;
-
-    // 1. FUNDO DA TELA DE LOADING
-    // Um retângulo preto cobrindo tudo para garantir que nada vaze ao fundo
-    let fundoLoading = this.add.graphics();
-    fundoLoading.fillStyle(0x0b0d11, 1);
-    fundoLoading.fillRect(0, 0, largura, altura);
-
-    // 2. TEXTO PRINCIPAL (Efeito estilo terminal de sobrevivência)
-    let textoLoading = this.make.text({
-        x: largura / 2,
-        y: altura / 2 - 60,
-        text: 'CONECTANDO AO SISTEMA...',
-        style: {
-            font: '20px "Courier New", monospace',
-            fill: '#e10606', // Vermelho vivo
-            fontStyle: 'bold',
-            letterSpacing: 3
-        }
+    // Limpeza de possíveis elementos HTML sobrepostos
+    ['loading', 'loading-screen', 'loader', 'tela-loading'].forEach(id => {
+        const el = document.getElementById(id) || document.querySelector('.' + id);
+        if (el) el.remove();
     });
-    textoLoading.setOrigin(0.5);
 
-    // Subtexto dinâmico para dar mais detalhes ao jogador
-    let subTexto = this.add.text(largura / 2, altura / 2 - 30, 'Carregando mapas e texturas...', {
-        font: '13px "Courier New", monospace',
-        fill: '#8a95a5'
+    // Reset de variáveis de controle
+    progressoSuave = 0; 
+    progressoReal = 0;
+    carregamentoConcluido = false;
+
+    // Resgata os tamanhos reais dinâmicos da janela do jogo
+    larguraJogo = this.cameras.main.width;
+    alturaJogo = this.cameras.main.height;
+    this.cameras.main.setBackgroundColor('#0b0d11'); 
+
+    // ============================================================
+    // 1. AMPLA BIBLIOTECA DE VERSÍCULOS
+    // ============================================================
+    const bibliotecaVersiculos = [
+        { referencia: "Eclesiastes 9:16-17", texto: '"Melhor é a sabedoria do que a força, ainda que a sabedoria do pobre seja despised... As palavras dos sábios devem ser ouvidas em silêncio."' },
+        { referencia: "Apocalipse 3:11", texto: '"Eis que venho sem demora; guarda o que tens, para que ninguém tome a tua coroa."' },
+        { referencia: "Salmos 23:4", texto: '"Ainda que eu ande pelo vale da sombra da morte, não temerei mal algum, porque tu estás comigo."' },
+        { referencia: "Efésios 6:12", texto: '"Porque não temos que lutar contra a carne e o sangue, mas, sim, contra os principados, contra as potestades, contra os príncipes das trevas deste século."' },
+        { referencia: "1 Pedro 5:8", texto: '"Sede sóbrios; vigiai; porque o diabo, vosso adversário, anda em redor, bramando como leão, buscando a quem possa tragar."' },
+        { referencia: "Mateus 10:28", texto: '"E não temais os que matam o corpo e não podem matar a alma; temei antes aquele que pode fazer perecer no inferno a alma e o corpo."' },
+        { referencia: "Romanos 12:21", texto: '"Não te deixes vencer do mal, mas vence o mal com o bem."' },
+        { referencia: "Isaías 41:10", texto: '"Não temas, porque eu sou contigo; não te assombres, porque eu sou teu Deus; eu te fortaleço, e te ajudo, e te sustento com a destra da minha justiça."' },
+        { referencia: "Salmos 91:1-2", texto: '"Aquele que habita no esconderijo do Altíssimo, à sombra do Onipotente descansará. Direi do Senhor: Ele é o meu Deus, o meu refúgio, a minha fortaleza, e nele confiarei."' },
+        { referencia: "Provérbios 3:5-6", texto: '"Confia no Senhor de todo o teu coração, e não te estribes no teu próprio entendimento. Reconhece-o em todos os teus caminhos, e ele endireitará as tuas veredas."' }
+    ];
+
+    const versiculoSorteado = bibliotecaVersiculos[Math.floor(Math.random() * bibliotecaVersiculos.length)];
+
+    const COR_TERMINAL = '#ffcc00'; // Amarelo Vivo
+    const COR_STATUS = '#8a95a5';   // Cinza corporativo
+
+    // ============================================================
+    // 2. POSICIONAMENTO E CENTRALIZAÇÃO ABSOLUTA DOS TEXTOS
+    // ============================================================
+    
+    // Título do Versículo (Eixo central exato x: largura/2)
+    this.add.text(larguraJogo / 2, alturaJogo / 2 - 100, versiculoSorteado.referencia, {
+        font: '24px "Courier New", monospace',
+        fill: COR_TERMINAL, 
+        fontStyle: 'bold',
+        letterSpacing: 2
     }).setOrigin(0.5);
 
-    // Texto da porcentagem do lado direito da barra
-    let textoPorcentagem = this.add.text(largura / 2 + 180, altura / 2 + 10, '0%', {
-        font: '16px "Courier New", monospace',
-        fill: '#e10606',
-        fontStyle: 'bold'
-    }).setOrigin(0, 0.5);
+    // Texto descritivo do Versículo (Eixo central e alinhamento interno centralizado)
+    this.add.text(larguraJogo / 2, alturaJogo / 2 - 20, versiculoSorteado.texto, {
+        font: '14px "Courier New", monospace',
+        fill: COR_STATUS,
+        fontStyle: 'italic',
+        align: 'center', // Alinha as linhas internamente ao centro
+        wordWrap: { width: 650 } // Largura máxima do bloco de parágrafo
+    }).setOrigin(0.5);
 
-    // 3. DESIGN DA BARRA DE CARREGAMENTO (Mais moderna/robusta)
+    // Porcentagem do carregamento posicionada centralizada diretamente abaixo do versículo
+    textoPorcentagemRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 50, '0%', {
+        font: '18px "Courier New", monospace',
+        fill: COR_TERMINAL,
+        fontStyle: 'bold'
+    }).setOrigin(0.5);
+
+    // Status de processos técnicos do motor gráfico
+    subTextoRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 115, 'Iniciando verificação de integridade...', {
+        font: '13px "Courier New", monospace',
+        fill: '#6272a4',
+        align: 'center'
+    }).setOrigin(0.5);
+
+    // ============================================================
+    // 3. DESIGN CENTRALIZADO DA BARRA DE CARREGAMENTO
+    // ============================================================
     let barraFundo = this.add.graphics();
     let barraContorno = this.add.graphics();
-    let barraProgresso = this.add.graphics();
+    barraProgressoRef = this.add.graphics();
 
-    // Fundo interno da barra (onde o vermelho vai preencher)
+    let larguraBarra = 400;
+    let alturaBarra = 16;
+    // O ponto X inicial da barra deve recuar metade do tamanho total da barra para ficar no meio
+    let xInicialBarra = larguraJogo / 2 - (larguraBarra / 2);
+    let yInicialBarra = alturaJogo / 2 + 75;
+
+    // Desenho do fundo interno da barra
     barraFundo.fillStyle(0x1a1f2c, 1);
-    barraFundo.fillRoundedRect(largura / 2 - 180, altura / 2, 340, 20, 4);
+    barraFundo.fillRoundedRect(xInicialBarra, yInicialBarra, larguraBarra, alturaBarra, 4);
 
-    // Borda estilizada com brilho simulado (linha vermelha escura)
-    barraContorno.lineStyle(2, 0x3d0b0b, 1);
-    barraContorno.strokeRoundedRect(largura / 2 - 182, altura / 2 - 2, 344, 24, 6);
+    // Desenho do contorno exterior protetor
+    barraContorno.lineStyle(2, 0x2d3748, 1);
+    barraContorno.strokeRoundedRect(xInicialBarra - 2, yInicialBarra - 2, larguraBarra + 4, alturaBarra + 4, 6);
 
-    // 4. LÓGICA DE ATRAZO DO CARREGAMENTO (Simular lentidão)
-    let progressoReal = 0;
-
+    // Eventos nativos de escuta do carregador
     this.load.on('progress', (value) => {
         progressoReal = value;
-        
-        // Mudar o subtexto dependendo da porcentagem para ficar mais realista
-        if (value > 0.3 && value < 0.7) {
-            subTexto.setText('Estabelecendo conexão segura...');
-        } else if (value >= 0.7 && value < 0.9) {
-            subTexto.setText('Sincronizando inventário e itens...');
-        } else if (value >= 0.9) {
-            subTexto.setText('Pronto para iniciar.');
-        }
     });
 
-    // Evento de atualização quadro a quadro (Update da própria cena de loading)
-    // Faz a barra subir devagar em vez de dar saltos rápidos
-    this.events.on('update', () => {
-        // Altere o número '0.005' para valores menores se quiser que demore AINDA MAIS
-        if (progressoSuave < progressoReal) {
-            progressoSuave += 0.005; 
-        }
-
-        // Garante que não passe de 100% na animação
-        if (progressoSuave > 1) {
-            progressoSuave = 1;
-        }
-
-        // Atualiza o texto visual de porcentagem
-        textoPorcentagem.setText(Math.floor(progressoSuave * 100) + '%');
-
-        // Desenha a barra preenchendo suavemente
-        barraProgresso.clear();
-        barraProgresso.fillStyle(0xe10606, 1); // Vermelho principal
-        
-        // Só desenha se o tamanho for maior que 0 para não dar erro gráfico
-        if (progressoSuave > 0) {
-            barraProgresso.fillRoundedRect(
-                largura / 2 - 177, 
-                altura / 2 + 3, 
-                334 * progressoSuave, 
-                14, 
-                2
-            );
-        }
+    this.load.on('complete', () => {
+        progressoReal = 1;
+        carregamentoConcluido = true;
     });
 
-    // 5. SEUS ASSETS REAIS (O Phaser vai carregá-los em segundo plano)
+    // ============================================================
+    // 4. CARREGAMENTO DOS SEUS ASSETS REAIS
+    // ============================================================
     this.load.image("cruz", "../assets/cruz.png");
     this.load.image("agua_benta", "../assets/agua_benta.png");
     this.load.image("mapa_fundo", "../assets/maps/cidade_fundo.png?v=10");
@@ -287,80 +295,120 @@ function loadingPreload() {
     this.load.image("fantasma3", "../assets/sprites/fantasma3.png");
     this.load.image("fantasma4", "../assets/sprites/fantasma4.png");
     this.load.image("fase2_fundo", "../assets/maps/fase2_fundo.png?v=1");
-    this.load.image("fase2_frente", "../assets/maps/fase2_frente.png?v=1");
-        // Baú
+    this.load.image("fase2_frente", "../assets/maps/fase2_frente.png?v=1"); 
     this.load.image("bau_fechado", "../assets/sprites/chests/bau_fechado.png");
-    this.load.spritesheet("bau_trancado", "../assets/sprites/chests/bau_trancado.png", {
-        frameWidth: 64,
-        frameHeight: 64
-    });
-    this.load.spritesheet("bau_abrindo", "../assets/sprites/chests/bau_abrindo.png", {
-        frameWidth: 64,
-        frameHeight: 64
-    });
-    this.load.image(
-        "estatua_checkpoint",
-        "../assets/sprites/checkpoints/estatua_checkpoint.png"
-    );
+    this.load.spritesheet("bau_trancado", "../assets/sprites/chests/bau_trancado.png", { frameWidth: 64, frameHeight: 64 });
+    this.load.spritesheet("bau_abrindo", "../assets/sprites/chests/bau_abrindo.png", { frameWidth: 64, frameHeight: 64 });
+    this.load.image("estatua_checkpoint", "../assets/sprites/checkpoints/estatua_checkpoint.png");
 }
 
 function loadingCreate() {
-    // 6. ADICIONA UM SEGUNDO ATRASO APÓS OS 100% (Efeito de finalização)
-    // Mesmo após os arquivos baixarem e a animação chegar ao fim, ele espera 1.5 segundos extras
+    // Estrutura de criação mantida limpa
+}
+
+// ========================================================================
+// ATUALIZAÇÃO DINÂMICA DA BARRA (VELOCIDADE REDUZIDA PARA LEITURA)
+// ========================================================================
+function loadingUpdate() {
+    larguraJogo = this.cameras.main.width;
+    alturaJogo = this.cameras.main.height;
+
+    // Diminuído de 0.012 para 0.003 (Ficou 4 vezes mais lento e suave!)
+    if (progressoSuave < progressoReal) {
+        progressoSuave += 0.003; 
+    }
+
+    // Só permite cravar 100% se o Phaser realmente terminou de baixar tudo
+    if (carregamentoConcluido && progressoSuave >= 0.95) {
+        progressoSuave = 1;
+    }
+
+    if (progressoSuave > 1) progressoSuave = 1;
+
+    // Atualiza texto da porcentagem
+    if (textoPorcentagemRef) {
+        textoPorcentagemRef.setText(Math.floor(progressoSuave * 100) + '%');
+    }
+
+    // Atualiza as frases técnicas baseadas no tempo
+    if (subTextoRef) {
+        if (progressoSuave < 0.2) subTextoRef.setText('Conectando ao terminal seguro...');
+        else if (progressoSuave < 0.5) subTextoRef.setText('Estabelecendo túnel de conexão...');
+        else if (progressoSuave < 0.8) subTextoRef.setText('Sincronizando dados globais e mapas...');
+        else if (progressoSuave < 1) subTextoRef.setText('Ajustando iluminação de ambiente e inventário...');
+    }
+
+    // Desenha a barra amarela centralizada
+    if (barraProgressoRef) {
+        let larguraBarraMax = 400;
+        let xInicialBarra = larguraJogo / 2 - (larguraBarraMax / 2);
+        let yInicialBarra = alturaJogo / 2 + 75;
+
+        barraProgressoRef.clear();
+        barraProgressoRef.fillStyle(0xffcc00, 1); 
+        
+        let larguraPreenchimento = (larguraBarraMax - 6) * progressoSuave;
+        if (larguraPreenchimento > 0) {
+            barraProgressoRef.fillRect(xInicialBarra + 3, yInicialBarra + 3, larguraPreenchimento, 10);
+        }
+    }
+
+    // Quando a animação visual atingir 100%, avisa o "loadingCreate" para iniciar o cronômetro de leitura
+    if (progressoSuave >= 1 && !this.prontoParaMudarCena) {
+        this.prontoParaMudarCena = true;
+    }
+}
+
+function loadingCreate() {
+    this.prontoParaMudarCena = false;
+
+    // Cronômetro que roda em segundo plano monitorando o fim do carregamento
     let verificarConclusao = this.time.addEvent({
-        delay: 50,
+        delay: 100,
         callback: () => {
-            if (progressoSuave >= 1) {
-                verificarConclusao.destroy();
-                
-                // Transição suave piscando antes de iniciar o jogo
-                this.cameras.main.fadeOut(500, 0, 0, 0);
-                this.cameras.main.once('camerafadeoutcomplete', () => {
-                let parametros = new URLSearchParams(window.location.search);
-                let slot = parametros.get("slot");
-                let loadMode = parametros.get("load");
+            // Se a barra chegou a 100% na tela
+            if (this.prontoParaMudarCena) {
+                verificarConclusao.destroy(); // Para o loop
 
-                try {
-                    if (
-                        typeof SaveManager !== "undefined" &&
-                        slot &&
-                        SaveManager.carregarCheckpoint(slot)
-                    ) {
-                        let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene
-                            ? SaveManager.estadoPendente.scene
-                            : "CenaJogo";
+                if (subTextoRef) subTextoRef.setText('Protocolo concluído. Iniciando em instantes...');
 
-                        this.scene.start(destino);
-                        return;
-                    }
+                // ⏳ ADICIONA UM ATRASO DE 3 SEGUNDOS (3000ms) para o jogador conseguir ler tudo fixo na tela
+                this.time.delayedCall(3000, () => {
+                    
+                    // Inicia o efeito clássico de sumiço da tela (Fade Out)
+                    this.cameras.main.fadeOut(500, 0, 0, 0);
+                    this.cameras.main.once('camerafadeoutcomplete', () => {
+                        
+                        let parametros = new URLSearchParams(window.location.search);
+                        let slot = parametros.get("slot");
+                        let loadMode = parametros.get("load");
 
-                    if (
-                        typeof SaveManager !== "undefined" &&
-                        loadMode === "auto" &&
-                        SaveManager.carregarAuto()
-                    ) {
-                        let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene
-                            ? SaveManager.estadoPendente.scene
-                            : "CenaJogo";
+                        try {
+                            if (typeof SaveManager !== "undefined" && slot && SaveManager.carregarCheckpoint(slot)) {
+                                let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+                                this.scene.start(destino);
+                                return;
+                            }
+                            if (typeof SaveManager !== "undefined" && loadMode === "auto" && SaveManager.carregarAuto()) {
+                                let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+                                this.scene.start(destino);
+                                return;
+                            }
+                            
+                            this.scene.start("CasaScene");
+                        } catch (erro) {
+                            console.error("Erro ao mudar de cena, forçando CasaScene:", erro);
+                            this.scene.start("CasaScene");
+                        }
+                    });
 
-                        this.scene.start(destino);
-                        return;
-                    }
-
-                    this.scene.start("CasaScene");
-
-                } catch (erro) {
-                    console.log("ERRO AO CARREGAR SAVE:", erro);
-
-                    // Se qualquer coisa der errado, o jogo começa normal pela casa.
-                    this.scene.start("CasaScene");
-                }
                 });
             }
         },
         loop: true
     });
 }
+
 
 
 
