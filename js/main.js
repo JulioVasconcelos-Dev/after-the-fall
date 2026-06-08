@@ -771,9 +771,9 @@ function create() {
             // - subida mais rápida
             // - pico maior
             // - decaimento um pouco mais lento
-            gain.gain.setValueAtTime(1.0001, now);
-            gain.gain.exponentialRampToValueAtTime(1.22, now + 0.015);
-            gain.gain.exponentialRampToValueAtTime(1.0001, now + 0.32);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
 
             osc.connect(filter);
             filter.connect(gain);
@@ -792,6 +792,19 @@ function create() {
             hud: {
             setLoucuraPercent: function (percent) {
                     let hudFrame = document.getElementById("hud-jogo");
+                    if (!hudFrame || !hudFrame.contentWindow) {
+                        // retry curto caso o iframe ainda não carregou
+                        try {
+                            window.setTimeout(() => {
+                                let hf = document.getElementById("hud-jogo");
+                                if (hf && hf.contentWindow && typeof hf.contentWindow.atualizarLoucura === "function") {
+                                    hf.contentWindow.atualizarLoucura(percent);
+                                }
+                            }, 50);
+                        } catch (e) {}
+                        return;
+                    }
+
 
                     // Debug ponte HUD
                     try {
