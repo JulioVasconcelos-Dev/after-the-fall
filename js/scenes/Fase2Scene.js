@@ -119,7 +119,12 @@ class Fase2Scene extends Phaser.Scene {
             up: Phaser.Input.Keyboard.KeyCodes.W,
             left: Phaser.Input.Keyboard.KeyCodes.A,
             down: Phaser.Input.Keyboard.KeyCodes.S,
-            right: Phaser.Input.Keyboard.KeyCodes.D
+            right: Phaser.Input.Keyboard.KeyCodes.D,
+
+            arrowUp: Phaser.Input.Keyboard.KeyCodes.UP,
+            arrowLeft: Phaser.Input.Keyboard.KeyCodes.LEFT,
+            arrowDown: Phaser.Input.Keyboard.KeyCodes.DOWN,
+            arrowRight: Phaser.Input.Keyboard.KeyCodes.RIGHT
         });
 
         jumpKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
@@ -266,13 +271,16 @@ class Fase2Scene extends Phaser.Scene {
         let canRun = shiftKey.isDown && stamina > 0 && !isExhausted;
         let speed = canRun ? 320 : 180;
     
-        if (cursors.left.isDown) {
+        const leftDown = cursors.left.isDown || cursors.arrowLeft.isDown;
+        const rightDown = cursors.right.isDown || cursors.arrowRight.isDown;
+
+        if (leftDown) {
             player.setVelocityX(-speed);
             player.setFlipX(true);
             playerDirection = -1;
             moving = true;
         }
-        else if (cursors.right.isDown) {
+        else if (rightDown) {
             player.setVelocityX(speed);
             player.setFlipX(false);
             playerDirection = 1;
@@ -281,18 +289,20 @@ class Fase2Scene extends Phaser.Scene {
         else {
             player.setVelocityX(0);
         }
+
     
         running = canRun && moving;
 
-        // ── Sistema de stamina ──────────────────────────────
+        // ── Sistema de stamina (reutiliza igual fase 1 / HUD / save) ──
         let delta = game.loop.delta / 1000;
         if (canRun) {
-            stamina = Math.max(0, stamina - 25 * delta);
+            stamina = Math.max(0, stamina - staminaDrain * delta);
             if (stamina === 0) isExhausted = true;
         } else {
-            stamina = Math.min(100, stamina + 10 * delta);
-            if (isExhausted && stamina >= 20) isExhausted = false;
+            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
         }
+
 
         // Atualiza a HUD
         try {
@@ -325,7 +335,7 @@ class Fase2Scene extends Phaser.Scene {
         }
 
         if (
-            (Phaser.Input.Keyboard.JustDown(cursors.up) ||
+            ((Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(cursors.arrowUp)) ||
             Phaser.Input.Keyboard.JustDown(jumpKey)) &&
             jumpCount < maxJumps
         ) {
@@ -336,6 +346,7 @@ class Fase2Scene extends Phaser.Scene {
                 stamina = Math.max(0, stamina - 20);
                 if (stamina === 0) isExhausted = true;
             }
+
         }
     
         // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)

@@ -592,7 +592,12 @@ function create() {
         up:    Phaser.Input.Keyboard.KeyCodes.W,
         left:  Phaser.Input.Keyboard.KeyCodes.A,
         down:  Phaser.Input.Keyboard.KeyCodes.S,
-        right: Phaser.Input.Keyboard.KeyCodes.D
+        right: Phaser.Input.Keyboard.KeyCodes.D,
+
+        arrowUp:    Phaser.Input.Keyboard.KeyCodes.UP,
+        arrowLeft:  Phaser.Input.Keyboard.KeyCodes.LEFT,
+        arrowDown:  Phaser.Input.Keyboard.KeyCodes.DOWN,
+        arrowRight: Phaser.Input.Keyboard.KeyCodes.RIGHT
     });
 
     jumpKey    = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
@@ -1068,7 +1073,7 @@ function update() {
 
     player.body.setVelocityX(0);
 
-    if (cursors.left.isDown) {
+    if (cursors.left.isDown || cursors.arrowLeft.isDown) {
         player.body.setVelocityX(-speed);
         player.setFlipX(true);
         playerDirection = -1;
@@ -1077,7 +1082,7 @@ function update() {
         } else {
             player.play("walk", true);
         }
-    } else if (cursors.right.isDown) {
+    } else if (cursors.right.isDown || cursors.arrowRight.isDown) {
         player.body.setVelocityX(speed);
         player.setFlipX(false);
         playerDirection = 1;
@@ -1086,7 +1091,7 @@ function update() {
         } else {
             player.play("walk", true);
         }
-    } else {
+    } else { 
         if (player.anims.currentAnim?.key !== "idle") {
             player.play("idle", true);
         }
@@ -1218,7 +1223,7 @@ function update() {
     }
 
     if (
-        (Phaser.Input.Keyboard.JustDown(cursors.up) ||
+        ((Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(cursors.arrowUp)) ||
         Phaser.Input.Keyboard.JustDown(jumpKey)) &&
         jumpCount < maxJumps
     ) {

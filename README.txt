@@ -121,3 +121,8 @@
     (13:12) fase 3 base implementada
     (19:21) checkpoint fase 2 implementado
     (21:52) Aprimoramento da tela de loading
+
+[08/06]
+    (17:43) setas e k adicionado
+    (17:44) sistema de stamina ajustado na fase 2
+    
