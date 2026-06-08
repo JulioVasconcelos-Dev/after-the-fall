@@ -2307,13 +2307,31 @@ function closePauseMenu() {
 function respawnPlayer() {
     playerHealth = 100;
 
+
+
+
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
         hudFrame.contentWindow.atualizarVida(playerHealth);
     }
 
     let respawn = SaveManager.getRespawnPoint();
-    player.setPosition(respawn.x, respawn.y);
+
+    // Se estiver na Fase 2, sempre reseta para o início da fase (canto esquerdo).
+    // Mantém checkpoint funcionando em fases diferentes.
+    try {
+        const fase2 = game && game.scene ? game.scene.getScene("Fase2Scene") : null;
+        if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
+            player.setPosition(0, 560);
+            if (player.body) player.body.setVelocity(0, 0);
+        } else {
+            player.setPosition(respawn.x, respawn.y);
+        }
+    } catch (e) {
+        player.setPosition(respawn.x, respawn.y);
+    }
+
+
     player.body.setVelocity(0, 0);
 
     // Se o player respawnar durante a Fase 2, reinicia o boss:

@@ -125,4 +125,4 @@
 [08/06]
     (17:43) setas e k adicionado
     (17:44) sistema de stamina ajustado na fase 2
-    
+    (17:56) respawn fase 2 reajustado
