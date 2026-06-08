@@ -842,7 +842,6 @@ function create() {
                                 // Se speechSynthesis existe, NÃO vamos tocar fallback automático.
                                 // Assim evitamos o caso "beep" infinito quando o navegador inicia a fala
                                 // (ou tenta iniciar mas bloqueia). Se o speech falhar de fato,
-                                // a exceção/catch acima vai cair no fallback.
                             } else {
                                 // fallback: som fake
                                 playVoicesHumanFake();
