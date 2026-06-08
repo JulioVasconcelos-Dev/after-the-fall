@@ -1067,34 +1067,29 @@ function update() {
     let delta = game.loop.delta / 1000;
 
     let wantsToRun = shiftKey.isDown;
-    let isMoving = cursors.left.isDown || cursors.right.isDown;
+    let isMoving = cursors.left.isDown || cursors.right.isDown || cursors.arrowLeft.isDown || cursors.arrowRight.isDown;
     let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
     let speed = canRun ? 320 : 200;
 
     player.body.setVelocityX(0);
 
-    if (cursors.left.isDown || cursors.arrowLeft.isDown) {
+    let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
+    let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
+
+    if (movingLeft) {
         player.body.setVelocityX(-speed);
         player.setFlipX(true);
         playerDirection = -1;
-        if (canRun) {
-            player.play("run", true);
-        } else {
-            player.play("walk", true);
-        }
-    } else if (cursors.right.isDown || cursors.arrowRight.isDown) {
+        if (canRun) player.play("run", true);
+        else player.play("walk", true);
+    } else if (movingRight) {
         player.body.setVelocityX(speed);
         player.setFlipX(false);
         playerDirection = 1;
-        if (canRun) {
-            player.play("run", true);
-        } else {
-            player.play("walk", true);
-        }
-    } else { 
-        if (player.anims.currentAnim?.key !== "idle") {
-            player.play("idle", true);
-        }
+        if (canRun) player.play("run", true);
+        else player.play("walk", true);
+    } else {
+        if (player.anims.currentAnim?.key !== "idle") player.play("idle", true);
     }
 
     if (canRun) {
@@ -1104,6 +1099,7 @@ function update() {
         stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
         if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     }
+
 
     var hudFrame = document.getElementById("hud-jogo");
     if (

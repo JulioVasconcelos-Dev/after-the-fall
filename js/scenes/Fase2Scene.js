@@ -266,32 +266,30 @@ class Fase2Scene extends Phaser.Scene {
         // ── Verificação de existência do player ────────────────
         if (!player) return;
 
-        let moving = false;
-        let running = false;
-        let canRun = shiftKey.isDown && stamina > 0 && !isExhausted;
+        let isMoving = cursors.left.isDown || cursors.right.isDown || cursors.arrowLeft.isDown || cursors.arrowRight.isDown;
+        let wantsToRun = shiftKey.isDown;
+        let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
         let speed = canRun ? 320 : 180;
-    
-        const leftDown = cursors.left.isDown || cursors.arrowLeft.isDown;
-        const rightDown = cursors.right.isDown || cursors.arrowRight.isDown;
 
-        if (leftDown) {
-            player.setVelocityX(-speed);
+        player.body.setVelocityX(0);
+
+        let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
+        let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
+
+        if (movingLeft) {
+            player.body.setVelocityX(-speed);
             player.setFlipX(true);
             playerDirection = -1;
-            moving = true;
-        }
-        else if (rightDown) {
-            player.setVelocityX(speed);
+        } else if (movingRight) {
+            player.body.setVelocityX(speed);
             player.setFlipX(false);
             playerDirection = 1;
-            moving = true;
-        }
-        else {
-            player.setVelocityX(0);
+        } else {
+            player.body.setVelocityX(0);
         }
 
-    
-        running = canRun && moving;
+        let running = canRun && (movingLeft || movingRight);
+
 
         // ── Sistema de stamina (reutiliza igual fase 1 / HUD / save) ──
         let delta = game.loop.delta / 1000;
@@ -312,18 +310,16 @@ class Fase2Scene extends Phaser.Scene {
             }
         } catch(e) {}
     
-        if (!moving) {
+        if (!isMoving) {
             if (player.anims.currentAnim?.key !== "idle") {
                 player.play("idle", true);
             }
-        }
-        else {
+        } else {
             if (running) {
                 if (player.anims.currentAnim?.key !== "run") {
                     player.play("run", true);
                 }
-            }
-            else {
+            } else {
                 if (player.anims.currentAnim?.key !== "walk") {
                     player.play("walk", true);
                 }

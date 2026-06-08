@@ -204,26 +204,30 @@ class Fase3Scene extends Phaser.Scene {
 
         if (!player) return;
 
-        let moving = false;
-        let running = false;
-        let canRun = shiftKey.isDown && stamina > 0 && !isExhausted;
+        let isMoving = cursors.left.isDown || cursors.right.isDown;
+        let wantsToRun = shiftKey.isDown;
+        let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
         let speed = canRun ? 320 : 180;
 
-        if (cursors.left.isDown) {
-            player.setVelocityX(-speed);
+        player.body.setVelocityX(0);
+
+        let movingLeft = cursors.left.isDown;
+        let movingRight = cursors.right.isDown;
+
+        if (movingLeft) {
+            player.body.setVelocityX(-speed);
             player.setFlipX(true);
             playerDirection = -1;
-            moving = true;
-        } else if (cursors.right.isDown) {
-            player.setVelocityX(speed);
+        } else if (movingRight) {
+            player.body.setVelocityX(speed);
             player.setFlipX(false);
             playerDirection = 1;
-            moving = true;
         } else {
-            player.setVelocityX(0);
+            player.body.setVelocityX(0);
         }
 
-        running = canRun && moving;
+        let running = canRun && (movingLeft || movingRight);
+
 
         let delta = game.loop.delta / 1000;
         if (canRun) {
@@ -243,7 +247,7 @@ class Fase3Scene extends Phaser.Scene {
             }
         } catch (e) {}
 
-        if (!moving) {
+        if (!isMoving) {
             if (player.anims.currentAnim?.key !== "idle") {
                 player.play("idle", true);
             }
