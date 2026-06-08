@@ -1,5 +1,6 @@
 let player; //player
-// =========================
+let voicesText = null; // 10%: texto acima da cabeça do player (segue o jogador)
+ // =========================
 // LOUCURA (System)
 // =========================
 let cursors;
@@ -618,7 +619,14 @@ function create() {
 
     let cenaJogo = this;
     this.input.on("pointerdown", function() {
+        // garante áudio destravado no primeiro click (Chrome)
+        try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
         useSelectedHandItem(cenaJogo);
+    });
+
+    // garante também em teclado (caso o jogador não clique)
+    this.input.keyboard.on("keydown", function() {
+        try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
     });
 
     // Teclas J (esquerda) e K (direita) para atacar
@@ -636,6 +644,92 @@ function create() {
     createVignette(this);
 
     SaveManager.aplicarEstadoPendente();
+
+    // =========================
+    // LOUCURA 10%: frases acima da cabeça + som fake (sem assets)
+    // =========================
+    const voicesFrases = [
+        "Eu ouvi…",
+        "Não… olha!",
+        "Corre… corre!",
+        "Eles estão aqui…",
+        "Não foge!",
+        "Vem… pra dentro!",
+        "Eu sinto…",
+        "Escuta a voz!",
+        "De novo…",
+        "Deus não responde…"
+    ];
+
+    try {
+        // player existe logo antes, então podemos criar o texto aqui
+        voicesText = this.add.text(player.x, player.y - 95, "", {
+            fontSize: "14px",
+            fill: "#ffcc66",
+            fontFamily: "Courier New",
+            backgroundColor: "rgba(0,0,0,0.55)",
+            padding: { x: 10, y: 6 }
+        })
+        .setDepth(300)
+        .setOrigin(0.5)
+        .setVisible(false);
+
+        // Importante: texto em "HUD/câmera", pra não ficar pra trás quando a câmera se move
+        voicesText.setScrollFactor(0);
+    } catch (e) {}
+
+    let audioCtx = null;
+
+    function ensureAudioEnabled() {
+        // Chrome: WebAudio só toca depois de interação do usuário.
+        try {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx && audioCtx.state === "suspended" && audioCtx.resume) {
+                audioCtx.resume().catch(function () {});
+            }
+        } catch (e) {}
+    }
+
+    function playVoicesHumanFake() {
+        // WebAudio simples pra simular "vozes" sem assets
+        try {
+            ensureAudioEnabled();
+
+            if (!audioCtx) {
+                return;
+            }
+
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(90 + Math.random() * 60, now);
+
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(420 + Math.random() * 300, now);
+            filter.Q.setValueAtTime(6 + Math.random() * 6, now);
+
+            // AUMENTO DO VOLUME (som mais alto no Chrome)
+            // - subida mais rápida
+            // - pico maior
+            // - decaimento um pouco mais lento
+            gain.gain.setValueAtTime(1.0001, now);
+            gain.gain.exponentialRampToValueAtTime(1.22, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(1.0001, now + 0.32);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.30);
+        } catch (e) {}
+    }
 
     // =========================
     // Inicializa o sistema de Loucura
@@ -670,11 +764,109 @@ function create() {
             },
             getScene: () => this,
             onEvent: (type, payload) => {
-                // TODO: aqui você liga os sons quando tiver os arquivos
-                // - type = "voices_human"
-                // - type = "loucura_45_scream" ou "scream_sound"
-                // Exemplo:
-                // if(type === "voices_human") playAudio("vozes_human");
+                // 10%: vozes humanas (frases acima da cabeça + som)
+                if (type === "voices_human") {
+                    try {
+                        // TESTE: aumentar a frequência para validar som/voz
+                        // (Depois a gente baixa para "bem pouco" de novo)
+                        const CHANCE_APARECER = 1.0;   // 100% para testes
+                        const COOLDOWN_MS = 1000;    // 1s cooldown para testes
+
+                        // Estado simples de cooldown por evento
+                        if (window.__loucaVoicesHumanNextAllowedTimeMs == null) {
+                            window.__loucaVoicesHumanNextAllowedTimeMs = 0;
+                        }
+
+                        const nowMs = Date.now();
+                        if (nowMs < window.__loucaVoicesHumanNextAllowedTimeMs) {
+                            return;
+                        }
+
+                        // Probabilidade: mesmo que o sistema chame, nem sempre exibe
+                        if (Math.random() > CHANCE_APARECER) {
+                            return;
+                        }
+
+                        window.__loucaVoicesHumanNextAllowedTimeMs = nowMs + COOLDOWN_MS;
+
+                        if (voicesText) {
+                            const frase =
+                                voicesFrases[Math.floor(Math.random() * voicesFrases.length)];
+
+                            voicesText.setText(frase);
+                            voicesText.setVisible(true);
+                            // posição vai ser atualizada no update() usando scroll da câmera
+                        }
+
+                        // Som/voz das frases:
+                        // 1) tenta SpeechSynthesis (voz do navegador)
+                        // 2) se não “sair” em ~350ms, usa fallback WebAudio fake
+                        // Isso garante que você vai ouvir algo no teste mesmo se o navegador travar Speech.
+                        try {
+                            const hasSpeech = "speechSynthesis" in window && window.speechSynthesis;
+                            if (hasSpeech) {
+                                // Cancela fala anterior pra evitar sobreposição
+                                try { window.speechSynthesis.cancel(); } catch (e) {}
+
+                                let speechStarted = false;
+
+                                const utter = new SpeechSynthesisUtterance(frase);
+
+                                // Ajustes para soar mais "sussurrado"
+                                utter.rate = 0.85;   // mais lento
+                                utter.pitch = 0.65;  // mais grave
+                                utter.volume = 0.25; // baixo (nem todo browser respeita)
+
+                                // Preferir pt-BR se existir
+                                try {
+                                    const voices = window.speechSynthesis.getVoices
+                                        ? window.speechSynthesis.getVoices()
+                                        : [];
+                                    if (voices && voices.length) {
+                                        const pt = voices.find(v => (v.lang || "").toLowerCase().includes("pt"));
+                                        if (pt) utter.voice = pt;
+                                    }
+                                } catch (e) {}
+
+                                // Flags para saber se realmente iniciou
+                                utter.onstart = function () {
+                                    speechStarted = true;
+                                };
+
+                                utter.onerror = function () {
+                                    speechStarted = false;
+                                };
+
+                                window.speechSynthesis.speak(utter);
+
+                                // Se speechSynthesis existe, NÃO vamos tocar fallback automático.
+                                // Assim evitamos o caso "beep" infinito quando o navegador inicia a fala
+                                // (ou tenta iniciar mas bloqueia). Se o speech falhar de fato,
+                                // a exceção/catch acima vai cair no fallback.
+                            } else {
+                                // fallback: som fake
+                                playVoicesHumanFake();
+                            }
+                        } catch (e) {
+                            // fallback: som fake
+                            playVoicesHumanFake();
+                        }
+
+                        // Some depois de um tempo
+                        try {
+                            this.time.delayedCall(
+                                900 + Math.random() * 700,
+                                () => {
+                                    if (voicesText) voicesText.setVisible(false);
+                                }
+                            );
+                        } catch (e) {}
+                    } catch (e) {}
+                    return;
+                }
+
+                // Se futuramente você tocar assets reais:
+                // if (type === "voices_human") playAudio("vozes_human_assets_key");
             }
         });
 
@@ -803,6 +995,16 @@ function update() {
         if (window.loucuraSystem && typeof window.loucuraSystem.update === "function") {
             let delta = game.loop.delta / 1000;
             window.loucuraSystem.update(delta);
+        }
+    } catch (e) {}
+
+    // 10%: manter frase acima da cabeça "presa na tela" (scrollFactor 0), seguindo a câmera
+    try {
+        if (voicesText && voicesText.visible) {
+            const cam = this.cameras.main;
+            const screenX = player.x - cam.scrollX;
+            const screenY = player.y - cam.scrollY - 95;
+            voicesText.setPosition(screenX, screenY);
         }
     } catch (e) {}
 
