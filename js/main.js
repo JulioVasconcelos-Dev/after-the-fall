@@ -227,14 +227,13 @@ function loadingPreload() {
         letterSpacing: 2
     }).setOrigin(0.5);
 
-    // Texto descritivo do Versículo (Eixo central e alinhamento interno centralizado)
+// Texto descritivo do Versículo (Nova fonte Georgia estilizada e elegante)
     this.add.text(larguraJogo / 2, alturaJogo / 2 - 20, versiculoSorteado.texto, {
-        font: '14px "Courier New", monospace',
+        font: 'italic 22px "Georgia", serif', // Troca para Georgia (mais elegante e bonita)
         fill: COR_STATUS,
-        fontStyle: 'italic',
-        align: 'center', // Alinha as linhas internamente ao centro
-        wordWrap: { width: 650 } // Largura máxima do bloco de parágrafo
-    }).setOrigin(0.5);
+        align: 'center', 
+        wordWrap: { width: 900 } 
+    }).setOrigin(0.5);;
 
     // Porcentagem do carregamento posicionada centralizada diretamente abaixo do versículo
     textoPorcentagemRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 50, '0%', {
