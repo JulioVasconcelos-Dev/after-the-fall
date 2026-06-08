@@ -127,3 +127,4 @@
     (17:44) sistema de stamina ajustado na fase 2
     (17:56) respawn fase 2 reajustado
     (18:05) sistema de correr com setas adicionados na fase 1 e 2
+    (19:52) agora na tela de loading e gerado um versículo aleatório
