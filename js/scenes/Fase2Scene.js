@@ -83,23 +83,6 @@ class Fase2Scene extends Phaser.Scene {
             repeat: -1
         });
 
-        // ==============================================================
-        // 4. CRIAÇÃO DO PLAYER
-        // ==============================================================
-        player = this.physics.add.sprite(300, 560, "player_idle_novo", 0);
-        player.setDepth(10);
-        player.setScale(2); 
-        player.body.setSize(40, 72); 
-        player.body.setOffset(20, 8);
-        player.body.setAllowGravity(true);
-        player.body.setCollideWorldBounds(true); // Faz o player colidir com o fim do mapa
-
-        playerDirection = 1;
-
-        player.play("idle");
-
-        this.physics.add.collider(player, ground);
-
         // ===============================================================
         // PLATAFORMAS (2) - colisão com Player e Boss
         // Edite TAMANHO e POSIÇÃO separadamente aqui:
@@ -118,7 +101,6 @@ class Fase2Scene extends Phaser.Scene {
             0
         );
         this.physics.add.existing(plataforma1, true);
-        this.physics.add.collider(player, plataforma1);
 
         // Plataforma 2
         plataforma2 = this.add.rectangle(
@@ -130,6 +112,27 @@ class Fase2Scene extends Phaser.Scene {
             0
         );
         this.physics.add.existing(plataforma2, true);
+
+        // ==============================================================
+        // 4. CRIAÇÃO DO PLAYER
+        // ==============================================================
+        const playerSpawnX = plataforma1.x;
+        const playerSpawnY = plataforma1.y - 102; // topo da plataforma 1 + ajuste de 50px
+
+        player = this.physics.add.sprite(playerSpawnX, playerSpawnY, "player_idle_novo", 0);
+        player.setDepth(10);
+        player.setScale(2);
+        player.body.setSize(40, 72);
+        player.body.setOffset(20, 8);
+        player.body.setAllowGravity(true);
+        player.body.setCollideWorldBounds(true); // Faz o player colidir com o fim do mapa
+
+        playerDirection = 1;
+
+        player.play("idle");
+
+        this.physics.add.collider(player, ground);
+        this.physics.add.collider(player, plataforma1);
         this.physics.add.collider(player, plataforma2);
 
         // ==============================================================
