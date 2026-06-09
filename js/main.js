@@ -1134,6 +1134,16 @@ function create() {
         console.warn("[LOUCURA] LoucuraSystem no window?", typeof window !== "undefined" ? !!window.LoucuraSystem : false);
     }
 
+    // Pré-carrega o áudio do terremoto na primeira interação (desbloqueio do browser)
+    this.input.once('pointerdown', function() {
+        if (window.loucuraSystem && !window.loucuraSystem._shakeSfxPlayer) {
+            window.loucuraSystem._shakeSfxPlayer = new Audio('../assets/sprites/SomDeTerremoto.mp3');
+            window.loucuraSystem._shakeSfxPlayer.preload = 'auto';
+            window.loucuraSystem._shakeSfxPlayer.load();
+        }
+    });
+
+
         // ── Barreira e transição no fim do mapa ──────────────────
     let barreiraFim = this.add.rectangle(
     8250,
@@ -1260,6 +1270,23 @@ function update() {
             voicesText.setPosition(screenX, screenY);
         }
     } catch (e) {}
+
+    // Sync extra de HUD da Loucura (corrige timing entre cena/iframe)
+    try {
+        if (
+            window.loucuraSystem &&
+            typeof window.loucuraSystem.getPercent === "function" &&
+            window.loucuraSystem.opts &&
+            window.loucuraSystem.opts.hud
+        ) {
+            const hudFrame = document.getElementById("hud-jogo");
+            if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
+                const p = window.loucuraSystem.getPercent();
+                hudFrame.contentWindow.atualizarLoucura(p);
+            }
+        }
+    } catch (e) {}
+
 
     // velocidade horizontal
     //=========================

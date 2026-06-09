@@ -182,7 +182,6 @@ Adições atuais:
     -> checkpoints === Adicionado
         -> ajustar bug da estamina === Adicionado
     -> fazer aparecer que ja tem save no slot hora que for salvar checkpoint === Adicionado
-====================================================================================================
 
         -> ajustar bug do inventário == Adicionado
             (almas devolvidas e power ups retirados)
@@ -193,9 +192,6 @@ Adições atuais:
     -> arrumar fantasma bugado == adicionado
     -> remover colisão player e mob == adicionado
     -> arrumar final da fase == adicionado
-    -> combo de ataque
-    -> upgrades visuais da espada
-    -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
     -> sistema de drop (fantasminha tem chance de dropar itens) == adicionado
     -> fase do boss inicial (tutorial)
         -> cenário === adicionado
@@ -205,8 +201,13 @@ Adições atuais:
         -> adicionar boss
         -> adicionar mecanicas
         -> barra de vida superior
-    -> fase intermediária
-        -> mais uma variação de fantasma
+====================================================================================================
+    -> combo de ataque
+    -> upgrades visuais da espada
+    -> Pool de inimigos — em vez de criar e destruir, reutilizar objetos. Melhora performance quando tiver muitos inimigos na tela.
+    -> controles ajuste
+    -> criar sistema pro inventário não poder ser aberto na fase do boss
+        -> finge q é mecanica por conta da limitação
     -> fase do boss principal
         -> cenário
         -> adicionar boss
