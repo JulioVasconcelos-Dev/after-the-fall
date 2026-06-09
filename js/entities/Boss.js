@@ -62,7 +62,7 @@ class Boss {
 
         // ── DETECÇÃO ──────────────────────────────────────────
         this.detectRange = 1100;
-        this.attackRangeY = 180;    // tolerância vertical para atacar
+        this.attackRangeY = 360;    // tolerância vertical para atacar (aumentado)
 
         // ── STATUS ────────────────────────────────────────────
         this.isDead = false;
