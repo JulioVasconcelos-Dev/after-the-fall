@@ -100,6 +100,38 @@ class Fase2Scene extends Phaser.Scene {
 
         this.physics.add.collider(player, ground);
 
+        // ===============================================================
+        // PLATAFORMAS (2) - colisão com Player e Boss
+        // Edite TAMANHO e POSIÇÃO separadamente aqui:
+        // ===============================================================
+
+        let plataforma1;
+        let plataforma2;
+
+        // Plataforma 1
+        plataforma1 = this.add.rectangle(
+            /* x */ 120,
+            /* y */ 405,
+            /* largura */ 220,
+            /* altura */ 24,
+            0xffffff,
+            0
+        );
+        this.physics.add.existing(plataforma1, true);
+        this.physics.add.collider(player, plataforma1);
+
+        // Plataforma 2
+        plataforma2 = this.add.rectangle(
+            /* x */ 1610,
+            /* y */ 405,
+            /* largura */ 260,
+            /* altura */ 24,
+            0xffffff,
+            0
+        );
+        this.physics.add.existing(plataforma2, true);
+        this.physics.add.collider(player, plataforma2);
+
         // ==============================================================
         // 5. RESTO DO CÓDIGO
         // ==============================================================
@@ -216,6 +248,10 @@ class Fase2Scene extends Phaser.Scene {
             speed: 150,
             worldWidth: this.worldWidth
         });
+
+        // Collide Boss com as plataformas
+        this.physics.add.collider(this.boss, plataforma1);
+        this.physics.add.collider(this.boss, plataforma2);
 
         // Referência acessível pelo main.js (onde fica respawnPlayer())
         window.__bossFase2 = this.boss;
