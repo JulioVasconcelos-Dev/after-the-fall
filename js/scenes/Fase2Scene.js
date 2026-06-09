@@ -102,6 +102,9 @@ class Fase2Scene extends Phaser.Scene {
         );
         this.physics.add.existing(plataforma1, true);
 
+        this.playerSpawnX = plataforma1.x;
+        this.playerSpawnY = plataforma1.y - 102; // topo da plataforma 1 + ajuste de 50px
+
         // Plataforma 2
         plataforma2 = this.add.rectangle(
             /* x */ 1610,
@@ -116,10 +119,7 @@ class Fase2Scene extends Phaser.Scene {
         // ==============================================================
         // 4. CRIAÇÃO DO PLAYER
         // ==============================================================
-        const playerSpawnX = plataforma1.x;
-        const playerSpawnY = plataforma1.y - 102; // topo da plataforma 1 + ajuste de 50px
-
-        player = this.physics.add.sprite(playerSpawnX, playerSpawnY, "player_idle_novo", 0);
+        player = this.physics.add.sprite(this.playerSpawnX, this.playerSpawnY, "player_idle_novo", 0);
         player.setDepth(10);
         player.setScale(2);
         player.body.setSize(40, 72);
