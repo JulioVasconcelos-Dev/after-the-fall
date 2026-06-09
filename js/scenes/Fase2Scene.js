@@ -233,11 +233,11 @@ class Fase2Scene extends Phaser.Scene {
 
         // ==============================================================
         // 6. BOSS — Spawna o boss da Fase 2
-        // Sprite 128x128, posicionado no chão (y do sprite = groundY - half height)
+        // Sprite 128x128, posicionado sobre a plataforma 2
         // O boss aparece apenas na Fase 2 e é alvejado pelo playerAttack()
         // ==============================================================
-        let bossSpawnX = this.worldWidth - 350;
-        let bossSpawnY = 560;  // displaySize 160x160 → sprite.bottom = y+80 = 640 (topo do chão)
+        let bossSpawnX = plataforma2.x - 50;
+        let bossSpawnY = plataforma2.y - 300; // topo da plataforma 2 - half boss height (80) - 12/2
 
         // Guarda o spawn para resetar o boss quando o player morrer/respawnar na Fase 2
         this.bossSpawnX = bossSpawnX;
@@ -253,8 +253,8 @@ class Fase2Scene extends Phaser.Scene {
         });
 
         // Collide Boss com as plataformas
-        this.physics.add.collider(this.boss, plataforma1);
-        this.physics.add.collider(this.boss, plataforma2);
+        this.physics.add.collider(this.boss.sprite, plataforma1);
+        this.physics.add.collider(this.boss.sprite, plataforma2);
 
         // Referência acessível pelo main.js (onde fica respawnPlayer())
         window.__bossFase2 = this.boss;
