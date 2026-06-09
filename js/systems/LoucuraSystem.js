@@ -10,69 +10,66 @@
  *    30%  -> tela começa a mexer (shake)
  *    45%  -> gameplay errado aleatório (ataque/correr/pulo/grito probabilístico)
  *
- * Integração com seu código (hooks opcionais):
- * - Você pode passar:
- *    - hud: { setLoucuraPercent(percent) } (via iframe HUD)
- *    - onEvent: callback(type, payload)
- *    - playerHooks:
- *        - blockAttack(durationMs)
- *        - disableRun(durationMs)  (ou setDisableRun(true, durationMs))
- *        - cancelJumpOnce()
- *        - setScreamActive(durationMs)
- * - Caso seus hooks não existam, o sistema só dispara efeitos visuais (shake/DOM/texto se houver).
+ * Integração (hooks opcionais):
+ * - opts.hud: { setLoucuraPercent(percent) }  OU { atualizarLoucura(percent) }
+ * - opts.playerHooks:
+ *    - blockAttack(durationMs)
+ *    - disableRun(durationMs)
+ *    - cancelJumpOnce()
+ *    - setScreamActive(durationMs)
+ * - opts.getScene(): Phaser.Scene (para aplicar shake na camera)
+ * - opts.onEvent(type, payload)
  */
 class LoucuraSystem {
     /**
      * @param {object} opts
-     * @param {object} [opts.hud] - { setLoucuraPercent(percent) }
-     * @param {function(string, any):void} [opts.onEvent] - onEvent(type, payload)
-     * @param {object} [opts.playerHooks] - hooks para afetar gameplay
-     * @param {function():Phaser.Scene} [opts.getScene] - opcional para shake/câmera
+     * @param {object} [opts.hud]
+     * @param {(type:string, payload:any)=>void} [opts.onEvent]
+     * @param {object} [opts.playerHooks]
+     * @param {()=>Phaser.Scene} [opts.getScene]
      */
     constructor(opts = {}) {
         this.opts = opts;
 
-        this.loucura = 0; // 0..cap (sempre numérico)
+        this.loucura = 0;
         this.capNormal = 70;
         this.capBossFinal = 100;
 
         this.bossFinalMode = false;
-
-        // Garantia: cap nunca pode ficar undefined (senão add() vira NaN)
         this.cap = this.capNormal;
 
-        // Flags para garantir que eventos por threshold disparem 1 vez ao cruzar
         this.triggered = {
             t10: false,
             t30: false,
             t45: false
         };
 
-        // Estado contínuo
+        // Você pediu para começar testando só o 30% primeiro.
+        // Depois liberamos 45%.
+        this.enableOnly30Percent = false;
+
+        // Shake (30%+)
         this.shakeActive = false;
-        this.shakeIntensity = 0; // 0..1
+        this._shakeCycleStartAt = null;
+        this._shakeCycleIndex = 0;
+        this._shakeBurstDurationMs = 0;
+        this._shakeRestDurationMs = 0;
+        this._lastShakeAt = 0;
 
-        // Para efeitos do 45% (controle probabilístico em update)
-        this._lastTick45 = 0;
-        this._tickInterval45Ms = 250; // "ticks" para tentar efeitos aleatórios
+        // Som MP3 do terremoto (som disparado em pulso)
+        this._shakeSfxPlayer = null;
 
-        // Ex.: grito: em 45% chance maior que em 10/30; mas ainda assim aleatório
-        // tudo ajustável/ comentado para você editar depois
-        this._screamChancePerTick45 = 0.10; // 10% a cada tick no 45%
-        this._maxInfoPercentBeforeScream100 = 70; // só para manter consistência de feedback (você já decidiu)
-
-        // Gameplay flags (se os hooks existirem, usamos. Senão, ignoramos)
-        this._forcedStopMoveUntil = 0;
-        this._forcedDisableRunUntil = 0;
-        this._forcedBlockAttackUntil = 0;
-        this._forcedCancelJumpOnce = false;
-
-        // Áudio/visual (opcional)
+        // Voicess humanas (10%+)
         this._lastVoicesAt = 0;
-        this._voicesIntervalMs = 2200; // a cada ~2.2s quando >=10
+        this._voicesIntervalMs = 2200;
 
-        // Callback interno de evento
-        this._onEvent = typeof opts.onEvent === 'function' ? opts.onEvent : null;
+        // Gameplay aleatório (45%+)
+        this._lastTick45 = 0;
+        this._tickInterval45Ms = 250;
+
+        this._screamChancePerTick45 = 0.10;
+
+        this._eventCallback = typeof opts.onEvent === 'function' ? opts.onEvent : null;
         this._getScene = typeof opts.getScene === 'function' ? opts.getScene : null;
     }
 
@@ -81,68 +78,41 @@ class LoucuraSystem {
         return Number.isFinite(p) ? p : 0;
     }
 
+    // Mantido com o nome que você mencionou (boss final)
     setBossFinalModeEnabled(enabled) {
         this.bossFinalMode = !!enabled;
+        this._setCap(this.bossFinalMode ? this.capBossFinal : this.capNormal);
+    }
 
-        // Quando entrar em boss final, não resetamos triggered:
-        // eventos de 10/30/45 podem ter acontecido antes.
-        // Mas se você preferir retrigger (nunca recomendado), dá pra resetar.
-        if (this.bossFinalMode) {
-            this._setCap(this.capBossFinal);
-        } else {
-            this._setCap(this.capNormal);
-        }
+    // Alias (se alguma cena chamar por outro nome)
+    enableBossFinalMode() {
+        this.setBossFinalModeEnabled(true);
     }
 
     _setCap(cap) {
         this.cap = cap;
-        // clamp imediato
         this.loucura = Math.max(0, Math.min(this.loucura, this.cap));
         this._syncHud();
     }
 
-    /**
-     * Soma loucura. Durante jogo normal, respeita cap=70.
-     * @param {number} amount
-     */
     add(amount) {
         if (typeof amount !== 'number' || !isFinite(amount) || amount <= 0) return;
 
         const prev = this.loucura;
-
-        // Debug
-        console.log("[LOUCURA] add() chamado:", {
-            amount,
-            prev,
-            cap: this.cap,
-            bossFinalMode: this.bossFinalMode,
-            typeOfCap: typeof this.cap
-        });
-
         this.loucura = prev + amount;
-
-        // clamp por regra
         this.loucura = Math.max(0, Math.min(this.loucura, this.cap));
-
-        console.log("[LOUCURA] add() depois do clamp:", {
-            loucura: this.loucura,
-            capNow: this.cap,
-            isFiniteLou: Number.isFinite(this.loucura)
-        });
 
         this._syncHud();
         this._checkThresholds(prev, this.loucura);
     }
 
-    /**
-     * (Opcional) define loucura exata (respeitando cap).
-     */
     setValue(percent) {
         const p = Number(percent);
         if (!isFinite(p)) return;
 
         const prev = this.loucura;
         this.loucura = Math.max(0, Math.min(p, this.cap));
+
         this._syncHud();
         this._checkThresholds(prev, this.loucura);
     }
@@ -151,237 +121,228 @@ class LoucuraSystem {
         const hud = this.opts.hud;
         if (!hud) return;
 
-        // Blindagem: se por algum motivo virou NaN, resetar para 0
         const p = Number(this.loucura);
-        if (!Number.isFinite(p)) {
-            console.warn("[LOUCURA] _syncHud: loucura não finita, resetando para 0. Valor:", this.loucura);
-            this.loucura = 0;
-        }
-
-        const percentToSend = this.loucura;
-
-        // Debug HUD
-        console.log("[LOUCURA] _syncHud:", {
-            loucura: this.loucura,
-            percentToSend,
-            hudHasSetLoucuraPercent: typeof hud.setLoucuraPercent === "function",
-            hudHasAtualizarLoucura: typeof hud.atualizarLoucura === "function"
-        });
+        if (!Number.isFinite(p)) return;
 
         if (typeof hud.setLoucuraPercent === 'function') {
-            console.log("[LOUCURA] _syncHud: chamando setLoucuraPercent com:", percentToSend);
-            hud.setLoucuraPercent(percentToSend);
+            hud.setLoucuraPercent(p);
         } else if (typeof hud.atualizarLoucura === 'function') {
-            // compatibilidade alternativa
-            console.log("[LOUCURA] _syncHud: chamando atualizarLoucura com:", percentToSend);
-            hud.atualizarLoucura(percentToSend);
+            hud.atualizarLoucura(p);
         }
     }
 
     _onEvent(type, payload) {
-        if (this._onEvent) {
-            try { this._onEvent(type, payload); } catch (e) {}
+        if (!this._eventCallback) return;
+        try {
+        this._eventCallback(type, payload);
+        } catch (e) {
+            // silencioso
         }
     }
 
     _checkThresholds(prev, current) {
-        // 10%
         if (!this.triggered.t10 && prev < 10 && current >= 10) {
             this.triggered.t10 = true;
             this._onEvent('loucura_10', { percent: current });
-            this._startVoices();
         }
 
-        // 30%
         if (!this.triggered.t30 && prev < 30 && current >= 30) {
             this.triggered.t30 = true;
-            this._onEvent('loucura_30', { percent: current });
             this.shakeActive = true;
+            this._onEvent('loucura_30', { percent: current });
         }
 
-        // 45%
         if (!this.triggered.t45 && prev < 45 && current >= 45) {
             this.triggered.t45 = true;
             this._onEvent('loucura_45', { percent: current });
-            this._lastTick45 = 0; // zera para começar a tickar logo
+            this._lastTick45 = 0;
         }
     }
 
-    _startVoices() {
-        // Nada a fazer aqui além de habilitar lógica em update()
-        // (já que o sistema fica repetindo com intervalos).
-        this._lastVoicesAt = 0;
-    }
-
-    /**
-     * Loop por frame.
-     * @param {number} dtSeconds
-     */
     update(dtSeconds) {
-        // dtSeconds pode ser 0..?
         const dtMs = dtSeconds * 1000;
 
-        // Shake intensifica com percent >= 30
-        if (this.shakeActive && this.loucura >= 30) {
-            // intensidade 30..cap -> 0..1
-            const denom = Math.max(1, this.cap);
-            this.shakeIntensity = Math.max(0, Math.min(1, (this.loucura - 30) / (denom - 30)));
-
-            this._applyCameraShake(this.shakeIntensity);
-        } else {
-            // opcional: parar shake quando abaixo de 30
-            // (no seu jogo, a loucura só sobe, então geralmente não volta)
-            this.shakeIntensity = 0;
-        }
-
-        // Voicess humanas (10%+): efeito a cada intervalo
+        // Voicess humanas 10%+
         if (this.loucura >= 10) {
             this._tickVoices();
         }
 
-        // Efeitos gameplay aleatórios no 45%+
-        if (this.loucura >= 45) {
+        // Shake 30%+
+        if (this.shakeActive && this.loucura >= 30) {
+            this._tickShake();
+        }
+
+        // Gameplay aleatório 45%+
+        if (!this.enableOnly30Percent && this.loucura >= 45) {
             this._tickGameplay45(dtMs);
         }
     }
 
+    _tickVoices() {
+        const now = Date.now();
+        if (now - this._lastVoicesAt < this._voicesIntervalMs) return;
+        this._lastVoicesAt = now;
+        this._onEvent('voices_human', { percent: this.loucura });
+    }
+
+    _tickShake() {
+        // reset ciclo quando começa (evita NaN e comportamento estranho)
+        const now = Date.now();
+        if (this._shakeCycleStartAt == null) {
+            this._shakeCycleStartAt = now;
+            this._shakeCycleIndex = 0;
+            this._shakeBurstDurationMs = 3000;
+            this._shakeRestDurationMs = 1200;
+            this._lastShakeAt = 0;
+        }
+
+        const elapsed = now - this._shakeCycleStartAt;
+        const inBurstWindow = elapsed <= this._shakeBurstDurationMs;
+
+        const burstIntervalMs = 85;
+        const t = Math.max(0, Math.min(1, (this.loucura - 30) / 40)); // 30..70 => 0..1
+
+        if (elapsed > (this._shakeBurstDurationMs + this._shakeRestDurationMs)) {
+            this._shakeCycleIndex++;
+            this._shakeCycleStartAt = now;
+
+            const extraBurst = Math.round(700 * t * Math.min(1, this._shakeCycleIndex));
+            this._shakeBurstDurationMs = 2600 + extraBurst;
+
+            const restBase = 15000;
+            const restMin = 7000;
+            this._shakeRestDurationMs = Math.max(restMin, restBase - Math.round((restBase - restMin) * t));
+        }
+
+        if (!inBurstWindow) return;
+        if (now - this._lastShakeAt < burstIntervalMs) return;
+        this._lastShakeAt = now;
+
+        // chance maior dentro do burst
+        const pulseChance = 0.80 + t * 0.18;
+        if (Math.random() >= pulseChance) return;
+
+        const after50Boost = Math.max(0, (t - 0.5) / 0.5);
+        const intensity = 0.7 + t * 0.25 + after50Boost * 0.35; // ~0.7..~1.3
+
+        this._applyCameraShake(intensity);
+        this._playShakePulseMp3(this._shakeBurstDurationMs)
+    }
+
+
+
+    _playShakePulseMp3(burstDurationMs) {
+    try {
+        const src = '../assets/sprites/SomDeTerremoto.mp3?v=1';
+
+        if (!this._shakeSfxPlayer) {
+            this._shakeSfxPlayer = new Audio(src);
+            this._shakeSfxPlayer.preload = 'auto';
+            this._shakeSfxPlayer.load();
+        }
+
+        const a = this._shakeSfxPlayer;
+
+        // Se já está tocando, não reinicia
+        if (!a.paused) return;
+
+        // Pega uma parte aleatória do áudio (entre 0s e 8s do arquivo)
+        const totalDuracao = a.duration || 15;
+        const maxInicio = Math.max(0, totalDuracao - (burstDurationMs / 1000) - 0.5);
+        a.currentTime = Math.random() * maxInicio;
+
+        // Volume baixo
+        a.volume = 0.25;
+
+        a.play().catch((err) => {
+            console.warn('[LOUCURA] Áudio bloqueado:', err);
+        });
+
+        // Para o áudio exatamente quando o tremor acabar
+        setTimeout(() => {
+            if (!a.paused) {
+                // Fade out suave nos últimos 0.5s
+                let fadeSteps = 20;
+                let stepTime = 500 / fadeSteps;
+                let volumeStep = a.volume / fadeSteps;
+
+                let fade = setInterval(() => {
+                    if (a.volume > volumeStep) {
+                        a.volume -= volumeStep;
+                    } else {
+                        a.volume = 0;
+                        a.pause();
+                        clearInterval(fade);
+                    }
+                }, stepTime);
+            }
+        }, burstDurationMs - 500);
+
+    } catch (e) {
+        console.warn('[LOUCURA] Erro ao tocar som:', e);
+    }
+}
+
     _applyCameraShake(intensity01) {
-        // Se o projeto tiver camera shake via zoom/position é só aplicar pequenos offsets.
-        // Para não quebrar, usamos "base position" preservada em tempo real.
-        // Caso getScene() exista, aplicamos em cameras.main.
         if (!this._getScene) return;
 
         const scene = this._getScene();
         if (!scene || !scene.cameras || !scene.cameras.main) return;
 
         const cam = scene.cameras.main;
+        const magnitude = 6 + intensity01 * 12;
 
-        // magnitude em pixels. Ajuste fino:
-        const magnitude = 2 + intensity01 * 6; // 30% ~ 2px até ~8px
+        const ox = (Math.random() - 0.5) * magnitude + Math.sin(Date.now() * 0.02) * (magnitude * 0.25);
+        const oy = (Math.random() - 0.5) * magnitude + Math.cos(Date.now() * 0.018) * (magnitude * 0.25);
 
-        // Aplicar jitter por frame (leve)
-        const ox = (Math.random() - 0.5) * magnitude;
-        const oy = (Math.random() - 0.5) * magnitude;
-
-        // Não sobrescrevemos persistentemente scroll; usamos offset temporário.
-        // Se seu jogo usar followOffset, isso ainda funciona.
         cam.setScroll(cam.scrollX + ox, cam.scrollY + oy);
-    }
-
-    _tickVoices() {
-        // Só roda no intervalo para não ficar spam.
-        const now = (this.opts && this.opts.getNow) ? this.opts.getNow() : Date.now();
-
-        if (now - this._lastVoicesAt >= this._voicesIntervalMs) {
-            this._lastVoicesAt = now;
-
-            // Sinal visual via onEvent/hud se você quiser
-            this._onEvent('voices_human', { percent: this.loucura });
-
-            // Opções:
-            // - você pode implementar um overlay/texto aqui
-            // - ou chamar playerHooks.setScreamActive com durações curtas
-        }
     }
 
     _tickGameplay45(dtMs) {
         this._lastTick45 += dtMs;
-
         if (this._lastTick45 < this._tickInterval45Ms) return;
         this._lastTick45 = 0;
 
-        // A chance geral por tick aumenta conforme loucura sobe.
-        // Ex.: 45->60 pouco; 70->alto. Ajuste depois se quiser.
         const maxForProbability = Math.max(this.cap, 70);
         const t = Math.max(0, Math.min(1, (this.loucura - 45) / (maxForProbability - 45)));
 
-        const chanceBase = 0.12; // 12% por tick mínimo
-        const chance = chanceBase + t * 0.25; // até ~37% por tick
-
+        const chanceBase = 0.12;
+        const chance = chanceBase + t * 0.25;
         if (Math.random() > chance) return;
 
-        // Sorteia qual efeito vai acontecer
-        // - ataque falhar: bloqueia ataque por uma janela curta
-        // - correr travar: desabilita corrida por um tempo
-        // - pulo falhar: cancela pulo ocasionalmente (um cancel "once")
-        // - grito: chance específica (e como você pediu, o "máximo info" fica no boss final só)
         const effectsRoll = Math.random();
 
-        // Bloqueio de ataque
+        // Hooks são opcionais; se não existirem, não altera gameplay.
+        const hooks = this.opts.playerHooks || {};
+
         if (effectsRoll < 0.30) {
-            this._blockAttackShort();
+            const durationMs = 350 + Math.random() * 550;
+            if (typeof hooks.blockAttack === 'function') hooks.blockAttack(durationMs);
             this._onEvent('loucura_45_block_attack', { percent: this.loucura });
             return;
         }
 
-        // Correr travar
         if (effectsRoll < 0.60) {
-            this._disableRunShort();
+            const durationMs = 450 + Math.random() * 700;
+            if (typeof hooks.disableRun === 'function') hooks.disableRun(durationMs);
             this._onEvent('loucura_45_disable_run', { percent: this.loucura });
             return;
         }
 
-        // Pulo falhar
         if (effectsRoll < 0.85) {
-            this._cancelJumpOnce();
+            if (typeof hooks.cancelJumpOnce === 'function') hooks.cancelJumpOnce();
             this._onEvent('loucura_45_cancel_jump', { percent: this.loucura });
             return;
         }
 
-        // grito
-        this._maybeScream();
-        this._onEvent('loucura_45_scream', { percent: this.loucura });
-    }
-
-    _blockAttackShort() {
-        const now = Date.now();
-        const durationMs = 350 + Math.random() * 550;
-
-        this._forcedBlockAttackUntil = Math.max(this._forcedBlockAttackUntil, now + durationMs);
-
-        if (this.opts.playerHooks && typeof this.opts.playerHooks.blockAttack === 'function') {
-            try { this.opts.playerHooks.blockAttack(durationMs); } catch (e) {}
-        } else {
-            // Sem hook, o efeito não altera gameplay.
-            // (você pode plugar quando achar a variável do playerCanAttack)
+        // grito (com probabilidade)
+        if (Math.random() < this._screamChancePerTick45) {
+            const durationMs = 450 + Math.random() * 650;
+            if (typeof hooks.setScreamActive === 'function') hooks.setScreamActive(durationMs);
+            this._onEvent('loucura_45_scream', { percent: this.loucura, durationMs });
         }
-    }
-
-    _disableRunShort() {
-        const now = Date.now();
-        const durationMs = 450 + Math.random() * 700;
-
-        this._forcedDisableRunUntil = Math.max(this._forcedDisableRunUntil, now + durationMs);
-
-        if (this.opts.playerHooks && typeof this.opts.playerHooks.disableRun === 'function') {
-            try { this.opts.playerHooks.disableRun(durationMs); } catch (e) {}
-        }
-    }
-
-    _cancelJumpOnce() {
-        if (this.opts.playerHooks && typeof this.opts.playerHooks.cancelJumpOnce === 'function') {
-            try { this.opts.playerHooks.cancelJumpOnce(); } catch (e) {}
-        } else {
-            // Sem hook, não consegue afetar pulo sem alterar input/flags do main.
-            this._forcedCancelJumpOnce = true;
-        }
-    }
-
-    _maybeScream() {
-        // regra: grito com chance específica por tick no 45%
-        // e "no máximo" você quer que chegue a 70%, só o boss final vai chegar 100.
-        // Como estamos gerando aleatório em percent>=45, não ultrapassamos capNormal.
-        if (Math.random() > this._screamChancePerTick45) return;
-
-        const durationMs = 450 + Math.random() * 650;
-
-        if (this.opts.playerHooks && typeof this.opts.playerHooks.setScreamActive === 'function') {
-            try { this.opts.playerHooks.setScreamActive(durationMs); } catch (e) {}
-        }
-
-        // Também emitimos evento caso você queira tocar áudio futuramente
-        this._onEvent('scream_sound', { durationMs });
     }
 }
 
 window.LoucuraSystem = LoucuraSystem;
+
