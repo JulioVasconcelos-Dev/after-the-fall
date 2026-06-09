@@ -206,6 +206,21 @@ function abrirInventario() {
     inventoryOpen = true;
     invDOM.style.display = "flex";
     renderizarSlots();
+
+    // Garante sincronização com SaveManager antes de renderizar
+    if (typeof SaveManager !== "undefined" && SaveManager.estadoAtual) {
+        souls = SaveManager.estadoAtual.souls ?? souls;
+        weaponLevel = SaveManager.estadoAtual.weaponLevel ?? weaponLevel;
+        weaponDamage = SaveManager.estadoAtual.weaponDamage ?? weaponDamage;
+        weaponUpgradeCost = SaveManager.estadoAtual.weaponUpgradeCost ?? weaponUpgradeCost;
+        hpLevel = SaveManager.estadoAtual.hpLevel ?? hpLevel;
+        hpMax = SaveManager.estadoAtual.hpMax ?? hpMax;
+        hpUpgradeCost = SaveManager.estadoAtual.hpUpgradeCost ?? hpUpgradeCost;
+        spLevel = SaveManager.estadoAtual.spLevel ?? spLevel;
+        spMax = SaveManager.estadoAtual.spMax ?? spMax;
+        spUpgradeCost = SaveManager.estadoAtual.spUpgradeCost ?? spUpgradeCost;
+    }
+
     atualizarPainelArma();
     atualizarPainelAtributos();
 }
@@ -315,9 +330,6 @@ function renderizarSlots() {
     });
 }
 
-// ============================================================
-// Atualiza painel da arma (dano e nível)
-// ============================================================
 function atualizarPainelArma() {
     let elDano  = document.getElementById("inv-dano");
     let elNivel = document.getElementById("inv-nivel");
@@ -340,6 +352,8 @@ function atualizarPainelAtributos() {
     let elSpCost = document.getElementById("inv-sp-cost");
 
     let elAlmas = document.getElementById("inv-almas");
+    let elDano = document.getElementById("inv-dano");
+    let elNivel = document.getElementById("inv-nivel");
 
     if (elHpLevel) elHpLevel.textContent = hpLevel;
     if (elHpMax) elHpMax.textContent = hpMax;
@@ -350,6 +364,8 @@ function atualizarPainelAtributos() {
     if (elSpCost) elSpCost.textContent = spUpgradeCost;
 
     if (elAlmas) elAlmas.textContent = souls;
+    if (elDano) elDano.textContent = weaponDamage;
+    if (elNivel) elNivel.textContent = weaponLevel;
 }
 
 // ============================================================
@@ -371,16 +387,14 @@ function uparArma() {
     souls           -= weaponUpgradeCost;
     weaponLevel     += 1;
     weaponDamage    += 10;
-    weaponUpgradeCost = Math.floor(weaponUpgradeCost * 1.6); // custo sobe 60% a cada nível
+    weaponUpgradeCost = Math.floor(weaponUpgradeCost * 1.6);
 
-    // Atualiza o attackRange global do jogo também
-    attackCooldown = Math.max(200, attackCooldown - 20); // arma fica mais rápida
+    attackCooldown = Math.max(200, attackCooldown - 20);
 
-    // Atualiza HUD de almas e painel
     document.getElementById("inv-almas").textContent = souls;
     atualizarPainelArma();
+    atualizarPainelAtributos();
 
-    // Feedback visual no botão
     let elBtn = document.getElementById("inv-btn-upar");
     if (elBtn) {
         elBtn.style.color          = "#2ecc71";
@@ -394,8 +408,16 @@ function uparArma() {
             }
         }, 1200);
     }
+
     if (typeof SaveManager !== "undefined") {
         SaveManager.salvarAuto();
+        // Sincroniza com estadoAtual para próxima leitura
+        if (SaveManager.estadoAtual) {
+            SaveManager.estadoAtual.souls = souls;
+            SaveManager.estadoAtual.weaponLevel = weaponLevel;
+            SaveManager.estadoAtual.weaponDamage = weaponDamage;
+            SaveManager.estadoAtual.weaponUpgradeCost = weaponUpgradeCost;
+        }
     }
 }
 
@@ -422,8 +444,16 @@ function adicionarAlmas(quantidade) {
     let el = document.getElementById("inv-almas");
     if (el) el.textContent = souls;
 
+    // Se o inventário está aberto, atualiza o display
+    if (inventoryOpen) {
+        atualizarPainelAtributos();
+    }
+
     if (typeof SaveManager !== "undefined") {
         SaveManager.salvarAuto();
+        if (SaveManager.estadoAtual) {
+            SaveManager.estadoAtual.souls = souls;
+        }
     }
 }
 
@@ -469,6 +499,14 @@ function uparVida() {
 
     if (typeof SaveManager !== "undefined") {
         SaveManager.salvarAuto();
+        if (SaveManager.estadoAtual) {
+            SaveManager.estadoAtual.souls = souls;
+            SaveManager.estadoAtual.hpLevel = hpLevel;
+            SaveManager.estadoAtual.hpMax = hpMax;
+            SaveManager.estadoAtual.hpUpgradeCost = hpUpgradeCost;
+            SaveManager.estadoAtual.playerMaxHealth = playerMaxHealth;
+            SaveManager.estadoAtual.playerHealth = playerHealth;
+        }
     }
 }
 
@@ -489,11 +527,8 @@ function uparStamina() {
     spMax += 25;
     spUpgradeCost = Math.floor(spUpgradeCost * 1.5);
 
-    // Aplica no personagem
     maxStamina = spMax;
     stamina = Math.min(stamina, maxStamina);
-
-    // Regeneração sobe 3 por nível
     staminaRegen += 3;
 
     let hudFrame = document.getElementById("hud-jogo");
@@ -514,6 +549,15 @@ function uparStamina() {
 
     if (typeof SaveManager !== "undefined") {
         SaveManager.salvarAuto();
+        if (SaveManager.estadoAtual) {
+            SaveManager.estadoAtual.souls = souls;
+            SaveManager.estadoAtual.spLevel = spLevel;
+            SaveManager.estadoAtual.spMax = spMax;
+            SaveManager.estadoAtual.spUpgradeCost = spUpgradeCost;
+            SaveManager.estadoAtual.maxStamina = maxStamina;
+            SaveManager.estadoAtual.stamina = stamina;
+            SaveManager.estadoAtual.staminaRegen = staminaRegen;
+        }
     }
 }
 

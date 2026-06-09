@@ -5,8 +5,8 @@ class Fase2Scene extends Phaser.Scene {
 
     preload() {
         // ── CARREGUE SUAS IMAGENS AQUI ──────────────────────────────
-        this.load.image("fase2_fundo", "../assets/maps/fase2_fundo.png");
-        this.load.image("fase2_frente", "../assets/maps/fase2_frente-.png");
+        this.load.image("fase2_fundo", "../assets/maps/boss_pt1.png");
+        this.load.image("fase2_frente", "../assets/maps/boss_pt1.png");
 
         // Carregando as 3 folhas de sprite do player
         this.load.spritesheet("player_idle_novo", "../assets/sprites/player/idle.png", { frameWidth: 80, frameHeight: 80 });
@@ -31,7 +31,7 @@ class Fase2Scene extends Phaser.Scene {
         // ==============================================================
 
         // A FRENTE (Agora como uma IMAGEM estática, ela dita o fim do mapa)
-        let alturaDaFrente = -420; 
+        let alturaDaFrente = -390; // subiu ~40px pra alinhar com o chão
         this.frente = this.add.image(0, alturaDaFrente, "fase2_frente");
         this.frente.setOrigin(0, 0).setDepth(5);
         this.frente.setScale(1.5);
@@ -51,7 +51,7 @@ class Fase2Scene extends Phaser.Scene {
 
         // O FUNDO (Céu/Parallax - Continua tileSprite para o céu se mover suavemente)
         let fundoX = -700; 
-        let fundoY = -300; 
+        let fundoY = -300; // ajuste aqui (ex.: -260 / -340)
         let fundoLargura = this.scale.width;
         let fundoAltura = this.scale.height + 400; 
 
