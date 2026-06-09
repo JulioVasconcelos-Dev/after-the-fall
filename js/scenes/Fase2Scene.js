@@ -31,15 +31,15 @@ class Fase2Scene extends Phaser.Scene {
         // ==============================================================
 
         // A FRENTE (Agora como uma IMAGEM estática, ela dita o fim do mapa)
-        let alturaDaFrente = -390; // subiu ~40px pra alinhar com o chão
+        let alturaDaFrente = -210; // subiu ~40px pra alinhar com o chão
         this.frente = this.add.image(0, alturaDaFrente, "fase2_frente");
         this.frente.setOrigin(0, 0).setDepth(5);
-        this.frente.setScale(1.5);
+        this.frente.setScale(1.25);
 
         // CONFIGURAÇÃO AUTOMÁTICA DO TAMANHO DO MUNDO
         // displayWidth pega a largura exata do PNG já multiplicada pelo scale(1.5)
         this.worldWidth = this.frente.displayWidth;
-        this.worldHeight = 720;
+        this.worldHeight = 640;
 
         this.physics.world.gravity.y = 1000;
         this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
@@ -57,7 +57,7 @@ class Fase2Scene extends Phaser.Scene {
 
         this.fundo = this.add.tileSprite(fundoX, fundoY, fundoLargura, fundoAltura, "fase2_fundo");
         this.fundo.setOrigin(0, 0).setScrollFactor(0).setDepth(-50);
-        this.fundo.setScale(1.5);
+        this.fundo.setScale(1.25);
 
         // ==============================================================
         // 3. ANIMAÇÕES DO PLAYER
