@@ -197,18 +197,22 @@ function loadingPreload() {
     // ============================================================
     // 1. AMPLA BIBLIOTECA DE VERSÍCULOS
     // ============================================================
-    const bibliotecaVersiculos = [
-        { referencia: "Eclesiastes 9:16-17", texto: '"Melhor é a sabedoria do que a força, ainda que a sabedoria do pobre seja despised... As palavras dos sábios devem ser ouvidas em silêncio."' },
+const bibliotecaVersiculos = [
+        // --- GÊNESIS ---
+        { referencia: "Gênesis 1:10", texto: '"Chamou Deus à porção seca Terra e ao ajuntamento das águas Mares. E viu Deus que isso era bom."' },
+        { referencia: "Gênesis 1:3", texto: '"E disse Deus: Haja luz. E houve luz."' },
+        { referencia: "Gênesis 9:13", texto: '"O meu arco tenho posto na nuvem; este será por sinal do concerto entre mim e a terra."' },
+        { referencia: "Gênesis 15:1", texto: '"Não temas, Abrão, eu sou o teu escudo, o teu grandíssimo galardão."' },
+        { referencia: "Gênesis 28:15", texto: '"Eis que estou contigo, e te guardarei por onde quer que fores... não te deixarei, até que haja feito o que te tenho dito."' },
+
+        // --- APOCALIPSE ---
+        { referencia: "Apocalipse 1:8", texto: '"Eu sou o Alfa e o Ômega, o princípio e o fim, diz o Senhor, que é, e que era, e que há de vir, o Todo-Poderoso."' },
+        { referencia: "Apocalipse 2:10", texto: '"Sê fiel até à morte, e dar-te-ei a coroa da vida."' },
         { referencia: "Apocalipse 3:11", texto: '"Eis que venho sem demora; guarda o que tens, para que ninguém tome a tua coroa."' },
-        { referencia: "Salmos 23:4", texto: '"Ainda que eu ande pelo vale da sombra da morte, não temerei mal algum, porque tu estás comigo."' },
-        { referencia: "Efésios 6:12", texto: '"Porque não temos que lutar contra a carne e o sangue, mas, sim, contra os principados, contra as potestades, contra os príncipes das trevas deste século."' },
-        { referencia: "1 Pedro 5:8", texto: '"Sede sóbrios; vigiai; porque o diabo, vosso adversário, anda em redor, bramando como leão, buscando a quem possa tragar."' },
-        { referencia: "Mateus 10:28", texto: '"E não temais os que matam o corpo e não podem matar a alma; temei antes aquele que pode fazer perecer no inferno a alma e o corpo."' },
-        { referencia: "Romanos 12:21", texto: '"Não te deixes vencer do mal, mas vence o mal com o bem."' },
-        { referencia: "Isaías 41:10", texto: '"Não temas, porque eu sou contigo; não te assombres, porque eu sou teu Deus; eu te fortaleço, e te ajudo, e te sustento com a destra da minha justiça."' },
-        { referencia: "Salmos 91:1-2", texto: '"Aquele que habita no esconderijo do Altíssimo, à sombra do Onipotente descansará. Direi do Senhor: Ele é o meu Deus, o meu refúgio, a minha fortaleza, e nele confiarei."' },
-        { referencia: "Provérbios 3:5-6", texto: '"Confia no Senhor de todo o teu coração, e não te estribes no teu próprio entendimento. Reconhece-o em todos os teus caminhos, e ele endireitará as tuas veredas."' }
-    ];
+        { referencia: "Apocalipse 3:20", texto: '"Eis que estou à porta e bato; se alguém ouvir a minha voz e abrir a porta, entrarei em sua casa e com ele cearei, e ele, comigo."' },
+        { referencia: "Apocalipse 21:4", texto: '"E Deus limpará de seus olhos toda a lágrima; e não haverá mais morte, nem pranto, nem clamor, nem dor; porque já as primeiras coisas são passadas."' },
+        { referencia: "Apocalipse 22:13", texto: '"Eu sou o Alfa e o Ômega, o Primeiro e o Último, o Princípio e o Fim."' }
+    ];;
 
     const versiculoSorteado = bibliotecaVersiculos[Math.floor(Math.random() * bibliotecaVersiculos.length)];
 
@@ -227,14 +231,13 @@ function loadingPreload() {
         letterSpacing: 2
     }).setOrigin(0.5);
 
-    // Texto descritivo do Versículo (Eixo central e alinhamento interno centralizado)
+// Texto descritivo do Versículo (Nova fonte Georgia estilizada e elegante)
     this.add.text(larguraJogo / 2, alturaJogo / 2 - 20, versiculoSorteado.texto, {
-        font: '14px "Courier New", monospace',
+        font: 'italic 32px "Georgia", serif', // Troca para Georgia (mais elegante e bonita)
         fill: COR_STATUS,
-        fontStyle: 'italic',
-        align: 'center', // Alinha as linhas internamente ao centro
-        wordWrap: { width: 650 } // Largura máxima do bloco de parágrafo
-    }).setOrigin(0.5);
+        align: 'center', 
+        wordWrap: { width: 900 } 
+    }).setOrigin(0.5);;
 
     // Porcentagem do carregamento posicionada centralizada diretamente abaixo do versículo
     textoPorcentagemRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 50, '0%', {
@@ -2460,7 +2463,6 @@ function iniciarTransicaoFase(scene) {
     if (typeof textoTransicaoFase !== 'undefined' && textoTransicaoFase) textoTransicaoFase.setVisible(false);
 
     // ── OVERLAY DOM PRETO ────────────────────────────────────────────────────
-    // DOM cobre o iframe do HUD também. Phaser puro não consegue isso.
     let overlay = document.createElement("div");
     overlay.style.cssText =
         "position:fixed;top:0;left:0;width:100vw;height:100vh;" +
@@ -2468,7 +2470,6 @@ function iniciarTransicaoFase(scene) {
         "z-index:99999;pointer-events:all;";
     document.body.appendChild(overlay);
 
-    // Sem este void, o browser pula o fade e vai direto ao preto
     void overlay.offsetWidth;
     overlay.style.opacity = "1";
 
@@ -2487,7 +2488,28 @@ function iniciarTransicaoFase(scene) {
             "user-select:none;";
         overlay.appendChild(centro);
 
-        // ── CRIAÇÃO DOS ELEMENTOS ─────────────────────────────────────────────
+        // ── 1. BIBLIOTECA DE VERSÍCULOS (GÊNESIS E APOCALIPSE) ─────────────────
+        const bibliotecaVersiculos = [
+            // --- GÊNESIS ---
+            { referencia: "Gênesis 1:1", texto: '"No princípio, criou Deus os céus e a terra."' },
+            { referencia: "Gênesis 1:3", texto: '"E disse Deus: Haja luz. E houve luz."' },
+            { referencia: "Gênesis 9:13", texto: '"O meu arco tenho posto na nuvem; este será por sinal do concerto entre mim e a terra."' },
+            { referencia: "Gênesis 15:1", texto: '"Não temas, Abrão, eu sou o teu escudo, o teu grandíssimo galardão."' },
+            { referencia: "Gênesis 28:15", texto: '"Eis que estou contigo, e te guardarei por onde quer que fores... não te deixarei, até que haja feito o que te tenho dito."' },
+
+            // --- APOCALIPSE ---
+            { referencia: "Apocalipse 1:8", texto: '"Eu sou o Alfa e o Ômega, o princípio e o fim, diz o Senhor, que é, e que era, e que há de vir, o Todo-Poderoso."' },
+            { referencia: "Apocalipse 2:10", texto: '"Sê fiel até à morte, e dar-te-ei a coroa da vida."' },
+            { referencia: "Apocalipse 3:11", texto: '"Eis que venho sem demora; guarda o que tens, para que ninguém tome a tua coroa."' },
+            { referencia: "Apocalipse 3:20", texto: '"Eis que estou à porta e bato; se alguém ouvir a minha voz e abrir a porta, entrarei em sua casa e com ele cearei, e ele, comigo."' },
+            { referencia: "Apocalipse 21:4", texto: '"E Deus limpará de seus olhos toda a lágrima; e não haverá mais morte, nem pranto, nem clamor, nem dor; porque já as primeiras coisas são passadas."' },
+            { referencia: "Apocalipse 22:13", texto: '"Eu sou o Alfa e o Ômega, o Primeiro e o Último, o Princípio e o Fim."' }
+        ];
+
+        // Sorteia um versículo aleatório da lista para esta transição
+        const versiculoSorteado = bibliotecaVersiculos[Math.floor(Math.random() * bibliotecaVersiculos.length)];
+
+        // ── CRIAÇÃO DOS ELEMENTOS VISUAIS ─────────────────────────────────────
 
         let eTitulo = document.createElement("p");
         eTitulo.style.cssText = "color:#cc9944;font-size:11px;letter-spacing:10px;margin:0 0 22px;";
@@ -2507,13 +2529,15 @@ function iniciarTransicaoFase(scene) {
         let eLinha2 = document.createElement("div");
         eLinha2.style.cssText = "width:260px;height:1px;background:#cc994440;margin:0 auto 34px;";
 
+        // ── TEXTO DO VERSÍCULO (Atualizado para buscar do sorteio + Fonte Georgia)
         let eCitacao = document.createElement("p");
-        eCitacao.style.cssText = "color:#464646;font-size:13px;font-style:italic;line-height:2;max-width:460px;margin:0 auto 8px;";
-        eCitacao.innerHTML = "\u201cE vi o c\u00E9u novo e a terra nova,<br>pois o primeiro c\u00E9u e a primeira terra tinham passado.\u201d";
+        eCitacao.style.cssText = "color:#8a95a5;font-family:'Georgia',serif;font-size:18px;font-style:italic;line-height:1.6;max-width:600px;margin:0 auto 12px;";
+        eCitacao.innerHTML = versiculoSorteado.texto;
 
+        // ── REFERÊNCIA DO VERSÍCULO (Atualizado para buscar do sorteio)
         let eVersiculo = document.createElement("p");
-        eVersiculo.style.cssText = "color:#2c2c2c;font-size:10px;letter-spacing:4px;margin:0 0 52px;";
-        eVersiculo.textContent = "Apocalipse 21:1";
+        eVersiculo.style.cssText = "color:#cc9944;font-size:12px;letter-spacing:4px;margin:0 0 52px;font-weight:bold;";
+        eVersiculo.textContent = versiculoSorteado.referencia;
 
         // ── BOTÃO CONTINUAR ─────────────────────────────────────────────
         let continuarBtn = document.createElement("button");
@@ -2522,7 +2546,7 @@ function iniciarTransicaoFase(scene) {
             "background:transparent;border:1px solid #cc994450;color:#cc9944;" +
             "font-family:'Courier New',monospace;font-size:11px;letter-spacing:5px;" +
             "padding:14px 36px;cursor:pointer;transition:background 0.3s,border-color 0.3s,color 0.3s;" +
-            "display:block;margin:0 auto 15px;"; // display block e margin para alinhar um em cima do outro
+            "display:block;margin:0 auto 15px;";
 
         continuarBtn.onmouseover = function() {
             continuarBtn.style.background = "#cc994422";
@@ -2537,28 +2561,23 @@ function iniciarTransicaoFase(scene) {
         };
 
         continuarBtn.onclick = function() {
-            // Salva progresso
             if (typeof SaveManager !== "undefined") {
                 SaveManager.salvarAuto();
             }
 
-            // A MÁGICA DA REMOÇÃO DA TELA PRETA:
             overlay.remove(); 
 
-            // Devolve HUD
             let hud = document.getElementById("hud-jogo");
             if (hud) {
                 hud.style.display = "block";
             }
 
-            // Tira pause
             gamePaused = false;
             let cenaAtual = game.scene.getScene("CenaJogo");
             if (cenaAtual && cenaAtual.physics) {
                 cenaAtual.physics.resume();
             }
 
-            // Inicia Fase 2
             game.scene.stop("CenaJogo");
             game.scene.start("Fase2Scene");
         };
@@ -2592,7 +2611,7 @@ function iniciarTransicaoFase(scene) {
             eFase, eConcluida,
             eLinha2,
             eCitacao, eVersiculo,
-            continuarBtn, // <--- O botão continuar está na lista
+            continuarBtn,
             eBtn
         ];
 
@@ -2602,10 +2621,9 @@ function iniciarTransicaoFase(scene) {
             centro.appendChild(el);
         });
 
-        // Força o browser a registrar todos em opacity 0 antes de animar
         void centro.offsetWidth;
 
-        // ── REVELAÇÃO EM CASCATA (300ms entre cada elemento) ─────────────────
+        // ── REVELAÇÃO EM CASCATA ─────────────────────────────────────────────
         elementos.forEach(function (el, i) {
             setTimeout(function () {
                 el.style.opacity = "1";
