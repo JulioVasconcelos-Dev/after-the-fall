@@ -118,6 +118,177 @@ let nuvensOffsetY = 170;
 let margemMapaResize = 300;
 console.log("JS FUNCIONANDO");
 
+// ========================================================================
+// VARIÁVEIS GLOBAIS DA CENA DA CUTSCENE
+// ========================================================================
+var frasesCutscene = [];
+var indiceFraseAtual = 0;
+var textoCutsceneRef = null;
+var bgCutsceneRef = null; 
+var mudandoDeCenaCutscene = false;
+
+function cutscenePreload() {
+    // Carregamento das imagens de fundo (ajuste os caminhos se necessário)
+    this.load.image("intro_trombeta", "../assets/cutscene/trombeta.png");
+    this.load.image("intro_julgamento", "../assets/cutscene/julgamento.png");
+    this.load.image("intro_montanhas", "../assets/cutscene/montanhas.png");
+    this.load.image("intro_oceanos", "../assets/cutscene/oceanos.png");
+    this.load.image("intro_imperios", "../assets/cutscene/imperios.png");
+    this.load.image("intro_fim", "../assets/cutscene/fim.png");
+    this.load.image("intro_mal", "../assets/cutscene/mal.png");
+    this.load.image("intro_escolhido", "../assets/cutscene/escolhido.png");
+    this.load.image("intro_redencao", "../assets/cutscene/redencao.png");
+    this.load.image("intro_escuridao", "../assets/cutscene/escuridao.png");
+    this.load.image("intro_principio", "../assets/cutscene/principio.png");
+}
+
+function cutsceneCreate() {
+    // Força o fundo a ser preto para evitar o quadrado verde de asset faltando
+    this.cameras.main.setBackgroundColor('#000000');
+
+    indiceFraseAtual = 0;
+    mudandoDeCenaCutscene = false;
+
+    frasesCutscene = [
+        { texto: "Quando a Sétima Trombeta foi ouvida,\nos céus tremeram.", imagem: "intro_trombeta" },
+        { texto: "O julgamento desceu sobre a Terra.", imagem: "intro_julgamento" },
+        { texto: "Montanhas caíram.", imagem: "intro_montanhas" },
+        { texto: "Oceanos se agitaram.", imagem: "intro_oceanos" },
+        { texto: "Impérios desapareceram.", imagem: "intro_imperios" },
+        { texto: "Mas o verdadeiro fim ainda não chegou.", imagem: "intro_fim" },
+        { texto: "Nas profundezas deste mundo moribundo,\no último mal permanece.", imagem: "intro_mal" },
+        { texto: "Você foi escolhido por Deus para enfrentá-lo.", imagem: "intro_escolhido" },
+        { texto: "Que sua alma encontre redenção.", imagem: "intro_redencao" },
+        { texto: "Que a escuridão encontre seu fim.", imagem: "intro_escuridao" },
+        { texto: "E que a criação retorne ao princípio.", imagem: "intro_principio" }
+    ];
+
+    var larg = this.cameras.main.width;
+    var alt = this.cameras.main.height;
+
+    // Componente de imagem invisível por padrão
+    bgCutsceneRef = this.add.image(larg / 2, alt / 2, '');
+    bgCutsceneRef.setVisible(false);
+    bgCutsceneRef.setDepth(1);
+
+    // Retângulo preto transparente de overlay para dar contraste
+    var filtroEscuro = this.add.rectangle(larg / 2, alt / 2, larg, alt, 0x000000, 0.5);
+    filtroEscuro.setDepth(2);
+
+    // INSTÂNCIA DO TEXTO PRINCIPAL - Configuração limpa e direta
+    textoCutsceneRef = this.add.text(larg / 2, alt / 2, '', {
+        fontFamily: 'Georgia, serif',
+        fontSize: '56px',
+        fontStyle: 'italic',
+        color: '#b0b5bc',
+        align: 'center'
+    });
+    
+    textoCutsceneRef.setOrigin(0.5);
+    textoCutsceneRef.setDepth(3);
+    textoCutsceneRef.setAlpha(0);
+    textoCutsceneRef.setLineSpacing(22);
+    textoCutsceneRef.setWordWrapWidth(larg * 0.85); // 85% da largura da tela
+
+    // Botão invisível de pular
+    var btnPular = this.add.text(larg - 40, alt - 40, 'PULAR INTRODUÇÃO [ESC]', {
+        fontFamily: 'Courier New, monospace',
+        fontSize: '12px',
+        color: '#ffffff'
+    });
+    btnPular.setOrigin(1, 0.5).setAlpha(0.4).setDepth(4).setInteractive({ useHandCursor: true });
+
+    btnPular.on('pointerover', function() { btnPular.setColor('#cc9944').setAlpha(1); });
+    btnPular.on('pointerout', function() { btnPular.setColor('#ffffff').setAlpha(0.4); });
+    btnPular.on('pointerdown', finalizarCutscene.bind(this));
+    
+    this.input.keyboard.on('keydown-ESC', finalizarCutscene.bind(this));
+
+    // Dispara a primeira frase
+    mostrarProximaFraseCutscene.call(this);
+}
+
+function cutsceneUpdate() {
+    // Mantido em branco para o ciclo do Phaser
+}
+
+function mostrarProximaFraseCutscene() {
+    if (indiceFraseAtual >= frasesCutscene.length) {
+        finalizarCutscene.call(this);
+        return;
+    }
+
+    var cenaAtual = frasesCutscene[indiceFraseAtual];
+    textoCutsceneRef.setText(cenaAtual.texto);
+
+    // Validação estrita se a textura existe no carregamento
+    if (this.textures && this.textures.exists(cenaAtual.imagem)) {
+        bgCutsceneRef.setTexture(cenaAtual.imagem);
+        bgCutsceneRef.setDisplaySize(this.cameras.main.width, this.cameras.main.height);
+        bgCutsceneRef.setVisible(true);
+        bgCutsceneRef.setAlpha(0);
+
+        this.tweens.add({
+            targets: bgCutsceneRef,
+            alpha: 0.5, 
+            duration: 1500,
+            ease: 'Linear'
+        });
+    } else {
+        bgCutsceneRef.setVisible(false);
+    }
+
+    // Aplicação das cores estéticas baseadas nas linhas importantes
+    if (indiceFraseAtual === 5 || indiceFraseAtual === 7) {
+        textoCutsceneRef.setColor('#cc9944'); // Tom de ouro
+    } else {
+        textoCutsceneRef.setColor('#b0b5bc'); // Cinza gótico
+    }
+
+    // Transição de Entrada (Fade In)
+    this.tweens.add({
+        targets: textoCutsceneRef,
+        alpha: 1,
+        duration: 1500,
+        ease: 'Linear',
+        onComplete: () => {
+            // Tempo em tela parado antes de sumir (3.5 segundos)
+            this.time.delayedCall(3500, () => {
+                
+                // Transição de Saída (Fade Out)
+                var alvosTween = [textoCutsceneRef];
+                if (bgCutsceneRef.visible) alvosTween.push(bgCutsceneRef);
+
+                this.tweens.add({
+                    targets: alvosTween,
+                    alpha: 0,
+                    duration: 1200,
+                    ease: 'Linear',
+                    onComplete: () => {
+                        indiceFraseAtual++;
+                        mostrarProximaFraseCutscene.call(this);
+                    }
+                });
+
+            }, [], this);
+        }
+    });
+}
+
+function finalizarCutscene() {
+    if (mudandoDeCenaCutscene) return;
+    mudandoDeCenaCutscene = true;
+
+    this.cameras.main.fadeOut(1500, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.stop("CenaCutscene");
+        this.scene.start("CasaScene");
+    });
+}
+
+// ========================================================================
+// CONFIGURAÇÃO DO PHASER ATUALIZADA
+// ========================================================================
 const config = {  //Configurações do jogo
     type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
 
@@ -140,13 +311,20 @@ const config = {  //Configurações do jogo
         }
     },
 
-    // Definimos duas cenas baseadas em objetos de funções
+    // Definimos as cenas baseadas em objetos de funções e classes integradas
     scene: [
         {
             key: "CenaLoading",
             preload: loadingPreload,
             create: loadingCreate,
             update: loadingUpdate // Adicionado ciclo update explícito
+        },
+        // Inserida aqui de forma correta e mapeada para não dar tela cinza
+        {
+            key: "CenaCutscene",
+            preload: cutscenePreload,
+            create: cutsceneCreate,
+            update: cutsceneUpdate
         },
         CasaScene,
         {
@@ -375,10 +553,10 @@ function loadingCreate() {
 
                 if (subTextoRef) subTextoRef.setText('Protocolo concluído. Iniciando em instantes...');
 
-                // ⏳ ADICIONA UM ATRASO DE 3 SEGUNDOS (3000ms) para o jogador conseguir ler tudo fixo na tela
+                // ⏳ Tempo de leitura do versículo (3 segundos)
                 this.time.delayedCall(3000, () => {
                     
-                    // Inicia o efeito clássico de sumiço da tela (Fade Out)
+                    // Inicia o efeito de sumiço da tela (Fade Out)
                     this.cameras.main.fadeOut(500, 0, 0, 0);
                     this.cameras.main.once('camerafadeoutcomplete', () => {
                         
@@ -387,21 +565,28 @@ function loadingCreate() {
                         let loadMode = parametros.get("load");
 
                         try {
+                            // SE FOR CARREGAMENTO DE SAVE: Vai direto para onde o save mandar (CenaJogo, etc)
                             if (typeof SaveManager !== "undefined" && slot && SaveManager.carregarCheckpoint(slot)) {
                                 let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+                                this.scene.stop("CenaLoading");
                                 this.scene.start(destino);
                                 return;
                             }
                             if (typeof SaveManager !== "undefined" && loadMode === "auto" && SaveManager.carregarAuto()) {
                                 let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+                                this.scene.stop("CenaLoading");
                                 this.scene.start(destino);
                                 return;
                             }
                             
-                            this.scene.start("CasaScene");
+                            // SE FOR NOVO JOGO (Sem parâmetros de load na URL): Força ir para a Cutscene!
+                            this.scene.stop("CenaLoading");
+                            this.scene.start("CenaCutscene");
+
                         } catch (erro) {
-                            console.error("Erro ao mudar de cena, forçando CasaScene:", erro);
-                            this.scene.start("CasaScene");
+                            console.error("Erro ao mudar de cena, direcionando para a cutscene:", erro);
+                            this.scene.stop("CenaLoading");
+                            this.scene.start("CenaCutscene");
                         }
                     });
 
