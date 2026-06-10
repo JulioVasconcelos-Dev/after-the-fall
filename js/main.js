@@ -1021,20 +1021,23 @@ function create() {
                 // 10%: vozes humanas (frases acima da cabeça + som)
                 if (type === "voices_human") {
                     try {
-                        // TESTE: aumentar a frequência para validar som/voz
-                        // (Depois a gente baixa para "bem pouco" de novo)
-                        const CHANCE_APARECER = 1.0;   // 100% para testes
-                        const COOLDOWN_MS = 1000;    // 1s cooldown para testes
+                        const CHANCE_APARECER = 1.0; // mantém teste
+                        const COOLDOWN_MS = 50000 + Math.random() * 30000; // entre 50s e 80s
 
-                        // Estado simples de cooldown por evento
+
+                        // Estado simples de cooldown por evento + controle de duração do sussurro
                         if (window.__loucaVoicesHumanNextAllowedTimeMs == null) {
                             window.__loucaVoicesHumanNextAllowedTimeMs = 0;
+                        }
+                        if (window.__loucaSussuroStopAtMs == null) {
+                            window.__loucaSussuroStopAtMs = 0;
                         }
 
                         const nowMs = Date.now();
                         if (nowMs < window.__loucaVoicesHumanNextAllowedTimeMs) {
                             return;
                         }
+
 
                         // Probabilidade: mesmo que o sistema chame, nem sempre exibe
                         if (Math.random() > CHANCE_APARECER) {
@@ -1052,68 +1055,102 @@ function create() {
                             // posição vai ser atualizada no update() usando scroll da câmera
                         }
 
-                        // Som/voz das frases:
-                        // 1) tenta SpeechSynthesis (voz do navegador)
-                        // 2) se não “sair” em ~350ms, usa fallback WebAudio fake
-                        // Isso garante que você vai ouvir algo no teste mesmo se o navegador travar Speech.
+                        // Som/voz das frases: substituir por asset "Sussuro.mp3"
                         try {
-                            const hasSpeech = "speechSynthesis" in window && window.speechSynthesis;
-                            if (hasSpeech) {
-                                // Cancela fala anterior pra evitar sobreposição
-                                try { window.speechSynthesis.cancel(); } catch (e) {}
+                            const src = '../assets/sprites/Sussuro.mp3?v=1';
 
-                                let speechStarted = false;
+                            if (!window.__loucaSussuroAudio) {
+                                window.__loucaSussuroAudio = new Audio(src);
+                                window.__loucaSussuroAudio.preload = 'auto';
+                                window.__loucaSussuroAudio.load();
+                            }
 
-                                const utter = new SpeechSynthesisUtterance(frase);
+                            const a = window.__loucaSussuroAudio;
 
-                                // Ajustes para soar mais "sussurrado"
-                                utter.rate = 0.85;   // mais lento
-                                utter.pitch = 0.65;  // mais grave
-                                utter.volume = 0.25; // baixo (nem todo browser respeita)
+                            // Duração um pouco maior e com "fade out" pra não ficar seco
+                            const PLAY_MS = 2600 + Math.random() * 900; // ~2.6s..3.5s
+                            const FADE_OUT_MS = 550 + Math.random() * 350; // ~0.55s..0.9s
 
-                                // Preferir pt-BR se existir
+                            const now = Date.now();
+                            window.__loucaSussuroStopAtMs = now + PLAY_MS;
+                            window.__loucaSussuroFadeOutAtMs = now + Math.max(0, PLAY_MS - FADE_OUT_MS);
+
+                            // Aleatorizar o começo do áudio
+                            // (range maior pra variar o trecho inicial)
+                            const START_RANGE_SEC = 5.0; // começa em 0..5s
+
+                            // Evita "saltos" de volume quando a frase disparar várias vezes
+                            try { a.pause(); } catch (e) {}
+                            a.currentTime = 0;
+
+                            const targetVol = 0.27 + Math.random() * 0.08;
+                            a.volume = 0.0001;
+
+                            const tryPlay = () => {
+                                const startAt = Math.random() * START_RANGE_SEC;
                                 try {
-                                    const voices = window.speechSynthesis.getVoices
-                                        ? window.speechSynthesis.getVoices()
-                                        : [];
-                                    if (voices && voices.length) {
-                                        const pt = voices.find(v => (v.lang || "").toLowerCase().includes("pt"));
-                                        if (pt) utter.voice = pt;
-                                    }
+                                    a.currentTime = startAt;
                                 } catch (e) {}
 
-                                // Flags para saber se realmente iniciou
-                                utter.onstart = function () {
-                                    speechStarted = true;
-                                };
+                                a.play().catch((err) => {
+                                    console.warn('[LOUCURA] Sussuro bloqueado:', err);
+                                });
 
-                                utter.onerror = function () {
-                                    speechStarted = false;
-                                };
+                                // Rampa de subida (pra ficar natural no começo)
+                                try {
+                                    // Fade IN suave no começo
+                                    const rampSteps = 10;
+                                    for (let i = 0; i <= rampSteps; i++) {
+                                        const t = i / rampSteps;
+                                        const vol = 0.0001 + (targetVol - 0.0001) * t;
+                                        setTimeout(() => {
+                                            try { a.volume = vol; } catch (e) {}
+                                        }, 20 + i * 20);
+                                    }
 
-                                window.speechSynthesis.speak(utter);
+                                    // Fade OUT suave no final (~1.2s antes de parar)
+                                    const fadeOutDelay = Math.max(0, PLAY_MS - 1200);
+                                    const fadeOutSteps = 24;
+                                    const fadeOutStepTime = 1200 / fadeOutSteps;
+                                    setTimeout(() => {
+                                        for (let i = 0; i <= fadeOutSteps; i++) {
+                                            setTimeout(() => {
+                                                try {
+                                                    const vol = targetVol * (1 - i / fadeOutSteps);
+                                                    a.volume = Math.max(0.0001, vol);
+                                                } catch (e) {}
+                                            }, i * fadeOutStepTime);
+                                        }
+                                    }, fadeOutDelay);
+                                    
+                                } catch (e) {}
+                            };
 
-                                // Se speechSynthesis existe, NÃO vamos tocar fallback automático.
-                                // Assim evitamos o caso "beep" infinito quando o navegador inicia a fala
-                                // (ou tenta iniciar mas bloqueia). Se o speech falhar de fato,
+                            if (a.readyState >= 2) {
+                                tryPlay();
                             } else {
-                                // fallback: som fake
-                                playVoicesHumanFake();
+                                a.oncanplay = () => {
+                                    a.oncanplay = null;
+                                    tryPlay();
+                                };
                             }
                         } catch (e) {
-                            // fallback: som fake
-                            playVoicesHumanFake();
+                            // sem fallback (você pediu tirar o áudio antigo)
                         }
 
-                        // Some depois de um tempo
+
+
+
+                        // Some depois de um tempo (3s a 3.5s — mais orgânico)
                         try {
                             this.time.delayedCall(
-                                900 + Math.random() * 700,
+                                3000 + Math.random() * 500,
                                 () => {
                                     if (voicesText) voicesText.setVisible(false);
                                 }
                             );
                         } catch (e) {}
+
                     } catch (e) {}
                     return;
                 }
@@ -1192,11 +1229,51 @@ function update() {
         let hud = document.getElementById("hud-jogo");
         if (hud) hud.style.display = "block";
     }
+
+    // LOUCURA 10%: fade out + stop suave do sussurro
+    try {
+        if (window.__loucaSussuroAudio && window.__loucaSussuroStopAtMs) {
+            const a = window.__loucaSussuroAudio;
+            const nowMs = Date.now();
+
+            // Fade out (volume vai diminuindo antes de pausar)
+            if (window.__loucaSussuroFadeOutAtMs && nowMs >= window.__loucaSussuroFadeOutAtMs) {
+                if (!window.__loucaSussuroDidFadeOut) {
+                    window.__loucaSussuroDidFadeOut = true;
+
+                    const steps = 16;
+                    const startVol = Math.max(0.0001, a.volume || 0.0001);
+                    for (let i = 0; i <= steps; i++) {
+                        const t = i / steps;
+                        const vol = startVol * (1 - t);
+                        setTimeout(() => {
+                            try {
+                                a.volume = Math.max(0.0001, vol);
+                            } catch (e) {}
+                        }, 12 + i * 18);
+                    }
+                }
+            }
+
+            // Stop no final
+            if (nowMs >= window.__loucaSussuroStopAtMs) {
+                if (!a.paused) {
+                    a.pause();
+                }
+                window.__loucaSussuroStopAtMs = 0;
+                window.__loucaSussuroFadeOutAtMs = 0;
+                window.__loucaSussuroDidFadeOut = false;
+            }
+        }
+    } catch (e) {}
+
+
     if (gamePaused) {
         updatePauseMenuPosition(game.scene.scenes[2]); // Mudado para scenes[] pois a do jogo virou a segunda
         player.body.setVelocityX(0);
         return;
     }
+
 
     // Seleção de item na mão
     if (Phaser.Input.Keyboard.JustDown(slotKeys.espada)) {
