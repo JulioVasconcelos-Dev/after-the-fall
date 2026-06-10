@@ -61,7 +61,7 @@ class LoucuraSystem {
 
         // Voicess humanas (10%+)
         this._lastVoicesAt = 0;
-        this._voicesIntervalMs = 2200;
+        this._voicesIntervalMs = 50000 + Math.random() * 30000; // entre 50s e 80s
 
         // Gameplay aleatório (45%+)
         this._lastTick45 = 0;

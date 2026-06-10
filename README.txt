@@ -132,3 +132,4 @@
 
 [09/06]
     (18:53) plataforma adicionada
+    (21:40) 10% de loucura feita
