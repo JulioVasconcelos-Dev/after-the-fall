@@ -133,3 +133,8 @@
 [09/06]
     (18:53) plataforma adicionada
     (21:40) 10% de loucura feita
+
+
+[10/06]
+    (19:32) 50% de loucura
+    (20:07) cutscene 100% feita e introduzida no jogo
