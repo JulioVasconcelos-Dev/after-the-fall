@@ -260,16 +260,24 @@ class Fase2Scene extends Phaser.Scene {
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
         attackBox.setVisible(false).setDepth(50);
 
-        // Tecla K (atacar) — igual Fase 1 (CenaJogo)
+        // Tecla K para usar o item selecionado (mesmo comportamento do clique esquerdo)
         let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
         teclaK.on("down", function () {
-            if (gamePaused) return;
-            playerAttack(this);
+            if (gamePaused || inventoryOpen) return;
+            useSelectedHandItem(this);
         }, this);
 
 
         this.input.on("pointerdown", function() {
             useSelectedHandItem(this);
+        }, this);
+
+        this.input.on("wheel", function (pointer, currentlyOver, deltaX, deltaY, deltaZ) {
+            if (gamePaused || inventoryOpen) return;
+            if (pointer && pointer.event && typeof pointer.event.preventDefault === "function") {
+                pointer.event.preventDefault();
+            }
+            cycleSelectedHandItem(deltaY);
         }, this);
 
         if (typeof createHandHud === "function") createHandHud(this);

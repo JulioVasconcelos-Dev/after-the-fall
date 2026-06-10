@@ -870,12 +870,20 @@ function create() {
         try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
     });
 
-    // Teclas J (esquerda) e K (direita) para atacar
+    // Teclas J (esquerda) e K (direita) para usar o item selecionado
     let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
 
     teclaK.on("down", function () {
-        if (gamePaused) return;
-        playerAttack(cenaJogo);
+        if (gamePaused || inventoryOpen) return;
+        useSelectedHandItem(cenaJogo);
+    });
+
+    this.input.on("wheel", function (pointer, currentlyOver, deltaX, deltaY, deltaZ) {
+        if (gamePaused || inventoryOpen) return;
+        if (pointer && pointer.event && typeof pointer.event.preventDefault === "function") {
+            pointer.event.preventDefault();
+        }
+        cycleSelectedHandItem(deltaY);
     });
 
     // ── Menus e sistemas ─────────────────────────────────────
@@ -2190,6 +2198,22 @@ function selectHandItem(itemKey) {
     updateSelectedItemText();
 }
 
+function cycleSelectedHandItem(direction) {
+    direction = Math.sign(direction);
+    if (direction === 0) return;
+
+    const order = ["espada", "agua_benta", "cruz"];
+    let currentIndex = order.indexOf(selectedHandItem);
+    if (currentIndex === -1) currentIndex = 0;
+
+    for (let i = 1; i <= order.length; i++) {
+        const candidate = order[(currentIndex + direction * i + order.length) % order.length];
+        if (candidate === "espada" || hasInventoryItem(candidate)) {
+            selectHandItem(candidate);
+            return;
+        }
+    }
+}
 
 function removeInventoryItem(itemKey) {
     let index = inventory.indexOf(itemKey);

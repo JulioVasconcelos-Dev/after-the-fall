@@ -133,3 +133,7 @@
 [09/06]
     (18:53) plataforma adicionada
     (21:40) 10% de loucura feita
+
+[10/06]
+    (17:50) todas colisões da fase 2 implementada
+    (18:05) scroll mudando itens e bug com "k" ajustado

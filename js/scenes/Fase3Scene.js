@@ -101,11 +101,19 @@ class Fase3Scene extends Phaser.Scene {
         interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
         escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
 
-        // Ataque (mesmo padrão da cena principal)
+        // Tecla K para usar o item selecionado (mesmo comportamento do clique esquerdo)
         let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
         teclaK.on("down", function () {
-            if (gamePaused) return;
-            if (typeof playerAttack === "function") playerAttack(this);
+            if (gamePaused || inventoryOpen) return;
+            useSelectedHandItem(this);
+        }, this);
+
+        this.input.on("wheel", function (pointer, currentlyOver, deltaX, deltaY, deltaZ) {
+            if (gamePaused || inventoryOpen) return;
+            if (pointer && pointer.event && typeof pointer.event.preventDefault === "function") {
+                pointer.event.preventDefault();
+            }
+            cycleSelectedHandItem(deltaY);
         }, this);
 
         slotKeys = this.input.keyboard.addKeys({
