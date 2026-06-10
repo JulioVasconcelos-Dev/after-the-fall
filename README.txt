@@ -134,7 +134,9 @@
     (18:53) plataforma adicionada
     (21:40) 10% de loucura feita
 
-
 [10/06]
+    (17:50) todas colisões da fase 2 implementada
+    (18:05) scroll mudando itens e bug com "k" ajustado
     (19:32) 50% de loucura
     (20:07) cutscene 100% feita e introduzida no jogo
+

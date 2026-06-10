@@ -70,6 +70,22 @@ let handHudMargin = 22;
 
 let vignetteOverlay;
 
+// Bloqueios impostos pela Loucura (45%): flags globais
+let loucuraBlockAttackAt = 0;
+let loucuraBlockJumpAt = 0;
+let loucuraDisableRunAt = 0;
+
+function loucuraIsAttackBlocked() {
+    return Date.now() < loucuraBlockAttackAt;
+}
+function loucuraIsJumpBlocked() {
+    return Date.now() < loucuraBlockJumpAt;
+}
+function loucuraIsRunDisabled() {
+    return Date.now() < loucuraDisableRunAt;
+}
+
+
 // [STAMINA] Variáveis do sistema de stamina
 let stamina = 100;
 let maxStamina = 100;
@@ -892,12 +908,20 @@ function create() {
         try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
     });
 
-    // Teclas J (esquerda) e K (direita) para atacar
+    // Teclas J (esquerda) e K (direita) para usar o item selecionado
     let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
 
     teclaK.on("down", function () {
-        if (gamePaused) return;
-        playerAttack(cenaJogo);
+        if (gamePaused || inventoryOpen) return;
+        useSelectedHandItem(cenaJogo);
+    });
+
+    this.input.on("wheel", function (pointer, currentlyOver, deltaX, deltaY, deltaZ) {
+        if (gamePaused || inventoryOpen) return;
+        if (pointer && pointer.event && typeof pointer.event.preventDefault === "function") {
+            pointer.event.preventDefault();
+        }
+        cycleSelectedHandItem(deltaY);
     });
 
     // ── Menus e sistemas ─────────────────────────────────────
@@ -941,9 +965,11 @@ function create() {
         voicesText.setScrollFactor(0);
     } catch (e) {}
 
-    let audioCtx = null;
+let audioCtx = null;
 
     function ensureAudioEnabled() {
+
+
         // Chrome: WebAudio só toca depois de interação do usuário.
         try {
             if (!audioCtx) {
@@ -1001,6 +1027,8 @@ function create() {
         window.loucuraSystem = new LoucuraSystem({
             hud: {
             setLoucuraPercent: function (percent) {
+
+
                     let hudFrame = document.getElementById("hud-jogo");
                     if (!hudFrame || !hudFrame.contentWindow) {
                         // retry curto caso o iframe ainda não carregou
@@ -1040,8 +1068,24 @@ function create() {
             },
             getScene: () => this,
             onEvent: (type, payload) => {
+                // 45%: gameplay errado -> bloqueios reais em botões
+                if (type === "loucura_45_block_attack") {
+                    loucuraBlockAttackAt = Date.now() + (payload && payload.durationMs ? payload.durationMs : 650);
+                    return;
+                }
+                if (type === "loucura_45_disable_run") {
+                    loucuraDisableRunAt = Date.now() + (payload && payload.durationMs ? payload.durationMs : 900);
+                    return;
+                }
+                if (type === "loucura_45_cancel_jump") {
+                    loucuraBlockJumpAt = Date.now() + 250;
+                    jumpCount = 0;
+                    return;
+                }
+
                 // 10%: vozes humanas (frases acima da cabeça + som)
                 if (type === "voices_human") {
+
                     try {
                         const CHANCE_APARECER = 1.0; // mantém teste
                         const COOLDOWN_MS = 50000 + Math.random() * 30000; // entre 50s e 80s
@@ -1395,7 +1439,8 @@ function update() {
 
     let wantsToRun = shiftKey.isDown;
     let isMoving = cursors.left.isDown || cursors.right.isDown || cursors.arrowLeft.isDown || cursors.arrowRight.isDown;
-    let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
+    let canRun = wantsToRun && !loucuraIsRunDisabled() && isMoving && stamina > 0 && !isExhausted;
+
     let speed = canRun ? 320 : 200;
 
     player.body.setVelocityX(0);
@@ -1426,6 +1471,7 @@ function update() {
         stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
         if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     }
+
 
 
     var hudFrame = document.getElementById("hud-jogo");
@@ -1546,9 +1592,10 @@ function update() {
     }
 
     if (
-        ((Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(cursors.arrowUp)) ||
+        !loucuraIsJumpBlocked() &&
+        (((Phaser.Input.Keyboard.JustDown(cursors.up) || Phaser.Input.Keyboard.JustDown(cursors.arrowUp)) ||
         Phaser.Input.Keyboard.JustDown(jumpKey)) &&
-        jumpCount < maxJumps
+        jumpCount < maxJumps)
     ) {
         player.body.setVelocityY(-500);
         jumpCount++;
@@ -1558,6 +1605,7 @@ function update() {
             if (stamina === 0) isExhausted = true;
         }
     }
+
 
 
     let hudFrameInicial = document.getElementById("hud-jogo");
@@ -2212,6 +2260,22 @@ function selectHandItem(itemKey) {
     updateSelectedItemText();
 }
 
+function cycleSelectedHandItem(direction) {
+    direction = Math.sign(direction);
+    if (direction === 0) return;
+
+    const order = ["espada", "agua_benta", "cruz"];
+    let currentIndex = order.indexOf(selectedHandItem);
+    if (currentIndex === -1) currentIndex = 0;
+
+    for (let i = 1; i <= order.length; i++) {
+        const candidate = order[(currentIndex + direction * i + order.length) % order.length];
+        if (candidate === "espada" || hasInventoryItem(candidate)) {
+            selectHandItem(candidate);
+            return;
+        }
+    }
+}
 
 function removeInventoryItem(itemKey) {
     let index = inventory.indexOf(itemKey);
@@ -2689,8 +2753,12 @@ function playerAttack(scene) {
     if (!playerCanAttack || gamePaused) {
         return;
     }
+    if (loucuraIsAttackBlocked()) {
+        return;
+    }
 
     playerCanAttack = false;
+
 
     // Lê o flipX do sprite — é sempre a direção real que o personagem está olhando
     let direcaoAtual = player.flipX ? -1 : 1;

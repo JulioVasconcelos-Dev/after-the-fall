@@ -84,12 +84,16 @@ class Fase2Scene extends Phaser.Scene {
         });
 
         // ===============================================================
-        // PLATAFORMAS (2) - colisão com Player e Boss
-        // Edite TAMANHO e POSIÇÃO separadamente aqui:
+        // PLATAFORMAS (4) - colisão com Player e Boss
+        // Edite POSIÇÃO e TAMANHO separadamente aqui:
         // ===============================================================
 
         let plataforma1;
         let plataforma2;
+        let plataformaVertical1;
+        let plataformaVertical2;
+        let rampDiagonal1Steps = [];
+        let rampDiagonal2Steps = [];
 
         // Plataforma 1
         plataforma1 = this.add.rectangle(
@@ -116,6 +120,73 @@ class Fase2Scene extends Phaser.Scene {
         );
         this.physics.add.existing(plataforma2, true);
 
+        // Plataforma vertical 1
+        plataformaVertical1 = this.add.rectangle(
+            /* x */ 200,
+            /* y */ 550,
+            /* largura */ 24,
+            /* altura */ 260,
+            0xffffff,
+            0
+        );
+        this.physics.add.existing(plataformaVertical1, true);
+
+        // Plataforma vertical 2
+        plataformaVertical2 = this.add.rectangle(
+            /* x */ 1500,
+            /* y */ 550,
+            /* largura */ 24,
+            /* altura */ 300,
+            0xffffff,
+            0
+        );
+        this.physics.add.existing(plataformaVertical2, true);
+
+        // Rampa diagonal 1 - edite estes valores
+        const rampDiagonal1Config = {
+            baseX: 1020,      // ponto de partida inferior esquerdo
+            baseY: 1080,      // altura do ponto de partida
+            largura: 1,
+            altura: 24,
+            angulo: 20,
+            passos: 8,
+            sentido: 1      // 1 = sobe para a direita, -1 = sobe para a esquerda
+        };
+
+        const rampDiagonal2Config = {
+            baseX: 390,     // ponto de partida inferior direito
+            baseY: 640,
+            largura: 180,
+            altura: 40,
+            angulo: 18,
+            passos: 7,
+            sentido: -1     // 1 = sobe para a direita, -1 = sobe para a esquerda
+        };
+
+        const criarRampa = (config, stepsArray) => {
+            const stepWidth = config.largura / config.passos;
+            const angleRad = Phaser.Math.DegToRad(config.angulo);
+            const totalRise = Math.tan(angleRad) * config.largura;
+            const risePerStep = totalRise / config.passos;
+            for (let i = 0; i < config.passos; i++) {
+                const stepX = config.baseX + config.sentido * (stepWidth * i + stepWidth / 2);
+                const stepY = config.baseY - risePerStep * i - config.altura / 2;
+                const step = this.add.rectangle(
+                    stepX,
+                    stepY,
+                    stepWidth + 2,
+                    config.altura,
+                    0xffffff,
+                    0
+                );
+                this.physics.add.existing(step, true);
+                stepsArray.push(step);
+            }
+        };
+
+        criarRampa(rampDiagonal1Config, rampDiagonal1Steps);
+        criarRampa(rampDiagonal2Config, rampDiagonal2Steps);
+
         // ==============================================================
         // 4. CRIAÇÃO DO PLAYER
         // ==============================================================
@@ -134,7 +205,10 @@ class Fase2Scene extends Phaser.Scene {
         this.physics.add.collider(player, ground);
         this.physics.add.collider(player, plataforma1);
         this.physics.add.collider(player, plataforma2);
-
+        this.physics.add.collider(player, plataformaVertical1);
+        this.physics.add.collider(player, plataformaVertical2);
+        rampDiagonal1Steps.forEach(step => this.physics.add.collider(player, step));
+        rampDiagonal2Steps.forEach(step => this.physics.add.collider(player, step));
         // ==============================================================
         // 5. RESTO DO CÓDIGO
         // ==============================================================
@@ -186,16 +260,24 @@ class Fase2Scene extends Phaser.Scene {
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
         attackBox.setVisible(false).setDepth(50);
 
-        // Tecla K (atacar) — igual Fase 1 (CenaJogo)
+        // Tecla K para usar o item selecionado (mesmo comportamento do clique esquerdo)
         let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
         teclaK.on("down", function () {
-            if (gamePaused) return;
-            playerAttack(this);
+            if (gamePaused || inventoryOpen) return;
+            useSelectedHandItem(this);
         }, this);
 
 
         this.input.on("pointerdown", function() {
             useSelectedHandItem(this);
+        }, this);
+
+        this.input.on("wheel", function (pointer, currentlyOver, deltaX, deltaY, deltaZ) {
+            if (gamePaused || inventoryOpen) return;
+            if (pointer && pointer.event && typeof pointer.event.preventDefault === "function") {
+                pointer.event.preventDefault();
+            }
+            cycleSelectedHandItem(deltaY);
         }, this);
 
         if (typeof createHandHud === "function") createHandHud(this);
@@ -255,6 +337,10 @@ class Fase2Scene extends Phaser.Scene {
         // Collide Boss com as plataformas
         this.physics.add.collider(this.boss.sprite, plataforma1);
         this.physics.add.collider(this.boss.sprite, plataforma2);
+        this.physics.add.collider(this.boss.sprite, plataformaVertical1);
+        this.physics.add.collider(this.boss.sprite, plataformaVertical2);
+        rampDiagonal1Steps.forEach(step => this.physics.add.collider(this.boss.sprite, step));
+        rampDiagonal2Steps.forEach(step => this.physics.add.collider(this.boss.sprite, step));
 
         // Referência acessível pelo main.js (onde fica respawnPlayer())
         window.__bossFase2 = this.boss;
