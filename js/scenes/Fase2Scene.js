@@ -83,23 +83,6 @@ class Fase2Scene extends Phaser.Scene {
             repeat: -1
         });
 
-        // ==============================================================
-        // 4. CRIAÇÃO DO PLAYER
-        // ==============================================================
-        player = this.physics.add.sprite(300, 560, "player_idle_novo", 0);
-        player.setDepth(10);
-        player.setScale(2); 
-        player.body.setSize(40, 72); 
-        player.body.setOffset(20, 8);
-        player.body.setAllowGravity(true);
-        player.body.setCollideWorldBounds(true); // Faz o player colidir com o fim do mapa
-
-        playerDirection = 1;
-
-        player.play("idle");
-
-        this.physics.add.collider(player, ground);
-
         // ===============================================================
         // PLATAFORMAS (2) - colisão com Player e Boss
         // Edite TAMANHO e POSIÇÃO separadamente aqui:
@@ -118,7 +101,9 @@ class Fase2Scene extends Phaser.Scene {
             0
         );
         this.physics.add.existing(plataforma1, true);
-        this.physics.add.collider(player, plataforma1);
+
+        this.playerSpawnX = plataforma1.x;
+        this.playerSpawnY = plataforma1.y - 102; // topo da plataforma 1 + ajuste de 50px
 
         // Plataforma 2
         plataforma2 = this.add.rectangle(
@@ -130,6 +115,24 @@ class Fase2Scene extends Phaser.Scene {
             0
         );
         this.physics.add.existing(plataforma2, true);
+
+        // ==============================================================
+        // 4. CRIAÇÃO DO PLAYER
+        // ==============================================================
+        player = this.physics.add.sprite(this.playerSpawnX, this.playerSpawnY, "player_idle_novo", 0);
+        player.setDepth(10);
+        player.setScale(2);
+        player.body.setSize(40, 72);
+        player.body.setOffset(20, 8);
+        player.body.setAllowGravity(true);
+        player.body.setCollideWorldBounds(true); // Faz o player colidir com o fim do mapa
+
+        playerDirection = 1;
+
+        player.play("idle");
+
+        this.physics.add.collider(player, ground);
+        this.physics.add.collider(player, plataforma1);
         this.physics.add.collider(player, plataforma2);
 
         // ==============================================================
@@ -230,11 +233,11 @@ class Fase2Scene extends Phaser.Scene {
 
         // ==============================================================
         // 6. BOSS — Spawna o boss da Fase 2
-        // Sprite 128x128, posicionado no chão (y do sprite = groundY - half height)
+        // Sprite 128x128, posicionado sobre a plataforma 2
         // O boss aparece apenas na Fase 2 e é alvejado pelo playerAttack()
         // ==============================================================
-        let bossSpawnX = this.worldWidth - 350;
-        let bossSpawnY = 560;  // displaySize 160x160 → sprite.bottom = y+80 = 640 (topo do chão)
+        let bossSpawnX = plataforma2.x - 50;
+        let bossSpawnY = plataforma2.y - 300; // topo da plataforma 2 - half boss height (80) - 12/2
 
         // Guarda o spawn para resetar o boss quando o player morrer/respawnar na Fase 2
         this.bossSpawnX = bossSpawnX;
@@ -250,8 +253,8 @@ class Fase2Scene extends Phaser.Scene {
         });
 
         // Collide Boss com as plataformas
-        this.physics.add.collider(this.boss, plataforma1);
-        this.physics.add.collider(this.boss, plataforma2);
+        this.physics.add.collider(this.boss.sprite, plataforma1);
+        this.physics.add.collider(this.boss.sprite, plataforma2);
 
         // Referência acessível pelo main.js (onde fica respawnPlayer())
         window.__bossFase2 = this.boss;

@@ -2623,7 +2623,9 @@ function respawnPlayer() {
     try {
         const fase2 = game && game.scene ? game.scene.getScene("Fase2Scene") : null;
         if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
-            player.setPosition(0, 560);
+            const x = typeof fase2.playerSpawnX === "number" ? fase2.playerSpawnX : respawn.x;
+            const y = typeof fase2.playerSpawnY === "number" ? fase2.playerSpawnY : respawn.y;
+            player.setPosition(x, y);
             if (player.body) player.body.setVelocity(0, 0);
         } else {
             player.setPosition(respawn.x, respawn.y);
