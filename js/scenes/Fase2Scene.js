@@ -503,7 +503,7 @@ class Fase2Scene extends Phaser.Scene {
 
             // Evita conflito com overlays DOM de vitória do boss:
             // a troca de cena será feita imediatamente após morte.
-            this.scene.start("Fase3Scene");
+            this.scene.start("CenaCutscene");
             return;
         }
     }
@@ -513,10 +513,14 @@ class Fase2Scene extends Phaser.Scene {
         this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
 
         if (this.fundo) this.fundo.setSize(largura, altura);
-        // Removida a linha que redimensionava a 'frente' para não distorcer a imagem estática do mapa
-
         if (typeof updateHandHudPosition === "function") updateHandHudPosition(largura, altura);
         if (typeof resizeVignette === "function") resizeVignette(largura, altura);
-        if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) updatePauseMenuPosition(this);
+        if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) {
+            updatePauseMenuPosition(this);
+        }
     }
+}
+
+if (typeof window !== "undefined") {
+    window.Fase2Scene = Fase2Scene;
 }

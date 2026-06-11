@@ -374,8 +374,7 @@ const config = {  //Configurações do jogo
 
         // mantenha aqui sua cena final atual
 
-        Fase2Scene,
-        Fase3Scene
+        Fase2Scene
     ]
 };
 
@@ -606,12 +605,14 @@ function loadingCreate() {
                             // SE FOR CARREGAMENTO DE SAVE: Vai direto para onde o save mandar (CenaJogo, etc)
                             if (typeof SaveManager !== "undefined" && slot && SaveManager.carregarCheckpoint(slot)) {
                                 let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+                                if (destino === "Fase3Scene") destino = "CenaJogo";
                                 this.scene.stop("CenaLoading");
                                 this.scene.start(destino);
                                 return;
                             }
                             if (typeof SaveManager !== "undefined" && loadMode === "auto" && SaveManager.carregarAuto()) {
                                 let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+                                if (destino === "Fase3Scene") destino = "CenaJogo";
                                 this.scene.stop("CenaLoading");
                                 this.scene.start(destino);
                                 return;
@@ -2639,11 +2640,6 @@ function getCenaGameplayAtiva() {
     let fase2 = game.scene.getScene("Fase2Scene");
     if (fase2 && fase2.sys && fase2.sys.isActive()) {
         return fase2;
-    }
-
-    let fase3 = game.scene.getScene("Fase3Scene");
-    if (fase3 && fase3.sys && fase3.sys.isActive()) {
-        return fase3;
     }
 
     let fase1 = game.scene.getScene("CenaJogo");
