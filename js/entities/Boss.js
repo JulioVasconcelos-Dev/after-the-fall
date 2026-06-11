@@ -73,6 +73,11 @@ class Boss {
         this.sprite.setDepth(15);
         this.sprite.setFlipX(false);
 
+        // Animações opcionais da Fase 2 (spritesheets 2x2)
+        this._animResp = scene.anims?.exists("boss_fase2_resp_anim") ? "boss_fase2_resp_anim" : null;
+        this._animAtaqueCurto = scene.anims?.exists("boss_fase2_ataque_curto_anim") ? "boss_fase2_ataque_curto_anim" : null;
+        this._animAtual = null;
+
         scene.physics.add.existing(this.sprite);
         this.sprite.body.setAllowGravity(true);
         // Hitbox proporcional ao sprite 128x128 original (displaySize 160x160)
@@ -82,6 +87,9 @@ class Boss {
 
         // Referência circular (para damageEnemy detectar)
         this.sprite.bossInstance = this;
+
+        // Garante pose correta ao spawn (normal/respirando)
+        this._swapBossAnim(this._animResp);
 
         // ── FÍSICA DO BOSS ─────────────────────────────────────
         // setMaxVelocity: limita velocidade de queda para evitar tunelamento
@@ -207,6 +215,15 @@ class Boss {
     // ========================================================
     // UPDATE — chamado a cada frame pela Fase2Scene
     // ========================================================
+    _swapBossAnim(animKey) {
+        if (!this.sprite || !this.sprite.active) return;
+        if (!animKey) return; // fallback: não troca (mantém boss_1)
+        try {
+            this.sprite.play(animKey, true);
+            this._animAtual = animKey;
+        } catch (e) {}
+    }
+
     update() {
         if (!this.sprite || !this.sprite.active || this.isDead) return;
 
@@ -278,10 +295,15 @@ class Boss {
             case "IDLE":
                 this.sprite.body.setVelocityX(0);
                 this._showHealthBar();
+                // normal/respirando
+                this._swapBossAnim(this._animResp);
                 if (playerNear) this.state = "CHASE";
                 break;
 
             case "CHASE":
+                // força respiração sempre durante o estado de andar/perseguir
+                this._swapBossAnim(this._animResp);
+
                 if (!playerNear) {
                     this.state = "IDLE";
                     this.sprite.body.setVelocityX(0);
@@ -291,6 +313,7 @@ class Boss {
                     this.state = "TELEGRAPHING";
                     break;
                 }
+
                 // Persegue
                 this.direction = distX > 0 ? 1 : -1;
                 this.sprite.body.setVelocityX(this.speed * this.direction);
@@ -300,6 +323,8 @@ class Boss {
             case "TELEGRAPHING":
                 this.sprite.body.setVelocityX(0);
                 this.sprite.setTint(0xff4444);
+                // ataque curto
+                this._swapBossAnim(this._animAtaqueCurto);
 
                 // Só agenda uma vez
                 if (!this._attackScheduled) {
@@ -315,16 +340,22 @@ class Boss {
 
             case "ATTACK":
                 // Executa ataque
-                let dX = Math.abs(player.x - this.sprite.x);
-                let dY = Math.abs(player.y - this.sprite.y);
-                if (dX < this.attackRange && dY < 130) {
+                let dXa = Math.abs(player.x - this.sprite.x);
+                let dYa = Math.abs(player.y - this.sprite.y);
+                // ataque curto
+                this._swapBossAnim(this._animAtaqueCurto);
+
+                if (dXa < this.attackRange && dYa < 130) {
                     hitPlayer(player, this.sprite);
                 }
                 this.state = "COOLDOWN";
+                // garante respiração no frame seguinte (evita ficar preso no curto)
+                this._swapBossAnim(this._animResp);
                 break;
 
             case "COOLDOWN":
-                // Cooldown — vuelve a perseguir ou idle
+                // força respiração sempre no cooldown
+                this._swapBossAnim(this._animResp);
                 let dXc = Math.abs(player.x - this.sprite.x);
                 let dYc = Math.abs(player.y - this.sprite.y);
                 if (dXc < this.detectRange && dYc < this.attackRangeY) {

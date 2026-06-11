@@ -15,6 +15,11 @@ class Fase2Scene extends Phaser.Scene {
 
         // ── SPRITE DO BOSS ─────────────────────────────────────────
         this.load.image("boss_1", "../assets/sprites/primeiroboss/boss_1.png");
+
+        // Fase 2 — apostolo respira no normal e usa ataque curto no ataque
+        // spritesheets 2x2 => 4 frames (frame 128x128)
+        this.load.spritesheet("boss_fase2_resp", "../assets/sprites/primeiroboss/apostolo_respirando.png", { frameWidth: 128, frameHeight: 128 });
+        this.load.spritesheet("boss_fase2_ataque_curto", "../assets/sprites/primeiroboss/apostolo_ataque_curto.png", { frameWidth: 128, frameHeight: 128 });
     }
 
     create() {
@@ -81,6 +86,23 @@ class Fase2Scene extends Phaser.Scene {
             frames: this.anims.generateFrameNumbers("player_run_novo", { start: 0, end: 7 }), 
             frameRate: 14, 
             repeat: -1
+        });
+
+        // ===============================================================
+        // ANIMAÇÕES DO BOSS (Fase 2) — spritesheets 2x2 (4 frames)
+        // ===============================================================
+        this.anims.create({
+            key: "boss_fase2_resp_anim",
+            frames: this.anims.generateFrameNumbers("boss_fase2_resp", { start: 0, end: 3 }),
+            frameRate: 6,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: "boss_fase2_ataque_curto_anim",
+            frames: this.anims.generateFrameNumbers("boss_fase2_ataque_curto", { start: 0, end: 3 }),
+            frameRate: 12,
+            repeat: 0
         });
 
         // ===============================================================
