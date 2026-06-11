@@ -144,18 +144,17 @@ var bgCutsceneRef = null;
 var mudandoDeCenaCutscene = false;
 
 function cutscenePreload() {
-    // Carregamento das imagens de fundo (ajuste os caminhos se necessário)
-    this.load.image("intro_trombeta", "../assets/cutscene/trombeta.png");
-    this.load.image("intro_julgamento", "../assets/cutscene/julgamento.png");
-    this.load.image("intro_montanhas", "../assets/cutscene/montanhas.png");
-    this.load.image("intro_oceanos", "../assets/cutscene/oceanos.png");
-    this.load.image("intro_imperios", "../assets/cutscene/imperios.png");
-    this.load.image("intro_fim", "../assets/cutscene/fim.png");
-    this.load.image("intro_mal", "../assets/cutscene/mal.png");
-    this.load.image("intro_escolhido", "../assets/cutscene/escolhido.png");
-    this.load.image("intro_redencao", "../assets/cutscene/redencao.png");
-    this.load.image("intro_escuridao", "../assets/cutscene/escuridao.png");
-    this.load.image("intro_principio", "../assets/cutscene/principio.png");
+    this.load.image("intro_trombeta", "../assets/cutscenes/trombeta.png");
+    this.load.image("intro_montanhas", "../assets/cutscenes/montanhas.png");
+    this.load.image("intro_oceanos", "../assets/cutscenes/oceanos.png");
+    this.load.image("intro_imperios", "../assets/cutscenes/imperios.png");
+    this.load.image("intro_fim", "../assets/cutscenes/fim.png");
+    this.load.image("intro_mal", "../assets/cutscenes/mal.png");
+    this.load.image("intro_escolhido", "../assets/cutscenes/escolhido.png");
+    this.load.image("intro_redencao", "../assets/cutscenes/redencao.png");
+    this.load.image("intro_escuridao", "../assets/cutscenes/escuridao.png");
+    this.load.image("intro_principio", "../assets/cutscenes/principio.png");
+    this.load.image("intro_luz", "../assets/cutscenes/luz.png");
 }
 
 function cutsceneCreate() {
@@ -166,17 +165,14 @@ function cutsceneCreate() {
     mudandoDeCenaCutscene = false;
 
     frasesCutscene = [
-        { texto: "Quando a Sétima Trombeta foi ouvida,\nos céus tremeram.", imagem: "intro_trombeta" },
-        { texto: "O julgamento desceu sobre a Terra.", imagem: "intro_julgamento" },
-        { texto: "Montanhas caíram.", imagem: "intro_montanhas" },
-        { texto: "Oceanos se agitaram.", imagem: "intro_oceanos" },
+        { texto: "Quando a Sétima Trombeta\nfoi ouvida, os céus tremeram.", imagem: "intro_trombeta" },
+        { texto: "O julgamento desceu sobre a Terra.\nMontanhas caíram. Oceanos se agitaram.", imagem: "intro_montanhas" },
         { texto: "Impérios desapareceram.", imagem: "intro_imperios" },
-        { texto: "Mas o verdadeiro fim ainda não chegou.", imagem: "intro_fim" },
+        { texto: "Mas o verdadeiro fim\nainda não chegou.", imagem: "intro_fim" },
         { texto: "Nas profundezas deste mundo moribundo,\no último mal permanece.", imagem: "intro_mal" },
-        { texto: "Você foi escolhido por Deus para enfrentá-lo.", imagem: "intro_escolhido" },
-        { texto: "Que sua alma encontre redenção.", imagem: "intro_redencao" },
-        { texto: "Que a escuridão encontre seu fim.", imagem: "intro_escuridao" },
-        { texto: "E que a criação retorne ao princípio.", imagem: "intro_principio" }
+        { texto: "Você foi escolhido por Deus\npara enfrentá-lo.", imagem: "intro_escolhido" },
+        { texto: "Que sua alma encontre redenção.\nQue a escuridão encontre seu fim.\nE que a criação retorne ao princípio", imagem: "intro_redencao" },
+        { texto: "", imagem: "intro_luz" } // Cena 8: A explosão de luz divina
     ];
 
     var larg = this.cameras.main.width;
@@ -237,7 +233,7 @@ function mostrarProximaFraseCutscene() {
     var cenaAtual = frasesCutscene[indiceFraseAtual];
     textoCutsceneRef.setText(cenaAtual.texto);
 
-    // Validação estrita se a textura existe no carregamento
+    // Validação se a textura existe no carregamento
     if (this.textures && this.textures.exists(cenaAtual.imagem)) {
         bgCutsceneRef.setTexture(cenaAtual.imagem);
         bgCutsceneRef.setDisplaySize(this.cameras.main.width, this.cameras.main.height);
@@ -264,27 +260,53 @@ function mostrarProximaFraseCutscene() {
     // Transição de Entrada (Fade In)
     this.tweens.add({
         targets: textoCutsceneRef,
-        alpha: 1,
+        alpha: cenaAtual.texto !== "" ? 1 : 0,
         duration: 1500,
         ease: 'Linear',
-        onComplete: () => {
+        callbackScope: this,
+        onComplete: function() {
             // Tempo em tela parado antes de sumir (3.5 segundos)
-            this.time.delayedCall(3500, () => {
+            this.time.delayedCall(3500, function() {
                 
-                // Transição de Saída (Fade Out)
-                var alvosTween = [textoCutsceneRef];
-                if (bgCutsceneRef.visible) alvosTween.push(bgCutsceneRef);
+                // ====================================================================
+                // SE FOR A CENA DA LUZ DIVINA (ÚLTIMA CENA):
+                // ====================================================================
+                if (indiceFraseAtual === frasesCutscene.length - 1) {
+                    if (mudandoDeCenaCutscene) return;
+                    mudandoDeCenaCutscene = true;
 
-                this.tweens.add({
-                    targets: alvosTween,
-                    alpha: 0,
-                    duration: 1200,
-                    ease: 'Linear',
-                    onComplete: () => {
+                    // Cria uma transição para o BRANCO (255, 255, 255) durando 2.5 segundos (bem mais lento e dramático)
+                    this.cameras.main.fadeOut(2500, 255, 255, 255);
+
+                    // No milissegundo exato em que o fade terminar (atingir o ápice do branco puro), muda de cena
+                    this.cameras.main.once('camerafadeoutcomplete', function() {
+                        this.scene.stop("CenaCutscene");
+                        this.scene.start("CasaScene");
+                    }, this);
+
+                } else {
+                    // COMPORTAMENTO NORMAL PARA AS OUTRAS CENAS (Fades pretos comuns)
+                    var alvosTween = [];
+                    if (textoCutsceneRef.alpha > 0) alvosTween.push(textoCutsceneRef);
+                    if (bgCutsceneRef.visible) alvosTween.push(bgCutsceneRef);
+
+                    if (alvosTween.length > 0) {
+                        this.tweens.add({
+                            targets: alvosTween,
+                            alpha: 0,
+                            duration: 1200,
+                            ease: 'Linear',
+                            callbackScope: this,
+                            onComplete: function() {
+                                indiceFraseAtual++;
+                                mostrarProximaFraseCutscene.call(this);
+                            }
+                        });
+                    } else {
                         indiceFraseAtual++;
                         mostrarProximaFraseCutscene.call(this);
                     }
-                });
+                }
 
             }, [], this);
         }
@@ -296,10 +318,10 @@ function finalizarCutscene() {
     mudandoDeCenaCutscene = true;
 
     this.cameras.main.fadeOut(1500, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
+    this.cameras.main.once('camerafadeoutcomplete', function() {
         this.scene.stop("CenaCutscene");
         this.scene.start("CasaScene");
-    });
+    }, this);
 }
 
 // ========================================================================
