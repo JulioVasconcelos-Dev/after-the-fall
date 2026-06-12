@@ -41,6 +41,10 @@ const SaveManager = {
             playerMaxHealth: typeof playerMaxHealth !== "undefined" ? playerMaxHealth : 100,
             inventory: typeof inventory !== "undefined" ? inventory.slice() : [],
             souls: typeof souls !== "undefined" ? souls : 0,
+            vidaLevel:    typeof vidaLevel    !== "undefined" ? vidaLevel    : 1,
+            danoLevel:    typeof danoLevel    !== "undefined" ? danoLevel    : 1,
+            staminaLevel: typeof staminaLevel !== "undefined" ? staminaLevel : 1,
+            playerLevel: typeof playerLevel !== "undefined" ? playerLevel : 1,
             weaponDamage: typeof weaponDamage !== "undefined" ? weaponDamage : 25,
             weaponDamage: typeof weaponDamage !== "undefined" ? weaponDamage : 25,
             weaponLevel: typeof weaponLevel !== "undefined" ? weaponLevel : 1,
@@ -168,6 +172,17 @@ const SaveManager = {
         (estado.inventory || []).forEach(item => inventory.push(item));
 
         souls = estado.souls ?? 0;
+
+        vidaLevel    = estado.vidaLevel    ?? 1;
+        danoLevel    = estado.danoLevel    ?? 1;
+        staminaLevel = estado.staminaLevel ?? 1;
+
+        if (typeof TABELA_VIDA !== "undefined") {
+        playerMaxHealth = TABELA_VIDA[vidaLevel].valor;
+        weaponDamage    = TABELA_DANO[danoLevel].valor;
+        maxStamina      = TABELA_STAMINA[staminaLevel].valor;
+    }
+
 
         weaponDamage = estado.weaponDamage ?? 25;
         weaponLevel = estado.weaponLevel ?? 1;

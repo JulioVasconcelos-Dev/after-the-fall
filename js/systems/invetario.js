@@ -209,7 +209,8 @@ function abrirInventario() {
 
     // Garante sincronização com SaveManager antes de renderizar
     if (typeof SaveManager !== "undefined" && SaveManager.estadoAtual) {
-        souls = SaveManager.estadoAtual.souls ?? souls;
+        souls = Math.max(0, souls, SaveManager.estadoAtual.souls ?? 0);
+        SaveManager.estadoAtual.souls = souls;
         weaponLevel = SaveManager.estadoAtual.weaponLevel ?? weaponLevel;
         weaponDamage = SaveManager.estadoAtual.weaponDamage ?? weaponDamage;
         weaponUpgradeCost = SaveManager.estadoAtual.weaponUpgradeCost ?? weaponUpgradeCost;
@@ -366,110 +367,123 @@ function atualizarPainelAtributos() {
     if (elAlmas) elAlmas.textContent = souls;
     if (elDano) elDano.textContent = weaponDamage;
     if (elNivel) elNivel.textContent = weaponLevel;
+
+    // Trava botões no nível máximo
+    let btnHp = document.querySelector("button[onclick='uparVida()']");
+    let btnSp = document.querySelector("button[onclick='uparStamina()']");
+    let btnArma = document.getElementById("inv-btn-upar");
+
+    if (btnHp) {
+        if (hpLevel >= 5) {
+            btnHp.textContent = "✦  MÁXIMO";
+            btnHp.disabled = true;
+            btnHp.style.color = "#cc994488";
+            btnHp.style.borderColor = "#cc994433";
+            btnHp.style.cursor = "default";
+        }
+    }
+
+    if (btnSp) {
+        if (spLevel >= 5) {
+            btnSp.textContent = "✦  MÁXIMO";
+            btnSp.disabled = true;
+            btnSp.style.color = "#6ab4f588";
+            btnSp.style.borderColor = "#6ab4f533";
+            btnSp.style.cursor = "default";
+        }
+    }
+
+    if (btnArma) {
+        if (weaponLevel >= 5) {
+            btnArma.textContent = "✦  MÁXIMO";
+            btnArma.disabled = true;
+            btnArma.style.color = "#e8c97a88";
+            btnArma.style.borderColor = "#e8c97a33";
+            btnArma.style.cursor = "default";
+        }
+    }
 }
 
-// ============================================================
-// Upagem da arma
-// ============================================================
-function uparArma() {
-    let elMsg = document.getElementById("inv-upar-msg");
 
-    if (souls < weaponUpgradeCost) {
-        if (elMsg) {
-            elMsg.textContent = "Almas insuficientes!";
-            setTimeout(function() {
-                if (elMsg) elMsg.textContent = "";
-            }, 2000);
-        }
+
+    // ============================================================
+// Upgrades
+// ============================================================
+function salvarEstadoInventario() {
+    if (typeof SaveManager === "undefined") return;
+
+    if (SaveManager.estadoAtual) {
+        SaveManager.estadoAtual.souls = souls;
+        SaveManager.estadoAtual.weaponLevel = weaponLevel;
+        SaveManager.estadoAtual.weaponDamage = weaponDamage;
+        SaveManager.estadoAtual.weaponUpgradeCost = weaponUpgradeCost;
+        SaveManager.estadoAtual.hpLevel = hpLevel;
+        SaveManager.estadoAtual.hpMax = hpMax;
+        SaveManager.estadoAtual.hpUpgradeCost = hpUpgradeCost;
+        SaveManager.estadoAtual.spLevel = spLevel;
+        SaveManager.estadoAtual.spMax = spMax;
+        SaveManager.estadoAtual.spUpgradeCost = spUpgradeCost;
+        SaveManager.estadoAtual.playerMaxHealth = playerMaxHealth;
+        SaveManager.estadoAtual.playerHealth = playerHealth;
+        SaveManager.estadoAtual.maxStamina = maxStamina;
+        SaveManager.estadoAtual.stamina = stamina;
+        SaveManager.estadoAtual.staminaRegen = staminaRegen;
+    }
+
+    SaveManager.salvarAuto();
+}
+
+function mostrarMensagemUpgrade(id, texto) {
+    let elMsg = document.getElementById(id);
+    if (elMsg) elMsg.textContent = texto;
+    setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
+}
+
+function temAlmasSuficientes(custo, msgId) {
+    if (souls >= custo) return true;
+
+    mostrarMensagemUpgrade(msgId, "Almas insuficientes!");
+    atualizarPainelAtributos();
+    return false;
+}
+
+function descontarAlmas(custo) {
+    souls = Math.max(0, souls - custo);
+}
+
+function uparArma() {
+    if (weaponLevel >= 5) {
+        mostrarMensagemUpgrade("inv-upar-msg", "Nivel maximo atingido!");
         return;
     }
 
-    souls           -= weaponUpgradeCost;
-    weaponLevel     += 1;
-    weaponDamage    += 10;
-    weaponUpgradeCost = Math.floor(weaponUpgradeCost * 1.6);
+    if (!temAlmasSuficientes(weaponUpgradeCost, "inv-upar-msg")) return;
 
+    descontarAlmas(weaponUpgradeCost);
+
+    weaponLevel += 1;
+    weaponDamage += 10;
+    weaponUpgradeCost = Math.floor(weaponUpgradeCost * 1.6);
     attackCooldown = Math.max(200, attackCooldown - 20);
 
-    document.getElementById("inv-almas").textContent = souls;
     atualizarPainelArma();
     atualizarPainelAtributos();
+    mostrarMensagemUpgrade("inv-upar-msg", "Upado!");
 
-    let elBtn = document.getElementById("inv-btn-upar");
-    if (elBtn) {
-        elBtn.style.color          = "#2ecc71";
-        elBtn.style.borderColor    = "#2ecc7155";
-        elBtn.textContent          = "✓ Upado!";
-        setTimeout(function() {
-            if (elBtn) {
-                elBtn.style.color       = "#e8c97a";
-                elBtn.style.borderColor = "#e8c97a55";
-                elBtn.textContent       = `⬆ Upar (${weaponUpgradeCost} almas)`;
-            }
-        }, 1200);
-    }
-
-    if (typeof SaveManager !== "undefined") {
-        SaveManager.salvarAuto();
-        // Sincroniza com estadoAtual para próxima leitura
-        if (SaveManager.estadoAtual) {
-            SaveManager.estadoAtual.souls = souls;
-            SaveManager.estadoAtual.weaponLevel = weaponLevel;
-            SaveManager.estadoAtual.weaponDamage = weaponDamage;
-            SaveManager.estadoAtual.weaponUpgradeCost = weaponUpgradeCost;
-        }
-    }
-}
-
-// ============================================================
-// collectItem — substitui a função antiga
-//   Chame quando o jogador pega um item (tecla F)
-// ============================================================
-function collectItem(item) {
-    if (!item || !item.active) return;
-    inventory.push(item.itemKey);
-    updateSelectedItemText(); // ← adiciona essa linha
-    itemPromptText.setVisible(false);
-    nearbyItem = null;
-    item.destroy();
-}
-
-// ============================================================
-// Adicionar almas (chame isso ao matar um inimigo)
-//   Exemplo: adicionarAlmas(50); dentro de damageEnemy()
-// ============================================================
-function adicionarAlmas(quantidade) {
-    souls += quantidade;
-
-    let el = document.getElementById("inv-almas");
-    if (el) el.textContent = souls;
-
-    // Se o inventário está aberto, atualiza o display
-    if (inventoryOpen) {
-        atualizarPainelAtributos();
-    }
-
-    if (typeof SaveManager !== "undefined") {
-        SaveManager.salvarAuto();
-        if (SaveManager.estadoAtual) {
-            SaveManager.estadoAtual.souls = souls;
-        }
-    }
+    salvarEstadoInventario();
 }
 
 function uparVida() {
-    let elMsg = document.getElementById("inv-hp-msg");
-
-    if (souls < hpUpgradeCost) {
-        if (elMsg) {
-            elMsg.textContent = "Almas insuficientes!";
-            setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
-        }
+    if (hpLevel >= 5) {
+        mostrarMensagemUpgrade("inv-hp-msg", "Nivel maximo atingido!");
         return;
     }
 
-    souls -= hpUpgradeCost;
-    hpLevel++;
+    if (!temAlmasSuficientes(hpUpgradeCost, "inv-hp-msg")) return;
+
+    descontarAlmas(hpUpgradeCost);
+
+    hpLevel += 1;
     hpMax += 25;
     hpUpgradeCost = Math.floor(hpUpgradeCost * 1.5);
 
@@ -486,44 +500,23 @@ function uparVida() {
         }
     }
 
-    document.getElementById("inv-hp-max").textContent = hpMax;
-    document.getElementById("inv-hp-level").textContent = hpLevel;
-    document.getElementById("inv-hp-cost").textContent = hpUpgradeCost;
-    document.getElementById("inv-almas").textContent = souls;
-
-    if (elMsg) {
-        elMsg.textContent = "✓ Upado! Vida máxima: " + hpMax;
-        setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
-    }
     atualizarPainelAtributos();
+    mostrarMensagemUpgrade("inv-hp-msg", "Upado! Vida maxima: " + hpMax);
 
-    if (typeof SaveManager !== "undefined") {
-        SaveManager.salvarAuto();
-        if (SaveManager.estadoAtual) {
-            SaveManager.estadoAtual.souls = souls;
-            SaveManager.estadoAtual.hpLevel = hpLevel;
-            SaveManager.estadoAtual.hpMax = hpMax;
-            SaveManager.estadoAtual.hpUpgradeCost = hpUpgradeCost;
-            SaveManager.estadoAtual.playerMaxHealth = playerMaxHealth;
-            SaveManager.estadoAtual.playerHealth = playerHealth;
-        }
-    }
+    salvarEstadoInventario();
 }
 
-
 function uparStamina() {
-    let elMsg = document.getElementById("inv-sp-msg");
-
-    if (souls < spUpgradeCost) {
-        if (elMsg) {
-            elMsg.textContent = "Almas insuficientes!";
-            setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
-        }
+    if (spLevel >= 5) {
+        mostrarMensagemUpgrade("inv-sp-msg", "Nivel maximo atingido!");
         return;
     }
 
-    souls -= spUpgradeCost;
-    spLevel++;
+    if (!temAlmasSuficientes(spUpgradeCost, "inv-sp-msg")) return;
+
+    descontarAlmas(spUpgradeCost);
+
+    spLevel += 1;
     spMax += 25;
     spUpgradeCost = Math.floor(spUpgradeCost * 1.5);
 
@@ -536,30 +529,41 @@ function uparStamina() {
         hudFrame.contentWindow.atualizarStaminaMaxima(spMax);
     }
 
-    document.getElementById("inv-sp-max").textContent = spMax;
-    document.getElementById("inv-sp-level").textContent = spLevel;
-    document.getElementById("inv-sp-cost").textContent = spUpgradeCost;
-    document.getElementById("inv-almas").textContent = souls;
-
-    if (elMsg) {
-        elMsg.textContent = "✓ Upado! Stamina máxima: " + spMax;
-        setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
-    }
     atualizarPainelAtributos();
+    mostrarMensagemUpgrade("inv-sp-msg", "Upado! Stamina maxima: " + spMax);
 
-    if (typeof SaveManager !== "undefined") {
-        SaveManager.salvarAuto();
-        if (SaveManager.estadoAtual) {
-            SaveManager.estadoAtual.souls = souls;
-            SaveManager.estadoAtual.spLevel = spLevel;
-            SaveManager.estadoAtual.spMax = spMax;
-            SaveManager.estadoAtual.spUpgradeCost = spUpgradeCost;
-            SaveManager.estadoAtual.maxStamina = maxStamina;
-            SaveManager.estadoAtual.stamina = stamina;
-            SaveManager.estadoAtual.staminaRegen = staminaRegen;
-        }
-    }
+    salvarEstadoInventario();
 }
+
+// ============================================================
+// collectItem
+// ============================================================
+function collectItem(item) {
+    if (!item || !item.active) return;
+    inventory.push(item.itemKey);
+    updateSelectedItemText();
+    itemPromptText.setVisible(false);
+    nearbyItem = null;
+    item.destroy();
+}
+
+// ============================================================
+// Adicionar almas
+// ============================================================
+function adicionarAlmas(quantidade) {
+    souls = Math.max(0, souls + quantidade);
+
+    let el = document.getElementById("inv-almas");
+    if (el) el.textContent = souls;
+
+    if (inventoryOpen) {
+        atualizarPainelAtributos();
+    }
+
+    salvarEstadoInventario();
+}
+
+
 
 // ============================================================
 // TRECHO PARA O update() — substitui a verificação do inventoryKey

@@ -138,3 +138,6 @@
     (17:50) todas colisões da fase 2 implementada
     (18:05) scroll mudando itens e bug com "k" ajustado
     (21:23) ajuste no sistema de alma
+
+[12/06]
+    (18:55) arrumei a loucura na fase 2 e tentei fazer o inventario a parte que aumenta o nivel funcionar mas n foi

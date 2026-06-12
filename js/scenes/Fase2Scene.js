@@ -25,6 +25,9 @@ class Fase2Scene extends Phaser.Scene {
     create() {
         gamePaused = false;
         this._phase3Started = false;
+        this._fase2NextVoiceAt = 0;
+        this._fase2VoiceHideAt = 0;
+        this._fase2LastVoiceText = "";
 
         this.cameras.main.fadeIn(800, 0, 0, 0);
 
@@ -367,7 +370,67 @@ class Fase2Scene extends Phaser.Scene {
         // Referência acessível pelo main.js (onde fica respawnPlayer())
         window.__bossFase2 = this.boss;
         window.__bossFase2Spawn = { x: this.bossSpawnX, y: this.bossSpawnY };
+
+
+        // ── Sistema de Loucura na Fase 2: texto das vozes ────────
+try {
+    if (voicesText && voicesText.scene !== this) {
+        voicesText.destroy();
+        voicesText = null;
     }
+
+    voicesText = this.add.text(0, 0, "", {
+        fontSize: "14px",
+        fill: "#ffcc66",
+        fontFamily: "Courier New",
+        backgroundColor: "rgba(0,0,0,0.55)",
+        padding: { x: 10, y: 6 }
+    })
+    .setDepth(9999)
+    .setOrigin(0.5)
+    .setVisible(false)
+    .setScrollFactor(1);
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        if (voicesText && voicesText.scene === this) {
+            voicesText.destroy();
+            voicesText = null;
+        }
+    });
+} catch (e) {}
+
+
+    // Libera as vozes uma vez ao entrar na Fase 2
+    try {
+        window.__loucaVoicesHumanNextAllowedTimeMs = 0;
+
+        if (window.loucuraSystem) {
+            window.loucuraSystem._lastVoicesAt = 0;
+        }
+    } catch (e) {}
+
+
+
+        // Ativa o modo boss final (loucura pode ir a 100%)
+        try {
+            if (window.loucuraSystem && typeof window.loucuraSystem.enableBossFinalMode === "function") {
+                window.loucuraSystem.enableBossFinalMode();
+            }
+        } catch (e) {}
+        
+
+                // Atualiza a cena do LoucuraSystem para a Fase 2
+        // (sem isso o shake continua tentando tremer a câmera da Fase 1)
+        try {
+            if (window.loucuraSystem) {
+                window.loucuraSystem._getScene = () => this;
+            }
+        } catch (e) {}
+
+
+    }
+
+
 
     update() {
         // ── Verificação se o jogo está pausado ─────────────────────
@@ -382,15 +445,88 @@ class Fase2Scene extends Phaser.Scene {
             return;
         }
 
-        // ── Tecla E — Abre/fecha inventário ─────────────────────
-        // Exatamente como na Fase 1 (main.js linhas 735-741)
-        if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-            if (inventoryOpen) {
-                fecharInventario();
-            } else {
-                abrirInventario();
+            // ── Loucura: fade out do sussurro ───────────────────────
+    try {
+        if (window.__loucaSussuroAudio && window.__loucaSussuroStopAtMs) {
+            const a = window.__loucaSussuroAudio;
+            const nowMs = Date.now();
+
+            if (window.__loucaSussuroFadeOutAtMs && nowMs >= window.__loucaSussuroFadeOutAtMs) {
+                if (!window.__loucaSussuroDidFadeOut) {
+                    window.__loucaSussuroDidFadeOut = true;
+                    const steps = 16;
+                    const startVol = Math.max(0.0001, a.volume || 0.0001);
+                    for (let i = 0; i <= steps; i++) {
+                        const t = i / steps;
+                        const vol = startVol * (1 - t);
+                        setTimeout(() => {
+                            try { a.volume = Math.max(0.0001, vol); } catch (e) {}
+                        }, 12 + i * 18);
+                    }
+                }
+            }
+
+            if (nowMs >= window.__loucaSussuroStopAtMs) {
+                if (!a.paused) a.pause();
+                window.__loucaSussuroStopAtMs = 0;
+                window.__loucaSussuroFadeOutAtMs = 0;
+                window.__loucaSussuroDidFadeOut = false;
             }
         }
+    } catch (e) {}
+
+    // ── Loucura: update do sistema ───────────────────────────
+    try {
+        if (window.loucuraSystem && typeof window.loucuraSystem.update === "function") {
+            window.loucuraSystem.update(game.loop.delta / 1000);
+        }
+    } catch (e) {}
+
+    // ── Loucura: voicesText seguindo o player ────────────────
+        try {
+        if (voicesText && voicesText.scene === this) {
+            const nowMs = Date.now();
+
+            if (voicesText.visible && voicesText.text !== this._fase2LastVoiceText) {
+                this._fase2LastVoiceText = voicesText.text;
+                this._fase2VoiceHideAt = nowMs + 3500;
+            }
+
+            if (voicesText.visible && player) {
+                voicesText.setPosition(
+                    Math.round(player.x),
+                    Math.round(player.y - 95)
+                );
+
+                voicesText.setDepth(9999);
+            }
+
+            if (voicesText.visible && this._fase2VoiceHideAt && nowMs >= this._fase2VoiceHideAt) {
+                voicesText.setVisible(false);
+                this._fase2VoiceHideAt = 0;
+            }
+        }
+    } catch (e) {}
+
+
+    // ── Loucura: sync HUD ────────────────────────────────────
+    try {
+        if (window.loucuraSystem && typeof window.loucuraSystem.getPercent === "function") {
+            const hudFrame = document.getElementById("hud-jogo");
+            if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
+                hudFrame.contentWindow.atualizarLoucura(window.loucuraSystem.getPercent());
+            }
+        }
+    } catch (e) {}
+
+    // ── Tecla E — Abre/fecha inventário ─────────────────────
+    if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+        if (inventoryOpen) {
+            fecharInventario();
+        } else {
+            abrirInventario();
+        }
+    }
 
         // ── Tecla ESC — Pausa o jogo ───────────────────────────
         // Exatamente como na Fase 1 (main.js linha 730-733)

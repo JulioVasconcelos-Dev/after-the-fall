@@ -7,7 +7,7 @@
 //=========================
 // Cria um inimigo com patrulha e barra de HP
 //=========================
-function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 25) {
+function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 12) {
 
     let enemy = scene.add.sprite(x, y, "fantasma1");
     enemy.setDisplaySize(125, 125);
@@ -434,7 +434,9 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
         console.warn("[LOUCURA] erro ao chamar loucuraSystem.add no kill:", e);
     }
 
-    adicionarAlmas(50);
+    // Substitua: adicionarAlmas(50);
+    let soulsDropadas = Math.floor(40 + Math.random() * 41); // 40 a 80
+    adicionarAlmas(soulsDropadas);
     aplicarDropInimigo();
 
     if (enemy.saveId) {

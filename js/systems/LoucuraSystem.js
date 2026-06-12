@@ -295,7 +295,7 @@ class LoucuraSystem {
         const ox = (Math.random() - 0.5) * magnitude + Math.sin(Date.now() * 0.02) * (magnitude * 0.25);
         const oy = (Math.random() - 0.5) * magnitude + Math.cos(Date.now() * 0.018) * (magnitude * 0.25);
 
-        cam.setScroll(cam.scrollX + ox, cam.scrollY + oy);
+        cam.shake(90, intensity01 * 0.006);
     }
 
     _tickGameplay45(dtMs) {

@@ -2931,7 +2931,15 @@ function iniciarTransicaoFase(scene) {
             if (cenaAtual && cenaAtual.physics) {
                 cenaAtual.physics.resume();
             }
+            
 
+
+            if (voicesText) {
+        voicesText.destroy();
+        voicesText = null;
+    }
+
+    
             game.scene.stop("CenaJogo");
             game.scene.start("Fase2Scene");
         };
