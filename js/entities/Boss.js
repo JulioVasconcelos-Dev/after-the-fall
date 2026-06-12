@@ -80,16 +80,17 @@ class Boss {
 
         scene.physics.add.existing(this.sprite);
         this.sprite.body.setAllowGravity(true);
-        // Hitbox proporcional ao sprite 128x128 original (displaySize 160x160)
-        this.sprite.body.setSize(110, 120);
-        this.sprite.body.setOffset(9, 8);
-        this.sprite.body.setCollideWorldBounds(true);
 
+        // Hitbox será calculada exclusivamente por _rebuildBossBodyHitbox()
+        // (única fonte de verdade para evitar inconsistência entre boss_1 e spritesheets 256).
         // Referência circular (para damageEnemy detectar)
         this.sprite.bossInstance = this;
 
         // Garante pose correta ao spawn (normal/respirando)
         this._swapBossAnim(this._animResp);
+
+        // Garante hitbox alinhada já no frame inicial (boss_1 pode ser imagem sem animKey)
+        this._rebuildBossBodyHitbox();
 
         // ── FÍSICA DO BOSS ─────────────────────────────────────
         // setMaxVelocity: limita velocidade de queda para evitar tunelamento
@@ -217,11 +218,45 @@ class Boss {
     // ========================================================
     _swapBossAnim(animKey) {
         if (!this.sprite || !this.sprite.active) return;
-        if (!animKey) return; // fallback: não troca (mantém boss_1)
-        try {
-            this.sprite.play(animKey, true);
-            this._animAtual = animKey;
-        } catch (e) {}
+
+        if (animKey) {
+            try {
+                this.sprite.play(animKey, true);
+                this._animAtual = animKey;
+            } catch (e) {}
+        }
+
+        // Tamanho visual do boss — ajuste este valor até o tamanho ficar bom
+        this.sprite.setDisplaySize(256, 256);
+
+        this._rebuildBossBodyHitbox();
+    }
+    _rebuildBossBodyHitbox() {
+        if (!this.sprite || !this.sprite.body) return;
+
+        const displayW = this.sprite.displayWidth || 160;
+        const displayH = this.sprite.displayHeight || 160;
+
+        const baseW = 160;
+        const baseH = 160;
+
+        const bodyW = Math.round((displayW * 110) / baseW);
+        const bodyH = Math.round((displayH * 120) / baseH);
+
+        // Com origin 0.5/0.5, o Phaser internamente trata o body como
+        // ancorado no top-left do FRAME (0,0 local), e o offset desloca
+        // o body a partir desse ponto. Para centralizar o body dentro
+        // do display, o offset é simplesmente a margem entre o tamanho
+        // de display e o tamanho do body, dividida por 2.
+        const offsetX = Math.round((displayW - bodyW) / 2);
+        const offsetY = Math.round((displayH - bodyH) / 2);
+
+        this.sprite.body.setSize(bodyW, bodyH);
+        this.sprite.body.setOffset(offsetX, offsetY);
+
+        if (typeof this.sprite.body.setCollideWorldBounds === "function") {
+            this.sprite.body.setCollideWorldBounds(true);
+        }
     }
 
     update() {

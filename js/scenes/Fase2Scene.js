@@ -18,8 +18,8 @@ class Fase2Scene extends Phaser.Scene {
 
         // Fase 2 — apostolo respira no normal e usa ataque curto no ataque
         // spritesheets 2x2 => 4 frames (frame 128x128)
-        this.load.spritesheet("boss_fase2_resp", "../assets/sprites/primeiroboss/apostolo_respirando.png", { frameWidth: 128, frameHeight: 128 });
-        this.load.spritesheet("boss_fase2_ataque_curto", "../assets/sprites/primeiroboss/apostolo_ataque_curto.png", { frameWidth: 128, frameHeight: 128 });
+        this.load.spritesheet("boss_fase2_resp", "../assets/sprites/primeiroboss/apostolo_respirando.png", { frameWidth: 256, frameHeight: 256 });
+        this.load.spritesheet("boss_fase2_ataque_curto", "../assets/sprites/primeiroboss/apostolo_ataque_curto.png", { frameWidth: 256, frameHeight: 256 });
     }
 
     create() {
@@ -639,7 +639,7 @@ try {
 
             // Evita conflito com overlays DOM de vitória do boss:
             // a troca de cena será feita imediatamente após morte.
-            this.scene.start("Fase3Scene");
+            this.scene.start("CenaCutscene");
             return;
         }
     }
@@ -649,10 +649,14 @@ try {
         this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
 
         if (this.fundo) this.fundo.setSize(largura, altura);
-        // Removida a linha que redimensionava a 'frente' para não distorcer a imagem estática do mapa
-
         if (typeof updateHandHudPosition === "function") updateHandHudPosition(largura, altura);
         if (typeof resizeVignette === "function") resizeVignette(largura, altura);
-        if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) updatePauseMenuPosition(this);
+        if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) {
+            updatePauseMenuPosition(this);
+        }
     }
+}
+
+if (typeof window !== "undefined") {
+    window.Fase2Scene = Fase2Scene;
 }

@@ -22,12 +22,6 @@ const SaveManager = {
                         if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
                             return "Fase2Scene";
                         }
-
-                        const fase3 = game.scene.getScene("Fase3Scene");
-                        if (fase3 && fase3.sys && fase3.sys.isActive && fase3.sys.isActive()) {
-                            // Evita regressão inesperada para a fase1 caso exista retorno também para fase3 no futuro.
-                            return "Fase3Scene";
-                        }
                     } catch (e) {}
                     return "CenaJogo";
                 })(),

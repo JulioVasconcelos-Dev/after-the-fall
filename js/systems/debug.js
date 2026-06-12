@@ -326,7 +326,7 @@ function abrirDebug() {
         }
     }, 200);
 
-    // Pausa a cena de gameplay ativa (funciona para CenaJogo/Fase2/Fase3)
+    // Pausa a cena de gameplay ativa (funciona para CenaJogo/Fase2)
     let cena = null;
 
     if (typeof getCenaGameplayAtiva === "function") {

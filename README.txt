@@ -141,3 +141,7 @@
 
 [12/06]
     (18:55) arrumei a loucura na fase 2 e tentei fazer o inventario a parte que aumenta o nivel funcionar mas n foi
+    
+[11/06]
+    (17:39) fase 3 removida
+    (20:31) boss aumentado porém ainda fora da hitbox
