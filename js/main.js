@@ -2413,6 +2413,10 @@ function resizeVignette(width, height) {
 // Ajusta as camadas quando a tela muda de tamanho
 //=========================
 function redimensionarTelaDoJogo(scene, largura, altura) {
+    if (!scene || !scene.sys || !scene.sys.isActive() || !scene.cameras || !scene.cameras.main) {
+        return;
+    }
+
     let larguraFinal = largura || window.innerWidth;
     let alturaFinal = altura || window.innerHeight;
 
@@ -2437,7 +2441,6 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
 
     updateHandHudPosition(larguraFinal, alturaFinal);
     resizeVignette(larguraFinal, alturaFinal);
-
 
     if (pauseMenu) {
         updatePauseMenuPosition(scene);

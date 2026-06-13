@@ -23,6 +23,14 @@ class Fase2Scene extends Phaser.Scene {
         // spritesheets 2x2 => 4 frames (frame 128x128)
         this.load.spritesheet("boss_fase2_resp", "../assets/sprites/primeiroboss/apostolo_respirando.png", { frameWidth: 256, frameHeight: 256 });
         this.load.spritesheet("boss_fase2_ataque_curto", "../assets/sprites/primeiroboss/apostolo_ataque_curto.png", { frameWidth: 256, frameHeight: 256 });
+
+        // Animações da transformação do boss (Fase 2 → forma "transtornada")
+        this.load.spritesheet("boss_destruindo_biblia", "../assets/sprites/primeiroboss/boss_destruindo_a_biblia.png", { frameWidth: 256, frameHeight: 256 });
+        this.load.spritesheet("boss_transtornado_resp", "../assets/sprites/primeiroboss/boss_transtornado_respirando.png", { frameWidth: 256, frameHeight: 256 });
+        this.load.spritesheet("boss_transtornado_ataque_curto", "../assets/sprites/primeiroboss/boss_transtornado_ataque_curto.png", { frameWidth: 256, frameHeight: 256 });
+
+        // Novo cenário de fundo (segunda forma do boss)
+        this.load.image("boss_pt2", "../assets/maps/boss_pt2.png");
     }
 
     create() {
@@ -107,7 +115,28 @@ class Fase2Scene extends Phaser.Scene {
         this.anims.create({
             key: "boss_fase2_ataque_curto_anim",
             frames: this.anims.generateFrameNumbers("boss_fase2_ataque_curto", { start: 0, end: 3 }),
-            frameRate: 12,
+            frameRate: 6,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "boss_destruindo_biblia_anim",
+            frames: this.anims.generateFrameNumbers("boss_destruindo_biblia", { start: 0, end: 12 }), // 13 de 16 (últimas 3 inexistentes)
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "boss_transtornado_resp_anim",
+            frames: this.anims.generateFrameNumbers("boss_transtornado_resp", { start: 0, end: 3 }),
+            frameRate: 6,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: "boss_transtornado_ataque_curto_anim",
+            frames: this.anims.generateFrameNumbers("boss_transtornado_ataque_curto", { start: 0, end: 3 }),
+            frameRate: 6,
             repeat: 0
         });
 
@@ -563,6 +592,10 @@ try {
 
         let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
         let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
+
+        if (playerIsAttacking) {
+            console.log("playerIsAttacking =", playerIsAttacking);
+        }
 
         if (!playerIsAttacking) {
             if (movingLeft) {

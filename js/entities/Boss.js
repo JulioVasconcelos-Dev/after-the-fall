@@ -76,6 +76,13 @@ class Boss {
         // Animações opcionais da Fase 2 (spritesheets 2x2)
         this._animResp = scene.anims?.exists("boss_fase2_resp_anim") ? "boss_fase2_resp_anim" : null;
         this._animAtaqueCurto = scene.anims?.exists("boss_fase2_ataque_curto_anim") ? "boss_fase2_ataque_curto_anim" : null;
+        this._animDestruindoBiblia = scene.anims?.exists("boss_destruindo_biblia_anim") ? "boss_destruindo_biblia_anim" : null;
+        this._animRespTranstornado = scene.anims?.exists("boss_transtornado_resp_anim") ? "boss_transtornado_resp_anim" : null;
+        this._animAtaqueCurtoTranstornado = scene.anims?.exists("boss_transtornado_ataque_curto_anim") ? "boss_transtornado_ataque_curto_anim" : null;
+
+        // ── SISTEMA DE FASES DO BOSS ──────────────────────────
+        this.phase = 1;            // 1 = forma original, 2 = forma transtornada
+        this.isTransforming = false;
         this._animAtual = null;
 
         scene.physics.add.existing(this.sprite);
@@ -438,7 +445,11 @@ class Boss {
         this._animateHealthBar();
 
         if (this.health <= 0) {
-            this.die();
+            if (this.phase === 1) {
+                this._iniciarTransformacao();
+            } else {
+                this.die();
+            }
         }
     }
 
@@ -656,12 +667,189 @@ class Boss {
 
         // Après que a velocidade baixar, termina stun
         this.scene.time.delayedCall(this.stunDuration, () => {
-            if (!this.isDead && this.sprite && this.sprite.active) {
+            if (!this.isDead && !this.isTransforming && this.sprite && this.sprite.active) {
                 this.sprite.body.setVelocityX(0);
                 this._isStunned = false;
                 this.state = "IDLE";
             }
         });
+    }
+
+    // ========================================================
+    // TRANSFORMAÇÃO — primeira "morte" do boss (fase 1 → fase 2)
+    // ========================================================
+    _iniciarTransformacao() {
+        if (this.isTransforming || this.isDead) return;
+
+        this.isTransforming = true;
+        this.state = "TRANSFORMING";
+
+        // Cancela ataques/efeitos secundários em andamento
+        this._destroyPurpleBall();
+        if (this._bossPoisonTimer) {
+            try { this._bossPoisonTimer.destroy(); } catch (e) {}
+            this._bossPoisonTimer = null;
+        }
+        this._bossPoisonPlayerToken += 1;
+
+        if (this._freezeTimer) {
+            this._freezeTimer.remove(false);
+            this._freezeTimer = null;
+        }
+        this.frozen = false;
+        this.sprite.clearTint();
+
+        // Trava o boss no lugar durante a animação
+        this.sprite.body.setVelocity(0, 0);
+        this.sprite.body.setAllowGravity(false);
+
+        this._hideHealthBar();
+
+        // Trava o player sem abrir o menu de pausa
+        gamePaused = true;
+        if (typeof escKey !== "undefined" && escKey) escKey.enabled = false;
+
+        // Reseta completamente o estado de ataque do player
+        // Cancela qualquer combo ativo
+        playerIsAttacking = false;
+        comboQueued = false;
+        comboStep = 0;
+
+        if (comboResetTimer) {
+            clearTimeout(comboResetTimer);
+            comboResetTimer = null;
+        }
+
+        // Força encerramento do ataque atual
+        if (player && player.anims) {
+            player.emit("animationcomplete", {
+                key: player.anims.currentAnim?.key
+            });
+
+            player.anims.stop();
+            player.play("idle", true);
+        }
+
+        if (this._animDestruindoBiblia) {
+            let transicaoIniciada = false;
+            const dispararTransicao = () => {
+                if (transicaoIniciada) return;
+                transicaoIniciada = true;
+                this._executarTransicaoCinematografica();
+            };
+
+            const animConfig = this.scene.anims.get(this._animDestruindoBiblia);
+            const totalFrames = (animConfig && animConfig.frames) ? animConfig.frames.length : 0;
+
+            console.log("[Boss] boss_destruindo_biblia_anim — frames carregados:", totalFrames);
+
+            if (totalFrames > 0) {
+                this.sprite.once("animationcomplete", (anim) => {
+                    if (anim.key !== this._animDestruindoBiblia) return;
+                    dispararTransicao();
+                });
+                this._swapBossAnim(this._animDestruindoBiblia);
+
+                // Watchdog: garante a transição mesmo se o evento não disparar
+                const duracaoEstimada = (totalFrames / 10) * 1000 + 1500;
+                this.scene.time.delayedCall(duracaoEstimada, dispararTransicao);
+            } else {
+                console.warn("[Boss] boss_destruindo_biblia_anim sem frames válidos — pulando animação e indo direto pra transição.");
+                dispararTransicao();
+            }
+        } else {
+            this._executarTransicaoCinematografica();
+        }
+    }
+
+    // ========================================================
+    // TRANSIÇÃO CINEMATOGRÁFICA — tremor, tela preta, clarão
+    // ========================================================
+    _executarTransicaoCinematografica() {
+        const cam = this.scene.cameras.main;
+
+        cam.shake(600, 0.012);
+
+        this.scene.time.delayedCall(600, () => {
+            cam.fadeOut(700, 0, 0, 0);
+
+            cam.once("camerafadeoutcomplete", () => {
+                this._transformarParaFase2();
+
+                // "Clarão": fade-in saindo do branco em vez do preto
+                cam.fadeIn(900, 255, 255, 255);
+
+                cam.once("camerafadeincomplete", () => {
+                    gamePaused = false;
+                    if (typeof escKey !== "undefined" && escKey) escKey.enabled = true;
+                });
+            });
+        });
+    }
+
+    // ========================================================
+    // TROCA DE ASSETS — executada durante a tela preta
+    // ========================================================
+    _transformarParaFase2() {
+        // Troca o cenário de fundo
+        if (this.scene.fundo) this.scene.fundo.setTexture("boss_pt2");
+        if (this.scene.frente) this.scene.frente.setTexture("boss_pt2");
+
+        // Se boss_pt2.png tiver dimensões diferentes de boss_pt1.png, descomente:
+        // this.scene.worldWidth = this.scene.frente.displayWidth;
+        // this.scene.physics.world.setBounds(0, 0, this.scene.worldWidth, this.scene.worldHeight);
+        // this.scene.cameras.main.setBounds(0, 0, this.scene.worldWidth, this.scene.worldHeight);
+
+        // Troca as animações do boss para a forma "transtornada"
+        this._animResp = this._animRespTranstornado || this._animResp;
+        this._animAtaqueCurto = this._animAtaqueCurtoTranstornado || this._animAtaqueCurto;
+
+        // Vida cheia, fase 2
+        this.health = this.maxHealth;
+        this.phase = 2;
+        this.isTransforming = false;
+        this.state = "IDLE";
+        this.direction = 1;
+
+        // Reabilita física e visual
+        this.sprite.body.setAllowGravity(true);
+        this.sprite.clearTint();
+
+        this._swapBossAnim(this._animResp);
+        this._showHealthBar();
+        this._updateHealthBar();
+        this._animateHealthBar();
+
+        // Garante que o player saiu de qualquer animação presa
+        if (player) {
+            playerIsAttacking = false;
+            comboQueued = false;
+            comboStep = 0;
+
+            if (player.anims) {
+                player.anims.stop();
+                player.play("idle", true);
+            }
+        }
+
+
+        // Libera novamente o jogo após a transformação
+        gamePaused = false;
+
+        if (typeof escKey !== "undefined" && escKey) {
+            escKey.enabled = true;
+        }
+        console.log(`[Boss] Transformação completa — fase 2 iniciada. HP: ${this.health}/${this.maxHealth}`);
+        playerIsAttacking = false;
+        comboQueued = false;
+        comboStep = 0;
+
+        if (player.attackHitbox) {
+            player.attackHitbox.destroy();
+            player.attackHitbox = null;
+        }
+
+        player.body.setVelocity(0, player.body.velocity.y);
     }
 
     // ========================================================

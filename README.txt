@@ -152,3 +152,4 @@
 
 [13/06]
     (9:28) efeito de combate aprimorado com efeitos e "delays"
+    (18:10) segunda parte do boss adicionada porém há bugs
