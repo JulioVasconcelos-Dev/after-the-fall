@@ -146,5 +146,6 @@
     (17:39) fase 3 removida
     (20:31) boss aumentado porém ainda fora da hitbox
 
-[12/07]
-    sprite do boss arrumado
+[12/06]
+    (20:35)sprite do boss arrumado
+    (23:28) base do sistema de combate pronto

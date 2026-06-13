@@ -216,15 +216,6 @@ Adições atuais:
         -> transformações
     -> finalização do jogo
 
-
-
-Adicões artisticas:
-    -> adicionar sprite dos inimigos === Adicionado
-    -> deixar cenário mais escuro === Adicionado
-    -> ajustar sprites dos itens === Adicionado
-    -> tirar os postes
-    -> ajustar tamanhos para o f11
-    -> duplicar sprites para melhor qualidade
-    -> caso pese voltar aos originais
-    -> adicionar vinheta na tela
+adições imediatas
+-> hollow knight/ swadow fight estilo de trava no ataque (corte e pause no impacto)
     

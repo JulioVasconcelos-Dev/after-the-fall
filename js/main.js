@@ -25,6 +25,20 @@ let playerCanAttack = true;
 let attackRange = 150;
 let attackCooldown = 450;
 let attackBox;
+// =========================
+// COMBO DE ATAQUE (3 golpes)
+// =========================
+let playerIsAttacking = false;
+let comboStep = 0;          // 0 = sem combo ativo, 1/2/3 = golpe atual
+let comboQueued = false;     // jogador já apertou de novo durante a animação atual
+let comboResetTimer = null;  // janela de tolerância pra continuar o combo
+
+const COMBO_DATA = [
+    null, // índice 0 não usado
+    { animKey: "ataque1", impactFrame: 5, range: 150, reachY: 70 },
+    { animKey: "ataque2", impactFrame: 6, range: 150, reachY: 70 },
+    { animKey: "ataque3", impactFrame: 4, range: 170, reachY: 80 }
+];
 let itemsGroup;          // grupo com os itens do chão
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
 let nearbyItem = null;   // item que o jogador está perto no momento
@@ -518,6 +532,9 @@ const bibliotecaVersiculos = [
     this.load.spritesheet("bau_trancado", "../assets/sprites/chests/bau_trancado.png", { frameWidth: 64, frameHeight: 64 });
     this.load.spritesheet("bau_abrindo", "../assets/sprites/chests/bau_abrindo.png", { frameWidth: 64, frameHeight: 64 });
     this.load.image("estatua_checkpoint", "../assets/sprites/checkpoints/estatua_checkpoint.png");
+    this.load.spritesheet("player_ataque1", "../assets/sprites/player/ataque_1.png", { frameWidth: 80, frameHeight: 80 });
+    this.load.spritesheet("player_ataque2", "../assets/sprites/player/ataque_2.png", { frameWidth: 80, frameHeight: 80 });
+    this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
 }
 
 function loadingCreate() {
@@ -770,6 +787,8 @@ function create() {
     player.body.setAllowGravity(true);
     player.body.setCollideWorldBounds(true);
     player.play("idle");
+    criarAnimacoesAtaque(this);
+    registrarListenersDeAtaque(this);
 
     // ── Plataformas ──────────────────────────────────────────
     // Primeira fase: sem plataformas flutuantes no início do mapa.
@@ -1449,7 +1468,11 @@ function update() {
     let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
     let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
 
-    if (movingLeft) {
+    if (playerIsAttacking) {
+        // travado: não move, não troca direção, não interrompe a animação de ataque
+        stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+        if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+    } else if (movingLeft) {
         player.body.setVelocityX(-speed);
         player.setFlipX(true);
         playerDirection = -1;
@@ -1465,12 +1488,14 @@ function update() {
         if (player.anims.currentAnim?.key !== "idle") player.play("idle", true);
     }
 
-    if (canRun) {
-        stamina = Math.max(0, stamina - staminaDrain * delta);
-        if (stamina === 0) isExhausted = true;
-    } else {
-        stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
-        if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+    if (!playerIsAttacking) {
+        if (canRun) {
+            stamina = Math.max(0, stamina - staminaDrain * delta);
+            if (stamina === 0) isExhausted = true;
+        } else {
+            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+        }
     }
 
 
@@ -2688,10 +2713,17 @@ function closePauseMenu() {
 // Reinicia o jogador ao morrer
 //=========================
 function respawnPlayer() {
+        playerIsAttacking = false;
+    comboStep = 0;
+    comboQueued = false;
+    if (comboResetTimer) {
+        clearTimeout(comboResetTimer);
+        comboResetTimer = null;
+    }
+    if (player.anims) player.anims.stop();
+    player.play("idle");
+
     playerHealth = 100;
-
-
-
 
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
@@ -2746,47 +2778,49 @@ function respawnPlayer() {
 // Ataque do jogador
 //=========================
 function playerAttack(scene) {
-    if (!playerCanAttack || gamePaused) {
+    if (gamePaused) return;
+    if (loucuraIsAttackBlocked()) return;
+
+    if (playerIsAttacking) {
+        comboQueued = true;
         return;
     }
-    if (loucuraIsAttackBlocked()) {
-        return;
+
+    if (comboResetTimer) {
+        clearTimeout(comboResetTimer);
+        comboResetTimer = null;
     }
 
-    playerCanAttack = false;
+    comboStep = comboStep >= 3 ? 1 : comboStep + 1;
+    iniciarGolpeCombo(scene);
+}
 
+function iniciarGolpeCombo(scene) {
+    playerIsAttacking = true;
+    comboQueued = false;
 
-    // Lê o flipX do sprite — é sempre a direção real que o personagem está olhando
+    let dadosGolpe = COMBO_DATA[comboStep];
+    player.play(dadosGolpe.animKey, true);
+}
+
+function aplicarDanoCombo(scene, dadosGolpe) {
     let direcaoAtual = player.flipX ? -1 : 1;
-
     let attackX = player.x + (direcaoAtual * 65);
 
     attackBox.setPosition(attackX, player.y);
     attackBox.setVisible(true);
 
     enemies.children.iterate(function(enemy) {
-        if (!enemy || !enemy.active) {
-            return;
-        }
+        if (!enemy || !enemy.active) return;
 
         let distanceX = Math.abs(enemy.x - player.x);
         let distanceY = Math.abs(enemy.y - player.y);
 
-        let enemyIsInFront = false;
+        let enemyIsInFront =
+            (direcaoAtual === 1 && enemy.x >= player.x) ||
+            (direcaoAtual === -1 && enemy.x <= player.x);
 
-        if (direcaoAtual === 1 && enemy.x >= player.x) {
-            enemyIsInFront = true;
-        }
-
-        if (direcaoAtual === -1 && enemy.x <= player.x) {
-            enemyIsInFront = true;
-        }
-
-        if (
-            enemyIsInFront &&
-            distanceX <= attackRange &&
-            distanceY <= 70
-        ) {
+        if (enemyIsInFront && distanceX <= dadosGolpe.range && distanceY <= dadosGolpe.reachY) {
             damageEnemy(enemy);
         }
     });
@@ -2794,12 +2828,79 @@ function playerAttack(scene) {
     scene.time.delayedCall(120, function() {
         attackBox.setVisible(false);
     });
+}
 
-    scene.time.delayedCall(attackCooldown, function() {
-        playerCanAttack = true;
+function registrarListenersDeAtaque(scene) {
+    playerIsAttacking = false;
+    comboStep = 0;
+    comboQueued = false;
+    if (comboResetTimer) {
+        clearTimeout(comboResetTimer);
+        comboResetTimer = null;
+    }
+
+    player.on("animationupdate", function(anim, frame) {
+        if (!playerIsAttacking) return;
+        let dadosGolpe = COMBO_DATA[comboStep];
+        if (anim.key === dadosGolpe.animKey && frame.index === dadosGolpe.impactFrame) {
+            aplicarDanoCombo(scene, dadosGolpe);
+        }
+    });
+
+    player.on("animationcomplete", function(anim) {
+        let dadosGolpe = COMBO_DATA[comboStep];
+        if (!dadosGolpe || anim.key !== dadosGolpe.animKey) return;
+
+        if (comboQueued) {
+            comboStep = comboStep >= 3 ? 1 : comboStep + 1;
+            iniciarGolpeCombo(scene);
+        } else {
+            playerIsAttacking = false;
+            comboResetTimer = setTimeout(function() {
+                comboStep = 0;
+                comboResetTimer = null;
+            }, 700);
+        }
     });
 }
 
+function criarAnimacoesAtaque(scene) {
+    if (!scene.anims.exists("ataque1")) {
+        let framesAtaque1 = scene.anims.generateFrameNumbers("player_ataque1", { start: 0, end: 10 });
+        framesAtaque1[COMBO_DATA[1].impactFrame].duration = 250; // segura o frame de impacto por 80ms
+
+        scene.anims.create({
+            key: "ataque1",
+            frames: framesAtaque1,
+            frameRate: 10,
+            repeat: 0
+        });
+    }
+
+    if (!scene.anims.exists("ataque2")) {
+        let framesAtaque2 = scene.anims.generateFrameNumbers("player_ataque2", { start: 0, end: 8 });
+        framesAtaque2[COMBO_DATA[2].impactFrame].duration = 250;
+
+        scene.anims.create({
+            key: "ataque2",
+            frames: framesAtaque2,
+            frameRate: 12,
+            repeat: 0
+        });
+    }
+
+    if (!scene.anims.exists("ataque3")) {
+        let framesAtaque3 = scene.anims.generateFrameNumbers("player_ataque3", { start: 0, end: 6 });
+        framesAtaque3[COMBO_DATA[3].impactFrame].duration = 50; // finisher, hit stop maior
+
+        scene.anims.create({
+            key: "ataque3",
+            frames: framesAtaque3,
+            frameRate: 12,
+            repeat: 0
+        });
+    }
+}
 
 function iniciarTransicaoFase(scene) {
     if (transicaoFaseAtiva) return;

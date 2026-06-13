@@ -12,6 +12,9 @@ class Fase2Scene extends Phaser.Scene {
         this.load.spritesheet("player_idle_novo", "../assets/sprites/player/idle.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_walk_novo", "../assets/sprites/player/walk.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_run_novo", "../assets/sprites/player/run.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("player_ataque1", "../assets/sprites/player/ataque_1.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("player_ataque2", "../assets/sprites/player/ataque_2.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
 
         // ── SPRITE DO BOSS ─────────────────────────────────────────
         this.load.image("boss_1", "../assets/sprites/primeiroboss/boss_1.png");
@@ -226,6 +229,8 @@ class Fase2Scene extends Phaser.Scene {
         playerDirection = 1;
 
         player.play("idle");
+        criarAnimacoesAtaque(this);
+        registrarListenersDeAtaque(this);
 
         this.physics.add.collider(player, ground);
         this.physics.add.collider(player, plataforma1);
@@ -559,19 +564,21 @@ try {
         let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
         let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
 
-        if (movingLeft) {
-            player.body.setVelocityX(-speed);
-            player.setFlipX(true);
-            playerDirection = -1;
-        } else if (movingRight) {
-            player.body.setVelocityX(speed);
-            player.setFlipX(false);
-            playerDirection = 1;
-        } else {
-            player.body.setVelocityX(0);
+        if (!playerIsAttacking) {
+            if (movingLeft) {
+                player.body.setVelocityX(-speed);
+                player.setFlipX(true);
+                playerDirection = -1;
+            } else if (movingRight) {
+                player.body.setVelocityX(speed);
+                player.setFlipX(false);
+                playerDirection = 1;
+            } else {
+                player.body.setVelocityX(0);
+            }
         }
 
-        let running = canRun && (movingLeft || movingRight);
+        let running = !playerIsAttacking && canRun && (movingLeft || movingRight);
 
 
         // ── Sistema de stamina (reutiliza igual fase 1 / HUD / save) ──
@@ -593,19 +600,15 @@ try {
             }
         } catch(e) {}
     
-        if (!isMoving) {
+        if (!playerIsAttacking && !isMoving) {
             if (player.anims.currentAnim?.key !== "idle") {
                 player.play("idle", true);
             }
-        } else {
+        } else if (!playerIsAttacking) {
             if (running) {
-                if (player.anims.currentAnim?.key !== "run") {
-                    player.play("run", true);
-                }
+                if (player.anims.currentAnim?.key !== "run") player.play("run", true);
             } else {
-                if (player.anims.currentAnim?.key !== "walk") {
-                    player.play("walk", true);
-                }
+                if (player.anims.currentAnim?.key !== "walk") player.play("walk", true);
             }
         }
     
