@@ -593,10 +593,6 @@ try {
         let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
         let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
 
-        if (playerIsAttacking) {
-            console.log("playerIsAttacking =", playerIsAttacking);
-        }
-
         if (!playerIsAttacking) {
             if (movingLeft) {
                 player.body.setVelocityX(-speed);

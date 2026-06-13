@@ -2902,7 +2902,7 @@ function registrarListenersDeAtaque(scene) {
 function criarEfeitoCorte(scene, x, y, tipo, direcao) {
     let corte = scene.add.graphics();
     corte.setDepth(55);
-    corte.lineStyle(5, 0xffffff, 0.9);
+    corte.lineStyle(3, 0xffffff, 0.7);
 
     if (tipo === "vertical") {
         corte.beginPath();
@@ -2919,13 +2919,13 @@ function criarEfeitoCorte(scene, x, y, tipo, direcao) {
     }
 
     corte.setPosition(x, y);
-    corte.setScale(0.9);
+    corte.setScale(1.5);
 
     scene.tweens.add({
         targets: corte,
         alpha: 0,
-        scaleX: 1.4,
-        scaleY: 1.4,
+        scaleX: 2.5,
+        scaleY: 2.5,
         duration: 150,
         ease: "Cubic.easeOut",
         onComplete: function() {

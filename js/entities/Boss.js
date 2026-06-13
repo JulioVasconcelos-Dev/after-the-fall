@@ -820,6 +820,7 @@ class Boss {
         this._updateHealthBar();
         this._animateHealthBar();
 
+
         // Garante que o player saiu de qualquer animação presa
         if (player) {
             playerIsAttacking = false;
@@ -850,6 +851,32 @@ class Boss {
         }
 
         player.body.setVelocity(0, player.body.velocity.y);
+
+        // Reset forçado do estado do player
+        playerIsAttacking = false;
+        comboQueued = false;
+        comboStep = 0;
+
+        player.body.setVelocity(0, 0);
+
+        // Simula soltar todas as teclas de ataque
+        if (player.anims) {
+            player.anims.stop();
+            player.play("idle", true);
+        }
+
+        // Força uma atualização de movimento após a transformação
+        this.scene.time.delayedCall(50, () => {
+            playerIsAttacking = false;
+        });
+
+        this.scene.time.delayedCall(200, () => {
+            playerIsAttacking = false;
+        });
+
+        this.scene.time.delayedCall(500, () => {
+            playerIsAttacking = false;
+        });
     }
 
     // ========================================================
