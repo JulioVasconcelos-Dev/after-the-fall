@@ -149,3 +149,6 @@
 [12/06]
     (20:35)sprite do boss arrumado
     (23:28) base do sistema de combate pronto
+
+[13/06]
+    (9:28) efeito de combate aprimorado com efeitos e "delays"

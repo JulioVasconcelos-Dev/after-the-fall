@@ -35,9 +35,9 @@ let comboResetTimer = null;  // janela de tolerância pra continuar o combo
 
 const COMBO_DATA = [
     null, // índice 0 não usado
-    { animKey: "ataque1", impactFrame: 5, range: 150, reachY: 70 },
-    { animKey: "ataque2", impactFrame: 6, range: 150, reachY: 70 },
-    { animKey: "ataque3", impactFrame: 4, range: 170, reachY: 80 }
+    { animKey: "ataque1", impactFrame: 5, range: 150, reachY: 70, hitstop: 70,  corte: "vertical"   },
+    { animKey: "ataque2", impactFrame: 6, range: 150, reachY: 70, hitstop: 70,  corte: "horizontal" },
+    { animKey: "ataque3", impactFrame: 4, range: 170, reachY: 80, hitstop: 110, corte: "vertical"   }
 ];
 let itemsGroup;          // grupo com os itens do chão
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
@@ -359,7 +359,7 @@ const config = {  //Configurações do jogo
         default: "arcade",
         arcade: {
             gravity: { y: 1000 },
-            debug: true //debug
+            debug: false //debug
         }
     },
 
@@ -2807,8 +2807,9 @@ function aplicarDanoCombo(scene, dadosGolpe) {
     let direcaoAtual = player.flipX ? -1 : 1;
     let attackX = player.x + (direcaoAtual * 65);
 
-    attackBox.setPosition(attackX, player.y);
-    attackBox.setVisible(true);
+    criarEfeitoCorte(scene, attackX, player.y, dadosGolpe.corte, direcaoAtual);
+
+    let inimigosAtingidos = [];
 
     enemies.children.iterate(function(enemy) {
         if (!enemy || !enemy.active) return;
@@ -2821,13 +2822,44 @@ function aplicarDanoCombo(scene, dadosGolpe) {
             (direcaoAtual === -1 && enemy.x <= player.x);
 
         if (enemyIsInFront && distanceX <= dadosGolpe.range && distanceY <= dadosGolpe.reachY) {
-            damageEnemy(enemy);
+            inimigosAtingidos.push(enemy);
         }
     });
 
-    scene.time.delayedCall(120, function() {
-        attackBox.setVisible(false);
+    if (inimigosAtingidos.length > 0) {
+        aplicarHitStop(scene, inimigosAtingidos, dadosGolpe.hitstop);
+    }
+}
+
+function aplicarHitStop(scene, inimigosAtingidos, duracaoMs) {
+    if (gamePaused) return;
+
+    scene.physics.pause();
+    if (player.anims) player.anims.pause();
+
+    enemies.children.iterate(function(enemy) {
+        if (enemy && enemy.anims) enemy.anims.pause();
     });
+
+    setTimeout(function() {
+        // aplica o dano/knockback independente do menu ter sido aberto no meio
+        inimigosAtingidos.forEach(function(enemy) {
+            if (enemy && enemy.active) {
+                damageEnemy(enemy);
+            }
+        });
+
+        // se o jogador abriu o menu de pausa durante o hit-stop,
+        // deixa o openPauseMenu/closePauseMenu cuidar de retomar física/anims
+        if (gamePaused) return;
+
+        scene.physics.resume();
+        if (player.anims) player.anims.resume();
+
+        enemies.children.iterate(function(enemy) {
+            if (enemy && enemy.anims) enemy.anims.resume();
+        });
+    }, duracaoMs);
 }
 
 function registrarListenersDeAtaque(scene) {
@@ -2864,39 +2896,71 @@ function registrarListenersDeAtaque(scene) {
     });
 }
 
+function criarEfeitoCorte(scene, x, y, tipo, direcao) {
+    let corte = scene.add.graphics();
+    corte.setDepth(55);
+    corte.lineStyle(5, 0xffffff, 0.9);
+
+    if (tipo === "vertical") {
+        corte.beginPath();
+        corte.moveTo(0, -45);
+        corte.lineTo(0, 45);
+        corte.strokePath();
+        corte.setRotation(direcao === 1 ? 0.3 : -0.3);
+    } else { // horizontal
+        corte.beginPath();
+        corte.moveTo(-45, 0);
+        corte.lineTo(45, 0);
+        corte.strokePath();
+        corte.setRotation(0.15 * direcao);
+    }
+
+    corte.setPosition(x, y);
+    corte.setScale(0.9);
+
+    scene.tweens.add({
+        targets: corte,
+        alpha: 0,
+        scaleX: 1.4,
+        scaleY: 1.4,
+        duration: 150,
+        ease: "Cubic.easeOut",
+        onComplete: function() {
+            corte.destroy();
+        }
+    });
+}
+
 function criarAnimacoesAtaque(scene) {
     if (!scene.anims.exists("ataque1")) {
         let framesAtaque1 = scene.anims.generateFrameNumbers("player_ataque1", { start: 0, end: 10 });
-        framesAtaque1[COMBO_DATA[1].impactFrame].duration = 250; // segura o frame de impacto por 80ms
 
         scene.anims.create({
             key: "ataque1",
             frames: framesAtaque1,
-            frameRate: 10,
+            frameRate: 14,
             repeat: 0
         });
     }
 
     if (!scene.anims.exists("ataque2")) {
         let framesAtaque2 = scene.anims.generateFrameNumbers("player_ataque2", { start: 0, end: 8 });
-        framesAtaque2[COMBO_DATA[2].impactFrame].duration = 250;
 
         scene.anims.create({
             key: "ataque2",
             frames: framesAtaque2,
-            frameRate: 12,
+            frameRate: 18,
             repeat: 0
         });
     }
 
     if (!scene.anims.exists("ataque3")) {
         let framesAtaque3 = scene.anims.generateFrameNumbers("player_ataque3", { start: 0, end: 6 });
-        framesAtaque3[COMBO_DATA[3].impactFrame].duration = 50; // finisher, hit stop maior
 
         scene.anims.create({
             key: "ataque3",
             frames: framesAtaque3,
-            frameRate: 12,
+            frameRate: 18,
             repeat: 0
         });
     }
