@@ -145,3 +145,6 @@
 [11/06]
     (17:39) fase 3 removida
     (20:31) boss aumentado porém ainda fora da hitbox
+
+[12/07]
+    sprite do boss arrumado
