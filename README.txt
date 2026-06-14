@@ -153,3 +153,5 @@
 [13/06]
     (9:28) efeito de combate aprimorado com efeitos e "delays"
     (18:10) segunda parte do boss adicionada porém há bugs
+    (21:48) segunda parte do boss 100% feita
+    (22:22) sons de passo e corte adicionados com sucesso

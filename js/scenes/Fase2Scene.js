@@ -620,6 +620,11 @@ try {
             if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
         }
 
+        // ── Som de passos ─────────────────────────────────────
+        let estaAndandoNoChao = !playerIsAttacking && (movingLeft || movingRight) && player.body.blocked.down;
+        let intervaloPasso = running ? PASSO_INTERVALO_CORRENDO : PASSO_INTERVALO_ANDANDO;
+        atualizarSomDePasso(this, estaAndandoNoChao, intervaloPasso, delta);
+
 
         // Atualiza a HUD
         try {

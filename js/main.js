@@ -35,9 +35,9 @@ let comboResetTimer = null;  // janela de tolerância pra continuar o combo
 
 const COMBO_DATA = [
     null, // índice 0 não usado
-    { animKey: "ataque1", impactFrame: 5, range: 150, reachY: 70, hitstop: 70,  corte: "vertical"   },
-    { animKey: "ataque2", impactFrame: 6, range: 150, reachY: 70, hitstop: 70,  corte: "horizontal" },
-    { animKey: "ataque3", impactFrame: 4, range: 170, reachY: 80, hitstop: 110, corte: "vertical"   }
+    { animKey: "ataque1", impactFrames: [5],    range: 150, reachY: 70, hitstop: 70,  corte: "vertical"   },
+    { animKey: "ataque2", impactFrames: [6],    range: 150, reachY: 70, hitstop: 70,  corte: "horizontal" },
+    { animKey: "ataque3", impactFrames: [4, 9], range: 170, reachY: 80, hitstop: 110, corte: "vertical"   }
 ];
 let itemsGroup;          // grupo com os itens do chão
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
@@ -108,6 +108,12 @@ let staminaRegen = 10;        // quanto regenera por segundo parado/andando
 let isExhausted = false;     // trava a corrida quando stamina zera
 let exhaustedThreshold = 20; // stamina mínima para poder correr de novo após esgotar
 let shiftKey;                // referência à tecla Shift
+// =========================
+// SOM DE PASSOS
+// =========================
+let passoTimer = 0;
+const PASSO_INTERVALO_ANDANDO = 480;  // ms entre passos andando
+const PASSO_INTERVALO_CORRENDO = 350; // ms entre passos correndo
 let staminaBar;              // gráfico da barra preenchida
 let staminaBarBg;            // gráfico do fundo da barra
 let staminaBarContainer;     // container fixo na HUD
@@ -535,6 +541,8 @@ const bibliotecaVersiculos = [
     this.load.spritesheet("player_ataque1", "../assets/sprites/player/ataque_1.png", { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet("player_ataque2", "../assets/sprites/player/ataque_2.png", { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
+    this.load.audio("sfx_espada", "../assets/sounds/sword.mp3");
+    this.load.audio("sfx_passo", "../assets/sounds/step.mp3");
 }
 
 function loadingCreate() {
@@ -1497,6 +1505,11 @@ function update() {
             if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
         }
     }
+
+    // ── Som de passos ─────────────────────────────────────
+    let estaAndandoNoChao = !playerIsAttacking && (movingLeft || movingRight) && player.body.blocked.down;
+    let intervaloPasso = canRun ? PASSO_INTERVALO_CORRENDO : PASSO_INTERVALO_ANDANDO;
+    atualizarSomDePasso(this, estaAndandoNoChao, intervaloPasso, delta);
 
 
 
@@ -2810,6 +2823,11 @@ function aplicarDanoCombo(scene, dadosGolpe) {
     let direcaoAtual = player.flipX ? -1 : 1;
     let attackX = player.x + (direcaoAtual * 65);
 
+    scene.sound.play("sfx_espada", {
+        volume: 0.5,
+        rate: 0.95 + Math.random() * 0.08
+    });
+
     criarEfeitoCorte(scene, attackX, player.y, dadosGolpe.corte, direcaoAtual);
 
     let inimigosAtingidos = [];
@@ -2834,6 +2852,23 @@ function aplicarDanoCombo(scene, dadosGolpe) {
     }
 }
 
+function atualizarSomDePasso(scene, estaAndandoNoChao, intervaloMs, deltaSegundos) {
+    if (!estaAndandoNoChao) {
+        passoTimer = 0;
+        return;
+    }
+
+    passoTimer += deltaSegundos * 1000;
+
+    if (passoTimer >= intervaloMs) {
+        passoTimer = 0;
+        scene.sound.play("sfx_passo", {
+            volume: 0.4,
+            rate: 0.95 + Math.random() * 0.08
+        });
+    }
+}
+
 function aplicarHitStop(scene, inimigosAtingidos, duracaoMs) {
     if (gamePaused) return;
 
@@ -2845,22 +2880,32 @@ function aplicarHitStop(scene, inimigosAtingidos, duracaoMs) {
     });
 
     setTimeout(function() {
-        // aplica o dano/knockback independente do menu ter sido aberto no meio
-        inimigosAtingidos.forEach(function(enemy) {
-            if (enemy && enemy.active) {
-                damageEnemy(enemy);
-            }
-        });
-
-        // se o jogador abriu o menu de pausa durante o hit-stop,
-        // deixa o openPauseMenu/closePauseMenu cuidar de retomar física/anims
-        if (gamePaused) return;
-
+        // Sempre libera o que o hit-stop pausou, ANTES de aplicar o dano —
+        // se o dano disparar a transformação do boss (gamePaused = true),
+        // ela gerencia seu próprio "freeze" via update(), independente
+        // do physics.world.isPaused.
         scene.physics.resume();
         if (player.anims) player.anims.resume();
 
         enemies.children.iterate(function(enemy) {
             if (enemy && enemy.anims) enemy.anims.resume();
+        });
+
+        // Caso o jogador tenha aberto o menu de pausa durante o hit-stop
+        // (gamePaused virou true por causa do ESC, não da transformação),
+        // re-pausa imediatamente — closePauseMenu() cuida de liberar depois.
+        if (gamePaused) {
+            scene.physics.pause();
+            if (player.anims) player.anims.pause();
+            enemies.children.iterate(function(enemy) {
+                if (enemy && enemy.anims) enemy.anims.pause();
+            });
+        }
+
+        inimigosAtingidos.forEach(function(enemy) {
+            if (enemy && enemy.active) {
+                damageEnemy(enemy);
+            }
         });
     }, duracaoMs);
 }
@@ -2877,7 +2922,7 @@ function registrarListenersDeAtaque(scene) {
     player.on("animationupdate", function(anim, frame) {
         if (!playerIsAttacking) return;
         let dadosGolpe = COMBO_DATA[comboStep];
-        if (anim.key === dadosGolpe.animKey && frame.index === dadosGolpe.impactFrame) {
+        if (anim.key === dadosGolpe.animKey && dadosGolpe.impactFrames.includes(frame.index)) {
             aplicarDanoCombo(scene, dadosGolpe);
         }
     });
@@ -2958,12 +3003,12 @@ function criarAnimacoesAtaque(scene) {
     }
 
     if (!scene.anims.exists("ataque3")) {
-        let framesAtaque3 = scene.anims.generateFrameNumbers("player_ataque3", { start: 0, end: 6 });
+        let framesAtaque3 = scene.anims.generateFrameNumbers("player_ataque3", { start: 0, end: 12 }); // 13 de 16 (3 últimas inexistentes)
 
         scene.anims.create({
             key: "ataque3",
             frames: framesAtaque3,
-            frameRate: 18,
+            frameRate: 12,
             repeat: 0
         });
     }
