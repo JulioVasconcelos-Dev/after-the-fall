@@ -2821,7 +2821,7 @@ function iniciarGolpeCombo(scene) {
 
 function aplicarDanoCombo(scene, dadosGolpe) {
     let direcaoAtual = player.flipX ? -1 : 1;
-    let attackX = player.x + (direcaoAtual * 65);
+    let attackX = player.x + (direcaoAtual * 85);
 
     scene.sound.play("sfx_espada", {
         volume: 0.5,
