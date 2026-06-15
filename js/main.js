@@ -380,6 +380,10 @@ function finalPreload() {
     this.load.image("fim_animais", "../assets/cutscenes/fim_animais.png");
     this.load.image("fim_homem", "../assets/cutscenes/fim_homem.png");
     this.load.image("fim_mulher", "../assets/cutscenes/fim_mulher.png");
+
+    // === ADICIONADOS PARA O MEME DO FINAL ===
+    // (Lembre de salvar as imagens com esses nomes na sua pasta de cutscenes)
+    this.load.image("fim_amanhecer", "../assets/cutscenes/fim_amanhecer.png");
 }
 
 function finalCreate() {
@@ -419,6 +423,22 @@ function finalCreate() {
         align: 'center'
     });
     textoFinalRef.setOrigin(0.5).setDepth(3).setAlpha(0).setLineSpacing(20).setWordWrapWidth(larg * 0.85);
+
+
+    // ==========================================
+    // CRIAÇÃO OCULTA DOS NOVOS ELEMENTOS DO MEME
+    // ==========================================
+    // Criamos a imagem do amanhecer (Invisível, no Depth 4 para cobrir o filtro preto antigo e ficar bem clara)
+    this.fundoAmanhecer = this.add.image(larg / 2, alt / 2, "fim_amanhecer");
+    this.fundoAmanhecer.setDisplaySize(larg, alt);
+    this.fundoAmanhecer.setAlpha(0).setVisible(false).setDepth(4);
+
+    // Criamos a marca d'água no canto inferior direito (Invisível, no Depth 5)
+    // Afastamos 30 pixels das bordas para ficar idêntico ao Windows original
+    this.marcaWindows = this.add.image(larg - 30, alt - 30, "ativar_windows");
+    this.marcaWindows.setOrigin(1, 1); // Alinha pela quina inferior direita
+    this.marcaWindows.setAlpha(0).setVisible(false).setDepth(5);
+
 
     // Inicia a exibição poética
     mostrarProximaFraseFinal.call(this);
@@ -498,12 +518,41 @@ function encerrarJogoDefinitivamente() {
     if (mudandoDeCenaFinal) return;
     mudandoDeCenaFinal = true;
 
-    this.cameras.main.fadeOut(3000, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', function() {
-        this.scene.stop("CenaFinal");
-        // Quando tudo acabar, reinicia mandando de volta à tela de introdução
-        this.scene.start("CenaCutscene"); 
-    }, this);
+    // 1. Torna a imagem do amanhecer visível e faz o Fade In lento (4 segundos)
+    this.fundoAmanhecer.setVisible(true);
+    this.tweens.add({
+        targets: this.fundoAmanhecer,
+        alpha: 1,
+        duration: 4000, // Transição lenta e suave
+        ease: 'Quad.easeOut',
+        callbackScope: this,
+        onComplete: function() {
+            
+            // 2. Assim que o sol clareia, ativa e faz surgir o "Ativar o Windows" (2 segundos)
+            this.marcaWindows.setVisible(true);
+            this.tweens.add({
+                targets: this.marcaWindows,
+                alpha: 1,
+                duration: 2000,
+                ease: 'Linear',
+                callbackScope: this,
+                onComplete: function() {
+                    
+                    // 3. Deixa o meme na tela por 5 segundos para dar tempo do jogador rir/printar
+                    this.time.delayedCall(5000, function() {
+                        
+                        // 4. Agora sim, faz o fade out final para o preto e reinicia
+                        this.cameras.main.fadeOut(3000, 0, 0, 0);
+                        this.cameras.main.once('camerafadeoutcomplete', function() {
+                            this.scene.stop("CenaFinal");
+                            this.scene.start("CenaCutscene"); 
+                        }, this);
+
+                    }, [], this);
+                }
+            });
+        }
+    });
 }
 
 // ========================================================================
