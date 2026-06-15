@@ -358,39 +358,178 @@ function finalizarCutscene() {
 }
 
 // ========================================================================
+// VARIÁVEIS GLOBAIS DA CENA FINAL (GÊNESE)
+// ========================================================================
+var frasesFinal = [];
+var indiceFraseFinal = 0;
+var textoFinalRef = null;
+var bgFinalRef = null; 
+var mudandoDeCenaFinal = false;
+
+function finalPreload() {
+    // Carrega as 6 imagens da reconstrução do mundo
+    this.load.image("fim_escuridao", "../assets/cutscenes/fim_escuridao.png");
+    this.load.image("fim_luz", "../assets/cutscenes/fim_luz.png");
+    this.load.image("fim_relva", "../assets/cutscenes/fim_relva.png");
+    this.load.image("fim_animais", "../assets/cutscenes/fim_animais.png");
+    this.load.image("fim_homem", "../assets/cutscenes/fim_homem.png");
+    this.load.image("fim_mulher", "../assets/cutscenes/fim_mulher.png");
+}
+
+function finalCreate() {
+    this.cameras.main.setBackgroundColor('#000000');
+
+    indiceFraseFinal = 0;
+    mudandoDeCenaFinal = false;
+
+    frasesFinal = [
+        { texto: "E a escuridão cobria toda a criação.\nPois o último mal havia consumido o mundo.", imagem: "fim_escuridao" },
+        { texto: "Então Deus disse:\n\n\"Haja luz.\"\n\nE a luz venceu as trevas.", imagem: "fim_luz" },
+        { texto: "A terra voltou a respirar.\nE dela brotaram campos, árvores\ne toda forma de vida.", imagem: "fim_relva" },
+        { texto: "As águas, os céus e os campos\nforam preenchidos novamente.\nA criação floresceu uma vez mais.", imagem: "fim_animais" },
+        { texto: "Então Deus formou o homem.\nE concedeu-lhe um novo começo.", imagem: "fim_homem" },
+        { texto: "E da mesma criação surgiu a mulher.\nE a humanidade voltou a caminhar sobre a Terra.", imagem: "fim_mulher" },
+        { texto: "O último mal foi derrotado.\nSeus pecados foram perdoados.\n\nO mundo retornou ao Gênesis.\nE uma nova era começou.", imagem: null }
+    ];
+
+    var larg = this.cameras.main.width;
+    var alt = this.cameras.main.height;
+
+    // Elemento visual do plano de fundo
+    bgFinalRef = this.add.image(larg / 2, alt / 2, '');
+    bgFinalRef.setVisible(false);
+    bgFinalRef.setDepth(1);
+
+    // Filtro para garantir contraste na leitura das letras
+    var filtroVisual = this.add.rectangle(larg / 2, alt / 2, larg, alt, 0x000000, 0.4);
+    filtroVisual.setDepth(2);
+
+    // Configuração gótica/estilizada do texto
+    textoFinalRef = this.add.text(larg / 2, alt / 2, '', {
+        fontFamily: 'Georgia, serif',
+        fontSize: '46px',
+        fontStyle: 'italic',
+        color: '#ffffff',
+        align: 'center'
+    });
+    textoFinalRef.setOrigin(0.5).setDepth(3).setAlpha(0).setLineSpacing(20).setWordWrapWidth(larg * 0.85);
+
+    // Inicia a exibição poética
+    mostrarProximaFraseFinal.call(this);
+}
+
+function finalUpdate() {
+    // Mantido para compatibilidade de ciclo do Phaser
+}
+
+function mostrarProximaFraseFinal() {
+    if (indiceFraseFinal >= frasesFinal.length) {
+        encerrarJogoDefinitivamente.call(this);
+        return;
+    }
+
+    var cenaAtual = frasesFinal[indiceFraseFinal];
+    textoFinalRef.setText(cenaAtual.texto);
+
+    if (cenaAtual.imagem && this.textures && this.textures.exists(cenaAtual.imagem)) {
+        bgFinalRef.setTexture(cenaAtual.imagem);
+        bgFinalRef.setDisplaySize(this.cameras.main.width, this.cameras.main.height);
+        bgFinalRef.setVisible(true);
+        bgFinalRef.setAlpha(0);
+
+        this.tweens.add({
+            targets: bgFinalRef,
+            alpha: 0.7,
+            duration: 2000,
+            ease: 'Linear'
+        });
+    } else {
+        this.tweens.add({
+            targets: bgFinalRef,
+            alpha: 0,
+            duration: 1500,
+            callbackScope: this,
+            onComplete: function() { bgFinalRef.setVisible(false); }
+        });
+    }
+
+    // Cor dourada nas frases cruciais
+    if (indiceFraseFinal === 1 || indiceFraseFinal === frasesFinal.length - 1) {
+        textoFinalRef.setColor('#e0aa3e');
+    } else {
+        textoFinalRef.setColor('#ffffff');
+    }
+
+    this.tweens.add({
+        targets: textoFinalRef,
+        alpha: 1,
+        duration: 2000,
+        ease: 'Linear',
+        callbackScope: this,
+        onComplete: function() {
+            // Tempo para o jogador ler confortavelmente (5 segundos)
+            this.time.delayedCall(5000, function() {
+                var componentesAvanco = [textoFinalRef];
+                if (bgFinalRef.visible) componentesAvanco.push(bgFinalRef);
+
+                this.tweens.add({
+                    targets: componentesAvanco,
+                    alpha: 0,
+                    duration: 1500,
+                    ease: 'Linear',
+                    callbackScope: this,
+                    onComplete: function() {
+                        indiceFraseFinal++;
+                        mostrarProximaFraseFinal.call(this);
+                    }
+                });
+            }, [], this);
+        }
+    });
+}
+
+function encerrarJogoDefinitivamente() {
+    if (mudandoDeCenaFinal) return;
+    mudandoDeCenaFinal = true;
+
+    this.cameras.main.fadeOut(3000, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', function() {
+        this.scene.stop("CenaFinal");
+        // Quando tudo acabar, reinicia mandando de volta à tela de introdução
+        this.scene.start("CenaCutscene"); 
+    }, this);
+}
+
+// ========================================================================
 // CONFIGURAÇÃO DO PHASER ATUALIZADA
 // ========================================================================
 const config = {  //Configurações do jogo
-    type: Phaser.AUTO, //Significa: Phaser escolhe automaticamente a melhor renderização
+    type: Phaser.AUTO,
 
     pixelArt: true,
     roundPixels: true,
 
-    //Tamanho da tela
     scale: {
         mode: Phaser.Scale.RESIZE,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
-    backgroundColor: "#0b0d11", // Cor escura do menu no fundo do loading
+    backgroundColor: "#0b0d11",
 
-    //Física do jogo
     physics: {
         default: "arcade",
         arcade: {
             gravity: { y: 1000 },
-            debug: false //debug
+            debug: false
         }
     },
 
-    // Definimos as cenas baseadas em objetos de funções e classes integradas
     scene: [
         {
             key: "CenaLoading",
             preload: loadingPreload,
             create: loadingCreate,
-            update: loadingUpdate // Adicionado ciclo update explícito
+            update: loadingUpdate 
         },
-        // Inserida aqui de forma correta e mapeada para não dar tela cinza
         {
             key: "CenaCutscene",
             preload: cutscenePreload,
@@ -405,7 +544,13 @@ const config = {  //Configurações do jogo
             update: update
         },
 
-        // mantenha aqui sua cena final atual
+        // AQUI FOI ADICIONADO:
+        {
+            key: "CenaFinal",
+            preload: finalPreload,
+            create: finalCreate,
+            update: finalUpdate
+        },
 
         Fase2Scene
     ]
@@ -2635,8 +2780,8 @@ function createPauseMenu(scene) {
     
     // Mudamos o X para -210 e a origem para (0, 0.5). Isso faz os textos iniciarem 
     // exatamente na mesma linha invisível à esquerda, endireitando os traços (-)
-    let txtMovimento = scene.add.text(-210, -90, "W, A, S, D  - Movimentar Personagem", estiloLista).setOrigin(0, 0.5);
-    let txtPulo      = scene.add.text(-210, -62, "ESPAÇO     - Pular (Pulo duplo gasta Stamina)", estiloLista).setOrigin(0, 0.5);
+    let txtMovimento = scene.add.text(-210, -90, "W, A, S, D OU SETAS  - Movimentar Personagem", estiloLista).setOrigin(0, 0.5);
+    let txtPulo      = scene.add.text(-210, -62, "ESPAÇO OU SETA PARA CIMA  - Pular (Pulo duplo gasta Stamina)", estiloLista).setOrigin(0, 0.5);
     let txtCorrida   = scene.add.text(-210, -34, "SHIFT      - Correr (Consome Stamina)", estiloLista).setOrigin(0, 0.5);
     let txtAtaque    = scene.add.text(-210, -6,  "CLIQUE ESQ - Atacar com o item equipado", estiloLista).setOrigin(0, 0.5);
     let txtInteragir = scene.add.text(-210, 22,  "F          - Coletar / Interagir com itens", estiloLista).setOrigin(0, 0.5);

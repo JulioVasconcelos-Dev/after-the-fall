@@ -113,20 +113,21 @@
         }
 
         .tecla {
-            min-width: 86px;
+            min-width: 95px;
             padding: 12px 10px;
             text-align: center;
             color: #ffffff;
             background: #111722;
             border: 1px solid #30394a;
             box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35);
-            font-size: 18px;
+            font-size: 15px;
             font-weight: bold;
-            letter-spacing: 2px;
+            letter-spacing: 1px;
+            box-sizing: border-box;
         }
 
         .tecla-longa {
-            min-width: 130px;
+            min-width: 150px;
         }
 
         .acao {
@@ -197,12 +198,12 @@
             }
 
             .tecla {
-                min-width: 72px;
-                font-size: 15px;
+                min-width: 85px;
+                font-size: 13px;
             }
 
             .tecla-longa {
-                min-width: 100px;
+                min-width: 120px;
             }
         }
     </style>
@@ -220,26 +221,26 @@
 
         <section class="grade-controles">
             <div class="controle">
-                <div class="tecla">A</div>
+                <div class="tecla tecla-longa">A / SETA ESQ.</div>
                 <div class="acao">
-                    <div class="nome-acao">Mover para esquerda</div>
+                    <div class="nome-acao">Mover para Esquerda</div>
                     <div class="descricao-acao">Desloca o personagem para trás.</div>
                 </div>
             </div>
 
             <div class="controle">
-                <div class="tecla">D</div>
+                <div class="tecla tecla-longa">D / SETA DIR.</div>
                 <div class="acao">
-                    <div class="nome-acao">Mover para direita</div>
+                    <div class="nome-acao">Mover para Direita</div>
                     <div class="descricao-acao">Avança pelo cenário destruído.</div>
                 </div>
             </div>
 
             <div class="controle">
-                <div class="tecla">W</div>
+                <div class="tecla tecla-longa">W / SETA CIMA</div>
                 <div class="acao">
                     <div class="nome-acao">Pular</div>
-                    <div class="descricao-acao">Usado para alcançar plataformas e evitar obstáculos.</div>
+                    <div class="descricao-acao">Usado para alcançar plataformas altas.</div>
                 </div>
             </div>
 
@@ -247,7 +248,23 @@
                 <div class="tecla tecla-longa">ESPAÇO</div>
                 <div class="acao">
                     <div class="nome-acao">Pular</div>
-                    <div class="descricao-acao">Alternativa ao W para realizar o salto.</div>
+                    <div class="descricao-acao">Alternativa para realizar o salto.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla tecla-longa">CLIQUE ESQ. / K</div>
+                <div class="acao">
+                    <div class="nome-acao">Atacar</div>
+                    <div class="descricao-acao">Usa a arma ou item selecionado contra os inimigos.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla">F</div>
+                <div class="acao">
+                    <div class="nome-acao">Interagir</div>
+                    <div class="descricao-acao">Abre baús e interage com o ambiente.</div>
                 </div>
             </div>
 
@@ -255,46 +272,22 @@
                 <div class="tecla">E</div>
                 <div class="acao">
                     <div class="nome-acao">Inventário</div>
-                    <div class="descricao-acao">Abre ou fecha o inventário do personagem.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">SHIFT</div>
-                <div class="acao">
-                    <div class="nome-acao">Correr</div>
-                    <div class="descricao-acao">Aumenta temporariamente a velocidade do personagem.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">MOUSE</div>
-                <div class="acao">
-                    <div class="nome-acao">Atacar</div>
-                    <div class="descricao-acao">Clique esquerdo para atacar inimigos próximos.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla">Q</div>
-                <div class="acao">
-                    <div class="nome-acao">Usar item</div>
-                    <div class="descricao-acao">Atalho reservado para itens rápidos.</div>
+                    <div class="descricao-acao">Abre ou fecha a bolsa de itens.</div>
                 </div>
             </div>
 
             <div class="controle">
                 <div class="tecla">ESC</div>
                 <div class="acao">
-                    <div class="nome-acao">Pausar</div>
-                    <div class="descricao-acao">Abre o menu de pausa durante o jogo.</div>
+                    <div class="nome-acao">Menu / Pausar</div>
+                    <div class="descricao-acao">Abre o menu de pausa e opções do jogo.</div>
                 </div>
             </div>
         </section>
     </main>
 
     <div class="botao-voltar">
-        <a href="Pg_inicial.html" class="estilo-botao-voltar">&larr; Voltar</a>
+        <a href="Pg_inicial.html" class="estilo-botao-voltar">Voltar</a>
     </div>
 </body>
 </html>
