@@ -161,5 +161,6 @@
     (21:03) Controles sendo atualizado e reajustado
     (21:09) Balanceamento geral do jogo feito
 
-[15/06]
+[15/06] Dia final para entrega (ajustes)
     (17:36) FX efeito de poeira shake de ataque e film grain adicionado
+    (19:02) hud removido da cutscene

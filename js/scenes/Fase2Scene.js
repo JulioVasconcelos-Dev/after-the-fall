@@ -683,6 +683,10 @@ try {
             if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");
             if (this.scene.isActive("HUDScene")) this.scene.stop("HUDScene");
 
+            // Oculta o HUD global em HTML
+            let hud = document.getElementById("hud-jogo");
+            if (hud) hud.style.display = "none";
+
             // Como essa cena foi cadastrada como objeto, a key dela é "CenaFinal"
             this.scene.start("CenaFinal"); 
             return;
