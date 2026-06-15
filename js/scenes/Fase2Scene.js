@@ -668,18 +668,21 @@ try {
         // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)
         if (this.fundo) this.fundo.tilePositionX = this.cameras.main.scrollX * 0.15;
 
-        // ── Update do Boss ──────────────────────────────────────────
+// ── Update do Boss ──────────────────────────────────────────
         if (this.boss && !this.boss.isDead) {
             this.boss.update();
         } else if (this.boss && this.boss.isDead && !this._phase3Started) {
             this._phase3Started = true;
 
-            // Evita conflito com overlays DOM de vitória do boss:
-            // a troca de cena será feita imediatamente após morte.
-            this.scene.start("CenaCutscene");
+            // Desliga absolutamente qualquer cena de interface/HUD ativa para não ficar por cima
+            if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");
+            if (this.scene.isActive("HUDScene")) this.scene.stop("HUDScene");
+
+            // Como essa cena foi cadastrada como objeto, a key dela é "CenaFinal"
+            this.scene.start("CenaFinal"); 
             return;
         }
-    }
+    } // Fecha o método update
 
     redimensionar(largura, altura) {
         this.cameras.main.setViewport(0, 0, largura, altura);
@@ -692,7 +695,7 @@ try {
             updatePauseMenuPosition(this);
         }
     }
-}
+} // Fecha a classe Fase2Scene
 
 if (typeof window !== "undefined") {
     window.Fase2Scene = Fase2Scene;
