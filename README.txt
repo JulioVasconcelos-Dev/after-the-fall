@@ -155,3 +155,6 @@
     (18:10) segunda parte do boss adicionada porém há bugs
     (21:48) segunda parte do boss 100% feita
     (22:22) sons de passo e corte adicionados com sucesso
+
+[14/06]
+    (21:09) Balanceamento geral do jogo feito

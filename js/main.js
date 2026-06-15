@@ -16,6 +16,19 @@ let gamePaused = false;
 let jumpCount = 0;
 let maxJumps = 2;
 let enemies; // grupo de inimigos
+
+// =========================
+// SISTEMA DE REFORÇOS (Fase 1)
+// 25 mobs no total: 15 fixos no mapa + 10 neste "pool",
+// que spawnam perto do player a cada inimigo morto até esgotar.
+// =========================
+let enemySpawnPoolRemaining = 10;
+const REFORCO_CHANCE = 0.5; // 50% de chance de spawnar reforço a cada mob morto
+const REFORCO_DISTANCIA_MIN = 220;
+const REFORCO_DISTANCIA_MAX = 380;
+const REFORCO_Y = 560;
+const REFORCO_LIMITE_MAPA_MIN = 90;
+const REFORCO_LIMITE_MAPA_MAX = 8150;
 let playerHealth = 100; // vida do jogador (0 a 100)
 let playerMaxHealth = 100; // vida do jogador
 let playerHealthText; // texto da vida na tela
@@ -777,7 +790,7 @@ function create() {
 
     // ── Player ───────────────────────────────────────────────
 // Se existir um estado pendente (save carregado), nasce na posição salva
-    var _posInicial = { x: 1000, y: 560 };
+    var _posInicial = { x: 120, y: 560 };
     if (
         typeof SaveManager !== "undefined" &&
         SaveManager.estadoPendente &&
@@ -806,12 +819,13 @@ function create() {
 
     // ── Inimigos ─────────────────────────────────────────────
     enemies = this.physics.add.group();
-    
-    // Horda da primeira fase
-    createEnemyHorde(this, 5353, 560, 6, 120);
 
-    // Primeira fase: inimigos iniciais removidos por enquanto.
-    // Novos inimigos serão posicionados manualmente depois.
+    // 15 mobs fixos, distribuídos ao longo do mapa (x: 40 a 8195)
+    // + 10 mobs de reforço (enemySpawnPoolRemaining) que aparecem
+    // perto do player conforme mata os fixos.
+    createEnemyHorde(this, 1900, 560, 5, 140); // grupo A
+    createEnemyHorde(this, 4500, 560, 7, 140); // grupo B
+    createEnemyHorde(this, 6900, 560, 5, 140); // grupo C
 
     this.physics.add.collider(enemies, ground);
     platforms.forEach(p => this.physics.add.collider(enemies, p));
@@ -876,9 +890,10 @@ function create() {
     // ── Baús ─────────────────────────────────────────────────
     chestsGroup = this.physics.add.staticGroup();
 
+    // ── 6 baús distribuídos pelo mapa ─────────────────────────
     createChest(this, {
-        id: "bau_inicial_01",
-        x: 3710,
+        id: "bau_01",
+        x: 900, // logo na frente do spawn do player (x≈728)
         y: 570,
         opensAfter: 3,
         soulsMin: 50,
@@ -888,8 +903,52 @@ function create() {
     });
 
     createChest(this, {
-        id: "bau_pos_horda_01",
-        x: 5900,
+        id: "bau_02",
+        x: 2300,
+        y: 570,
+        opensAfter: 3,
+        soulsMin: 50,
+        soulsMax: 200,
+        maxCruz: 5,
+        maxAguaBenta: 5
+    });
+
+    createChest(this, {
+        id: "bau_03",
+        x: 3700,
+        y: 570,
+        opensAfter: 3,
+        soulsMin: 50,
+        soulsMax: 200,
+        maxCruz: 5,
+        maxAguaBenta: 5
+    });
+
+    createChest(this, {
+        id: "bau_04",
+        x: 5100,
+        y: 570,
+        opensAfter: 3,
+        soulsMin: 80,
+        soulsMax: 250,
+        maxCruz: 5,
+        maxAguaBenta: 5
+    });
+
+    createChest(this, {
+        id: "bau_05",
+        x: 6400,
+        y: 570,
+        opensAfter: 3,
+        soulsMin: 80,
+        soulsMax: 250,
+        maxCruz: 5,
+        maxAguaBenta: 5
+    });
+
+    createChest(this, {
+        id: "bau_06",
+        x: 7700,
         y: 570,
         opensAfter: 3,
         soulsMin: 80,
@@ -900,9 +959,24 @@ function create() {
 
     checkpointsGroup = this.physics.add.staticGroup();
 
+    // ── 3 checkpoints distribuídos pelo mapa ──────────────────
     createCheckpoint(this, {
-        id: "estatua_pos_horda_01",
-        x: 6060,
+        id: "checkpoint_01",
+        x: 2700,
+        y: 620,
+        scale: 0.5
+    });
+
+    createCheckpoint(this, {
+        id: "checkpoint_02",
+        x: 5000,
+        y: 620,
+        scale: 0.5
+    });
+
+    createCheckpoint(this, {
+        id: "checkpoint_03",
+        x: 7500,
         y: 620,
         scale: 0.5
     });
@@ -1295,7 +1369,7 @@ let audioCtx = null;
     paredeEscura.setScrollFactor(1);
 
 
-    textoTransicaoFase = this.add.text(0, 0, "[ F ]  Avançar", {
+    textoTransicaoFase = this.add.text(0, 0, "[ F ]  Ir para igreja", {
         fontSize: "18px",
         fill: "#cc9944",
         backgroundColor: "#00000099",

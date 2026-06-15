@@ -386,7 +386,7 @@ class Fase2Scene extends Phaser.Scene {
 
         this.boss = createBoss(this, bossSpawnX, bossSpawnY, {
             name: "BOSS",
-            maxHealth: 500,
+            maxHealth: 2800,
             damage: 35,
             attackRange: 130,
             speed: 150,

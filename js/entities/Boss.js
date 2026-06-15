@@ -20,9 +20,9 @@ class Boss {
 
         // ── STATUS ────────────────────────────────────────────
         this.name = config.name || "BOSS";
-        this.maxHealth = config.maxHealth || 500;
+        this.maxHealth = config.maxHealth || 2800;
         this.health = this.maxHealth;
-        this.damage = config.damage || 35;
+        this.damage = config.damage || 20;
         this.attackRange = config.attackRange || 120;
         this.speed = config.speed || 90;
 

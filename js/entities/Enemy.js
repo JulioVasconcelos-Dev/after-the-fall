@@ -79,11 +79,28 @@ function createEnemyHorde(scene, centerX, y, amount = 6, spacing = 120) {
             y,
             enemyX - 100,
             enemyX + 100,
-            25
+            15
         );
 
         enemy.saveId = enemyId;
     }
+}
+
+function spawnReforcoProximoAoPlayer(scene) {
+    if (enemySpawnPoolRemaining <= 0) return;
+    if (!player || !player.active) return;
+    if (Math.random() > REFORCO_CHANCE) return;
+
+    let lado = Math.random() < 0.5 ? -1 : 1;
+    let distancia = REFORCO_DISTANCIA_MIN + Math.random() * (REFORCO_DISTANCIA_MAX - REFORCO_DISTANCIA_MIN);
+    let spawnX = player.x + lado * distancia;
+
+    spawnX = Phaser.Math.Clamp(spawnX, REFORCO_LIMITE_MAPA_MIN, REFORCO_LIMITE_MAPA_MAX);
+
+    let novoInimigo = createEnemy(scene, spawnX, REFORCO_Y, spawnX - 100, spawnX + 100, 15);
+    novoInimigo.iaEstado = "perseguicao"; // já nasce perseguindo, sem precisar detectar
+
+    enemySpawnPoolRemaining--;
 }
 
 //=========================
@@ -444,6 +461,9 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
     }
 
     SaveManager.salvarAuto();
+
+    spawnReforcoProximoAoPlayer(scene);
+
     enemy.destroy();
     return;
     }
