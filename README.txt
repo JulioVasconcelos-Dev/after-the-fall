@@ -163,4 +163,6 @@
 
 [15/06] Dia final para entrega (ajustes)
     (17:36) FX efeito de poeira shake de ataque e film grain adicionado
+    (18:50) tremor de loucura ajustado
     (19:02) hud removido da cutscene
+    (19:13) som de vento adicionado

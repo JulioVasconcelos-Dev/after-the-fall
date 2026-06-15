@@ -707,6 +707,7 @@ const bibliotecaVersiculos = [
     this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
     this.load.audio("sfx_espada", "../assets/sounds/sword.mp3");
     this.load.audio("sfx_passo", "../assets/sounds/step.mp3");
+    this.load.audio("som_vento", "../assets/sounds/vento.mp3");
 }
 
 function loadingCreate() {
@@ -852,6 +853,14 @@ function preload() {
 function create() {
     // Garante que o jogo não começa pausado
     gamePaused = false;
+
+    if (!this.ventoAmbiente) { // Previne tocar duplicado caso a cena reinicie
+        this.ventoAmbiente = this.sound.add("som_vento", {
+            loop: true,
+            volume: 0.07
+        });
+        this.ventoAmbiente.play();
+    }
 
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame) {
