@@ -306,11 +306,11 @@ class Fase2Scene extends Phaser.Scene {
             cruz: Phaser.Input.Keyboard.KeyCodes.THREE
         });
 
-        inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+        //inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
 
-        if (typeof criarInventario === "function") {
-            criarInventario(this);
-        }
+        //if (typeof criarInventario === "function") {
+        //    criarInventario(this);
+        //}
 
         itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
             fontSize: "16px", fill: "#ffffff", backgroundColor: "#000000", padding: { x: 8, y: 4 }
