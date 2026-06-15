@@ -134,7 +134,7 @@ class LoucuraSystem {
     _onEvent(type, payload) {
         if (!this._eventCallback) return;
         try {
-        this._eventCallback(type, payload);
+            this._eventCallback(type, payload);
         } catch (e) {
             // silencioso
         }
@@ -186,31 +186,39 @@ class LoucuraSystem {
     }
 
     _tickShake() {
-        // reset ciclo quando começa (evita NaN e comportamento estranho)
         const now = Date.now();
+
+        // Inicializa o ciclo na primeira vez
         if (this._shakeCycleStartAt == null) {
             this._shakeCycleStartAt = now;
             this._shakeCycleIndex = 0;
-            this._shakeBurstDurationMs = 3000;
-            this._shakeRestDurationMs = 1200;
+            // --- ALTERADO: burst curto (800ms) e descanso longo (30s) no começo ---
+            this._shakeBurstDurationMs = 800;
+            this._shakeRestDurationMs = 30000;
             this._lastShakeAt = 0;
         }
 
         const elapsed = now - this._shakeCycleStartAt;
         const inBurstWindow = elapsed <= this._shakeBurstDurationMs;
 
+        // Intervalo entre pulsos dentro do burst — mantido
         const burstIntervalMs = 85;
-        const t = Math.max(0, Math.min(1, (this.loucura - 30) / 40)); // 30..70 => 0..1
 
+        // t: 0 em 30% de loucura, 1 em 70% — usado para escalar intensidade
+        const t = Math.max(0, Math.min(1, (this.loucura - 30) / 40));
+
+        // Resetar ciclo quando burst + descanso terminaram
         if (elapsed > (this._shakeBurstDurationMs + this._shakeRestDurationMs)) {
             this._shakeCycleIndex++;
             this._shakeCycleStartAt = now;
 
-            const extraBurst = Math.round(700 * t * Math.min(1, this._shakeCycleIndex));
-            this._shakeBurstDurationMs = 2600 + extraBurst;
+            // --- ALTERADO: burst cresce devagar, máximo 1400ms ---
+            const extraBurst = Math.round(600 * t * Math.min(1, this._shakeCycleIndex * 0.4));
+            this._shakeBurstDurationMs = 800 + extraBurst; // máx ~1400ms
 
-            const restBase = 15000;
-            const restMin = 7000;
+            // --- ALTERADO: descanso bem maior — entre 25s e 45s ---
+            const restBase = 45000;
+            const restMin  = 25000;
             this._shakeRestDurationMs = Math.max(restMin, restBase - Math.round((restBase - restMin) * t));
         }
 
@@ -218,70 +226,68 @@ class LoucuraSystem {
         if (now - this._lastShakeAt < burstIntervalMs) return;
         this._lastShakeAt = now;
 
-        // chance maior dentro do burst
-        const pulseChance = 0.80 + t * 0.18;
+        // --- ALTERADO: chance de pulso bem menor (era 0.80–0.98, agora 0.25–0.45) ---
+        const pulseChance = 0.25 + t * 0.20;
         if (Math.random() >= pulseChance) return;
 
-        const after50Boost = Math.max(0, (t - 0.5) / 0.5);
-        const intensity = 0.7 + t * 0.25 + after50Boost * 0.35; // ~0.7..~1.3
+        // --- ALTERADO: intensidade bem mais baixa (era 0.7–1.3, agora 0.15–0.40) ---
+        const intensity = 0.15 + t * 0.25;
 
         this._applyCameraShake(intensity);
-        this._playShakePulseMp3(this._shakeBurstDurationMs)
+        this._playShakePulseMp3(this._shakeBurstDurationMs);
     }
-
-
 
     _playShakePulseMp3(burstDurationMs) {
-    try {
-        const src = '../assets/sprites/SomDeTerremoto.mp3?v=1';
+        try {
+            const src = '../assets/sprites/SomDeTerremoto.mp3?v=1';
 
-        if (!this._shakeSfxPlayer) {
-            this._shakeSfxPlayer = new Audio(src);
-            this._shakeSfxPlayer.preload = 'auto';
-            this._shakeSfxPlayer.load();
-        }
-
-        const a = this._shakeSfxPlayer;
-
-        // Se já está tocando, não reinicia
-        if (!a.paused) return;
-
-        // Pega uma parte aleatória do áudio (entre 0s e 8s do arquivo)
-        const totalDuracao = a.duration || 15;
-        const maxInicio = Math.max(0, totalDuracao - (burstDurationMs / 1000) - 0.5);
-        a.currentTime = Math.random() * maxInicio;
-
-        // Volume baixo
-        a.volume = 0.25;
-
-        a.play().catch((err) => {
-            console.warn('[LOUCURA] Áudio bloqueado:', err);
-        });
-
-        // Para o áudio exatamente quando o tremor acabar
-        setTimeout(() => {
-            if (!a.paused) {
-                // Fade out suave nos últimos 0.5s
-                let fadeSteps = 20;
-                let stepTime = 500 / fadeSteps;
-                let volumeStep = a.volume / fadeSteps;
-
-                let fade = setInterval(() => {
-                    if (a.volume > volumeStep) {
-                        a.volume -= volumeStep;
-                    } else {
-                        a.volume = 0;
-                        a.pause();
-                        clearInterval(fade);
-                    }
-                }, stepTime);
+            if (!this._shakeSfxPlayer) {
+                this._shakeSfxPlayer = new Audio(src);
+                this._shakeSfxPlayer.preload = 'auto';
+                this._shakeSfxPlayer.load();
             }
-        }, burstDurationMs - 500);
 
-    } catch (e) {
-        console.warn('[LOUCURA] Erro ao tocar som:', e);
+            const a = this._shakeSfxPlayer;
+
+            // Se já está tocando, não reinicia
+            if (!a.paused) return;
+
+            // Pega uma parte aleatória do áudio (entre 0s e 8s do arquivo)
+            const totalDuracao = a.duration || 15;
+            const maxInicio = Math.max(0, totalDuracao - (burstDurationMs / 1000) - 0.5);
+            a.currentTime = Math.random() * maxInicio;
+
+            // --- ALTERADO: volume mais baixo (era 0.25, agora 0.12) ---
+            a.volume = 0.12;
+
+            a.play().catch((err) => {
+                console.warn('[LOUCURA] Áudio bloqueado:', err);
+            });
+
+            // Para o áudio exatamente quando o tremor acabar
+            setTimeout(() => {
+                if (!a.paused) {
+                    // Fade out suave nos últimos 0.5s
+                    let fadeSteps = 20;
+                    let stepTime = 500 / fadeSteps;
+                    let volumeStep = a.volume / fadeSteps;
+
+                    let fade = setInterval(() => {
+                        if (a.volume > volumeStep) {
+                            a.volume -= volumeStep;
+                        } else {
+                            a.volume = 0;
+                            a.pause();
+                            clearInterval(fade);
+                        }
+                    }, stepTime);
+                }
+            }, burstDurationMs - 500);
+
+        } catch (e) {
+            console.warn('[LOUCURA] Erro ao tocar som:', e);
+        }
     }
-}
 
     _applyCameraShake(intensity01) {
         if (!this._getScene) return;
@@ -290,12 +296,15 @@ class LoucuraSystem {
         if (!scene || !scene.cameras || !scene.cameras.main) return;
 
         const cam = scene.cameras.main;
-        const magnitude = 6 + intensity01 * 12;
+
+        // --- ALTERADO: magnitude bem menor (era 6+i*12, agora 2+i*4) ---
+        const magnitude = 2 + intensity01 * 4;
 
         const ox = (Math.random() - 0.5) * magnitude + Math.sin(Date.now() * 0.02) * (magnitude * 0.25);
         const oy = (Math.random() - 0.5) * magnitude + Math.cos(Date.now() * 0.018) * (magnitude * 0.25);
 
-        cam.shake(90, intensity01 * 0.006);
+        // --- ALTERADO: shake do Phaser bem mais suave (era i*0.006, agora i*0.002) ---
+        cam.shake(90, intensity01 * 0.002);
     }
 
     _tickGameplay45(dtMs) {
@@ -345,4 +354,3 @@ class LoucuraSystem {
 }
 
 window.LoucuraSystem = LoucuraSystem;
-
