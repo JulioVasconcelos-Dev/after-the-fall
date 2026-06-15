@@ -96,6 +96,12 @@ let handHudHeight = 155;
 let handHudMargin = 22;
 
 let vignetteOverlay;
+let filmGrainOverlay;
+let filmGrainIntensidade = 0.03; // 0 = desligado. Valores leves: 0.03–0.08
+
+let playerMotionBlur = null;
+let motionBlurAtivo = false; // true/false pra ligar/desligar rapidamente
+
 
 // Bloqueios impostos pela Loucura (45%): flags globais
 let loucuraBlockAttackAt = 0;
@@ -1176,6 +1182,9 @@ function create() {
     criarInventario(this);
     criarDebug(this);
     createVignette(this);
+    criarFilmGrain(this);
+    criarMotionBlurPlayer(this);
+    criarParticulasPoeira(this); // partículas só na Fase 1
 
     SaveManager.aplicarEstadoPendente();
 
@@ -1600,6 +1609,9 @@ function update() {
     if (Phaser.Input.Keyboard.JustDown(slotKeys.cruz)) {
         selectHandItem("cruz");
     }
+
+    atualizarFilmGrain();
+    atualizarMotionBlurPlayer();
 
     //=========================
     // PARALAXE DO MAPA
@@ -2641,6 +2653,95 @@ function resizeVignette(width, height) {
     vignetteOverlay.setDisplaySize(width, height);
 }
 
+function criarFilmGrain(scene) {
+    if (!scene.textures.exists("grain_texture")) {
+        let grainCanvas = scene.textures.createCanvas("grain_texture", 128, 128);
+        let ctx = grainCanvas.getContext();
+        let imageData = ctx.createImageData(128, 128);
+
+        for (let i = 0; i < imageData.data.length; i += 4) {
+            let v = Math.floor(Math.random() * 256);
+            imageData.data[i] = v;
+            imageData.data[i + 1] = v;
+            imageData.data[i + 2] = v;
+            imageData.data[i + 3] = 255;
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        grainCanvas.refresh();
+    }
+
+    let largura = scene.scale.width;
+    let altura = scene.scale.height;
+
+    filmGrainOverlay = scene.add.tileSprite(0, 0, largura, altura, "grain_texture");
+    filmGrainOverlay.setOrigin(0, 0);
+    filmGrainOverlay.setScrollFactor(0);
+    filmGrainOverlay.setDepth(900); // acima da vinheta (850), abaixo do menu de pausa (1000)
+    filmGrainOverlay.setAlpha(filmGrainIntensidade);
+}
+
+function redimensionarFilmGrain(largura, altura) {
+    if (!filmGrainOverlay) return;
+    filmGrainOverlay.setSize(largura, altura);
+}
+
+function atualizarFilmGrain() {
+    if (!filmGrainOverlay) return;
+    filmGrainOverlay.tilePositionX = Math.random() * 128;
+    filmGrainOverlay.tilePositionY = Math.random() * 128;
+}
+
+function criarMotionBlurPlayer(scene) {
+    playerMotionBlur = null;
+
+    if (!motionBlurAtivo) return;
+    if (scene.renderer.type !== Phaser.WEBGL) return; // Blur FX exige WebGL
+    if (!player.preFX) return;
+
+    playerMotionBlur = player.preFX.addBlur(0, 2, 0, 0, 0xffffff, 3);
+}
+
+function atualizarMotionBlurPlayer() {
+    if (!playerMotionBlur) return;
+
+    let velocidadeX = Math.abs(player.body.velocity.x);
+
+    // Só aparece correndo (velocidade > 200), cresce suavemente até a velocidade máxima
+    let intensidade = Phaser.Math.Clamp((velocidadeX - 200) / 120, 0, 1);
+
+    playerMotionBlur.strength = intensidade * 0.6;
+    playerMotionBlur.x = intensidade * 2;
+}
+
+function criarParticulasPoeira(scene) {
+    if (!scene.textures.exists("particula_poeira")) {
+        let poeiraCanvas = scene.textures.createCanvas("particula_poeira", 16, 16);
+        let ctx = poeiraCanvas.getContext();
+        let gradiente = ctx.createRadialGradient(8, 8, 0, 8, 8, 8);
+        gradiente.addColorStop(0, "rgba(214, 198, 158, 0.9)");
+        gradiente.addColorStop(1, "rgba(214, 198, 158, 0)");
+        ctx.fillStyle = gradiente;
+        ctx.fillRect(0, 0, 16, 16);
+        poeiraCanvas.refresh();
+    }
+
+    let emitter = scene.add.particles(0, 0, "particula_poeira", {
+        x: { min: 0, max: 1920 },
+        y: { min: 0, max: 1080 },
+        lifespan: 9000,
+        speedX: { min: -8, max: 8 },
+        speedY: { min: -6, max: -1 },
+        scale: { start: 0.4, end: 0.9 },
+        alpha: { start: 0.25, end: 0 },
+        frequency: 350,
+        quantity: 1
+    });
+
+    emitter.setScrollFactor(0);
+    emitter.setDepth(45);
+}
+
 //=========================
 // Ajusta as camadas quando a tela muda de tamanho
 //=========================
@@ -2673,6 +2774,7 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
 
     updateHandHudPosition(larguraFinal, alturaFinal);
     resizeVignette(larguraFinal, alturaFinal);
+    redimensionarFilmGrain(larguraFinal, alturaFinal);
 
     if (pauseMenu) {
         updatePauseMenuPosition(scene);
@@ -3067,6 +3169,7 @@ function aplicarDanoCombo(scene, dadosGolpe) {
     });
 
     if (inimigosAtingidos.length > 0) {
+        scene.cameras.main.shake(80, 0.0025);
         aplicarHitStop(scene, inimigosAtingidos, dadosGolpe.hitstop);
     }
 }

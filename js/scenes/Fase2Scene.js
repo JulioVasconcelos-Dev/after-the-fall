@@ -343,6 +343,8 @@ class Fase2Scene extends Phaser.Scene {
         if (typeof updateSelectedItemText === "function") updateSelectedItemText();
         if (typeof createPauseMenu === "function") createPauseMenu(this);
         if (typeof createVignette === "function") createVignette(this);
+        if (typeof criarFilmGrain === "function") criarFilmGrain(this);
+        if (typeof criarMotionBlurPlayer === "function") criarMotionBlurPlayer(this);
 
         // Debug — só inicializa uma vez (se já existe debugDOM, skip)
         if (typeof criarDebug === "function" && !debugDOM) {
@@ -665,6 +667,9 @@ try {
 
         }
     
+        if (typeof atualizarFilmGrain === "function") atualizarFilmGrain();
+        if (typeof atualizarMotionBlurPlayer === "function") atualizarMotionBlurPlayer();
+
         // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)
         if (this.fundo) this.fundo.tilePositionX = this.cameras.main.scrollX * 0.15;
 
@@ -689,6 +694,7 @@ try {
         this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
 
         if (this.fundo) this.fundo.setSize(largura, altura);
+        if (typeof redimensionarFilmGrain === "function") redimensionarFilmGrain(largura, altura);
         if (typeof updateHandHudPosition === "function") updateHandHudPosition(largura, altura);
         if (typeof resizeVignette === "function") resizeVignette(largura, altura);
         if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) {

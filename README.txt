@@ -160,3 +160,6 @@
     (20:35) Adicionado Cena final depois da Fase 2 encerrar
     (21:03) Controles sendo atualizado e reajustado
     (21:09) Balanceamento geral do jogo feito
+
+[15/06]
+    (17:36) FX efeito de poeira shake de ataque e film grain adicionado
