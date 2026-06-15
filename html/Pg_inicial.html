@@ -134,5 +134,29 @@
             }
         } catch(e) {}
     </script>
+
+    <script>
+        // 1. Instancia o áudio usando o caminho que você passou
+        const somHover = new Audio('../assets/sounds/swip.mp3');
+        
+        // Opcional: Ajuste o volume se o som for muito alto (0.0 a 1.0)
+        somHover.volume = 0.1; 
+
+        // 2. Seleciona todos os elementos que têm a classe 'botao-menu'
+        const botoes = document.querySelectorAll('.botao-menu');
+
+        // 3. Adiciona o evento de tocar o som quando o mouse entra no elemento
+        botoes.forEach(botao => {
+            botao.addEventListener('mouseenter', () => {
+                // Zera o tempo do áudio para permitir que ele toque em sequência rápida 
+                // caso o jogador passe o mouse rapidamente de cima para baixo
+                somHover.currentTime = 0; 
+                
+                // Toca o som (o .catch previne erros no console caso o navegador 
+                // bloqueie áudios antes do usuário clicar na tela pela primeira vez)
+                somHover.play().catch(erro => console.warn("Áudio bloqueado pelo navegador até a primeira interação."));
+            });
+        });
+    </script>
 </body>
 </html>
