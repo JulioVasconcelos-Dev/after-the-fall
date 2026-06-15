@@ -167,3 +167,4 @@
     (19:02) hud removido da cutscene
     (19:13) som de vento adicionado
     (19:20) inventário removido da fase 2
+    (19:55) som na tela inicial
