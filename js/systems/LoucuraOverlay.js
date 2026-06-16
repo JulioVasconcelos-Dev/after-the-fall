@@ -130,12 +130,27 @@
             #lo-borda-verm.ativo {
                 animation: loBordaPulso 2.8s ease-in-out infinite;
             }
+            @keyframes loHudOscila {
+                0%   { opacity: 0.9; }
+                30%  { opacity: 0.15; }
+                60%  { opacity: 0.75; }
+                80%  { opacity: 0.05; }
+                100% { opacity: 0.9; }
+            }
+            .lo-vida-oscila {
+                animation: loHudOscila 3.2s ease-in-out infinite !important;
+            }
+            .lo-stamina-oscila {
+                animation: loHudOscila 4.1s ease-in-out infinite !important;
+                animation-delay: 1.1s !important;
+            }
             .lo-loucura-row-ativo {
-                animation: loLoucuraPisca 1.6s ease-in-out infinite !important;
+                animation: loLoucuraPisca 1.2s ease-in-out infinite !important;
                 border-radius: 2px;
+                box-shadow: 0 0 22px rgba(255, 40, 40, 0.85) !important;
             }
             .lo-loucura-texto-ativo {
-                animation: loLoucuraTextoPisca 1.6s ease-in-out infinite !important;
+                animation: loLoucuraTextoPisca 1.2s ease-in-out infinite !important;
             }
         `;
         document.head.appendChild(styleEl);
@@ -171,12 +186,19 @@
 
                 if (esconder) {
                     if (linhaVida) {
-                        linhaVida.style.transition = 'opacity 4s ease';
-                        linhaVida.style.opacity = '0';
+                        // Começa transparente suavemente, depois entra na oscilação
+                        linhaVida.style.transition = 'opacity 3s ease';
+                        linhaVida.style.opacity = '0.9';
+                        setTimeout(() => {
+                            if (linhaVida) linhaVida.classList.add('lo-vida-oscila');
+                        }, 3000);
                     }
                     if (linhaStamina) {
-                        linhaStamina.style.transition = 'opacity 4s ease';
-                        linhaStamina.style.opacity = '0';
+                        linhaStamina.style.transition = 'opacity 3s ease';
+                        linhaStamina.style.opacity = '0.9';
+                        setTimeout(() => {
+                            if (linhaStamina) linhaStamina.classList.add('lo-stamina-oscila');
+                        }, 3500);
                     }
                     if (linhaLoucura) {
                         linhaLoucura.style.transition = 'opacity 0.3s ease';
@@ -193,9 +215,11 @@
                     }
                 } else {
                     linhas.forEach(row => {
+                        row.classList.remove('lo-loucura-row-ativo');
+                        row.classList.remove('lo-vida-oscila');
+                        row.classList.remove('lo-stamina-oscila');
                         row.style.transition = 'opacity 1.5s ease';
                         row.style.opacity = '1';
-                        row.classList.remove('lo-loucura-row-ativo');
                         const texto = row.querySelector('.hud-valores');
                         if (texto) texto.classList.remove('lo-loucura-texto-ativo');
                     });
