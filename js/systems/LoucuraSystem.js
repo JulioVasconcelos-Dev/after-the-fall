@@ -1,356 +1,417 @@
 /**
- * LoucuraSystem — sistema de "loucura" por fase/tensão psicológica.
+ * LoucuraOverlay.js — After The Fall
  *
- * Regras:
- * - Loucura sobe ao matar inimigos (+2 por inimigo).
- * - Durante o jogo normal, o máximo NÃO passa de 70.
- * - No boss final, o jogo deve chamar enableBossFinalMode() para permitir chegar a 100.
- * - Eventos disparam ao cruzar thresholds:
- *    10%  -> ouvir vozes humanas (efeito/alerta)
- *    30%  -> tela começa a mexer (shake)
- *    45%  -> gameplay errado aleatório (ataque/correr/pulo/grito probabilístico)
+ * Sistema de efeitos visuais ativado quando a loucura chega a 100% (fase 2 do boss).
  *
- * Integração (hooks opcionais):
- * - opts.hud: { setLoucuraPercent(percent) }  OU { atualizarLoucura(percent) }
- * - opts.playerHooks:
- *    - blockAttack(durationMs)
- *    - disableRun(durationMs)
- *    - cancelJumpOnce()
- *    - setScreamActive(durationMs)
- * - opts.getScene(): Phaser.Scene (para aplicar shake na camera)
- * - opts.onEvent(type, payload)
+ * COMO USAR:
+ *   1. Adicione no jogo.html ANTES do </body>:
+ *        <script src="../js/systems/LoucuraOverlay.js"></script>
+ *
+ *   2. Ative quando a fase 2 do boss começar (já integrado no Boss.js):
+ *        if (window.LoucuraOverlay) window.LoucuraOverlay.ativar();
+ *
+ *   3. Para desativar (morte do boss):
+ *        if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();
+ *
+ * EFEITOS:
+ *   - Vinheta escura fechando as bordas
+ *   - Respiração da tela (pulso sutil)
+ *   - Flashes brancos aleatórios (falhas de memória)
+ *   - HUD some exceto a barra de LOUCURA que pisca
+ *   - Borda vermelha pulsando lentamente nas bordas
+ *   - Ruído estático vermelho nas bordas em pulsos
  */
-class LoucuraSystem {
-    /**
-     * @param {object} opts
-     * @param {object} [opts.hud]
-     * @param {(type:string, payload:any)=>void} [opts.onEvent]
-     * @param {object} [opts.playerHooks]
-     * @param {()=>Phaser.Scene} [opts.getScene]
-     */
-    constructor(opts = {}) {
-        this.opts = opts;
 
-        this.loucura = 0;
-        this.capNormal = 70;
-        this.capBossFinal = 100;
+(function () {
+    'use strict';
 
-        this.bossFinalMode = false;
-        this.cap = this.capNormal;
+    let _ativo = false;
+    let _timers = [];
+    let _root = null;
 
-        this.triggered = {
-            t10: false,
-            t30: false,
-            t45: false
+    let _elVinheta    = null;
+    let _elFlash      = null;
+    let _elBordaVerm  = null;
+    let _canvasEst    = null;
+    let _ctxEst       = null;
+
+    let _intensidade = 0;
+    let _iniciadoEm  = 0;
+    const RAMP_MS = 40000;
+
+    // IDs dos elementos da HUD (dentro do iframe hud-jogo)
+    const HUD_ESCONDER = ['hud-container']; // container inteiro some...
+    // ...mas a linha de loucura fica visível e piscando via classe injetada
+
+
+    // ─── CRIAR OVERLAY ───────────────────────────────────────────────────────
+    function _criarOverlay() {
+        _root = document.createElement('div');
+        _root.id = 'loucura-overlay-root';
+        _root.style.cssText = `
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 99990;
+            overflow: hidden;
+        `;
+
+        // 1. VINHETA — escurecimento das bordas
+        _elVinheta = document.createElement('div');
+        _elVinheta.style.cssText = `
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center,
+                transparent 25%,
+                rgba(0,0,0,0.50) 65%,
+                rgba(0,0,0,0.90) 100%
+            );
+            opacity: 0;
+            transition: opacity 3s ease;
+        `;
+
+        // 2. BORDA VERMELHA — anel vermelho nas extremidades, pulso lento
+        _elBordaVerm = document.createElement('div');
+        _elBordaVerm.style.cssText = `
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center,
+                transparent 55%,
+                rgba(140, 0, 0, 0.22) 78%,
+                rgba(180, 0, 0, 0.55) 92%,
+                rgba(200, 0, 0, 0.75) 100%
+            );
+            opacity: 0;
+        `;
+
+        // 3. FLASH BRANCO
+        _elFlash = document.createElement('div');
+        _elFlash.style.cssText = `
+            position: absolute;
+            inset: 0;
+            background: #ffffff;
+            opacity: 0;
+        `;
+
+        // 4. CANVAS ESTÁTICO
+        _canvasEst = document.createElement('canvas');
+        _canvasEst.style.cssText = `
+            position: absolute;
+            inset: 0;
+            width: 100%; height: 100%;
+            opacity: 0;
+        `;
+        _ctxEst = _canvasEst.getContext('2d');
+
+        // Injeta CSS de animação da borda e da barra de loucura piscando
+        const styleEl = document.createElement('style');
+        styleEl.id = 'lo-style';
+        styleEl.textContent = `
+            @keyframes loBordaPulso {
+                0%   { opacity: 0.15; }
+                50%  { opacity: 0.90; }
+                100% { opacity: 0.15; }
+            }
+            @keyframes loRespira {
+                0%   { transform: scale(1);     }
+                45%  { transform: scale(1.007); }
+                100% { transform: scale(1);     }
+            }
+            @keyframes loLoucuraPisca {
+                0%   { opacity: 1;    box-shadow: 0 0 8px rgba(255,60,60,0.6); }
+                50%  { opacity: 0.35; box-shadow: 0 0 18px rgba(255,60,60,1);  }
+                100% { opacity: 1;    box-shadow: 0 0 8px rgba(255,60,60,0.6); }
+            }
+            @keyframes loLoucuraTextoPisca {
+                0%   { color: #ffcc66; }
+                50%  { color: #ff3333; }
+                100% { color: #ffcc66; }
+            }
+            #loucura-overlay-root.respirando {
+                animation: loRespira 3.4s ease-in-out infinite;
+            }
+            #lo-borda-verm.ativo {
+                animation: loBordaPulso 2.8s ease-in-out infinite;
+            }
+            /* Aplicado ao container da HUD de loucura dentro do iframe */
+            .lo-loucura-row-ativo {
+                animation: loLoucuraPisca 1.6s ease-in-out infinite !important;
+                border-radius: 2px;
+            }
+            .lo-loucura-texto-ativo {
+                animation: loLoucuraTextoPisca 1.6s ease-in-out infinite !important;
+            }
+        `;
+        document.head.appendChild(styleEl);
+
+        _elBordaVerm.id = 'lo-borda-verm';
+
+        _root.appendChild(_elVinheta);
+        _root.appendChild(_elBordaVerm);
+        _root.appendChild(_elFlash);
+        _root.appendChild(_canvasEst);
+
+        document.body.appendChild(_root);
+    }
+
+
+    // ─── HUD — ESCONDE TUDO EXCETO LOUCURA ───────────────────────────────────
+    function _manipularHud(esconder) {
+        const iframe = document.getElementById('hud-jogo');
+        if (!iframe) return;
+
+        const aplicar = () => {
+            try {
+                const doc = iframe.contentDocument || iframe.contentWindow?.document;
+                if (!doc) return;
+
+                const container = doc.getElementById('hud-container');
+
+                // Identifica linhas por IDs (robusto contra mudança de ordem no HTML)
+                const boxVida = doc.getElementById('status-vida-box');
+                const boxStamina = doc.querySelector('#hud-container #status-stamina-box') || doc.getElementById('status-stamina-box');
+                // no HUD.html não existe status-stamina-box, então fallback para pegar o 2o bloco por estrutura:
+                // vida: #status-vida-box existe, loucura: não tem id de box, então usamos o terceiro .hud-status.
+                const linhas = Array.from(doc.querySelectorAll('.hud-status'));
+
+                const linhaVida = boxVida ? boxVida.closest('.hud-status') : linhas[0] || null;
+                const linhaStamina = boxStamina ? boxStamina.closest('.hud-status') : (linhas[1] || null);
+                const linhaLoucura = linhas[2] || null;
+
+                if (esconder) {
+                    if (linhaVida) {
+                        linhaVida.style.transition = 'opacity 4s ease';
+                        linhaVida.style.opacity = '0';
+                    }
+                    if (linhaStamina) {
+                        linhaStamina.style.transition = 'opacity 4s ease';
+                        linhaStamina.style.opacity = '0';
+                    }
+
+                    if (linhaLoucura) {
+                        linhaLoucura.style.transition = 'opacity 0.3s ease';
+                        linhaLoucura.style.opacity = '1';
+                        linhaLoucura.classList.add('lo-loucura-row-ativo');
+                        const texto = linhaLoucura.querySelector('.hud-valores');
+                        if (texto) texto.classList.add('lo-loucura-texto-ativo');
+                    }
+
+                    if (container) {
+                        container.style.transition = 'background 4s ease, border-color 4s ease, box-shadow 4s ease';
+                        container.style.background = 'transparent';
+                        container.style.borderColor = 'transparent';
+                        container.style.boxShadow = 'none';
+                    }
+                } else {
+                    linhas.forEach(row => {
+                        row.style.transition = 'opacity 1.5s ease';
+                        row.style.opacity = '1';
+                        row.classList.remove('lo-loucura-row-ativo');
+                        const texto = row.querySelector('.hud-valores');
+                        if (texto) texto.classList.remove('lo-loucura-texto-ativo');
+                    });
+
+                    if (container) {
+                        container.style.transition = 'background 1.5s ease, border-color 1.5s ease, box-shadow 1.5s ease';
+                        container.style.background = '';
+                        container.style.borderColor = '';
+                        container.style.boxShadow = '';
+                    }
+                }
+            } catch (e) {
+                console.warn('[LoucuraOverlay] Erro ao acessar iframe da HUD:', e);
+            }
         };
 
-        // Você pediu para começar testando só o 30% primeiro.
-        // Depois liberamos 45%.
-        this.enableOnly30Percent = false;
-
-        // Shake (30%+)
-        this.shakeActive = false;
-        this._shakeCycleStartAt = null;
-        this._shakeCycleIndex = 0;
-        this._shakeBurstDurationMs = 0;
-        this._shakeRestDurationMs = 0;
-        this._lastShakeAt = 0;
-
-        // Som MP3 do terremoto (som disparado em pulso)
-        this._shakeSfxPlayer = null;
-
-        // Voicess humanas (10%+)
-        this._lastVoicesAt = 0;
-        this._voicesIntervalMs = 50000 + Math.random() * 30000; // entre 50s e 80s
-
-        // Gameplay aleatório (45%+)
-        this._lastTick45 = 0;
-        this._tickInterval45Ms = 250;
-
-        this._screamChancePerTick45 = 0.10;
-
-        this._eventCallback = typeof opts.onEvent === 'function' ? opts.onEvent : null;
-        this._getScene = typeof opts.getScene === 'function' ? opts.getScene : null;
-    }
-
-    getPercent() {
-        const p = Number(this.loucura);
-        return Number.isFinite(p) ? p : 0;
-    }
-
-    // Mantido com o nome que você mencionou (boss final)
-    setBossFinalModeEnabled(enabled) {
-        this.bossFinalMode = !!enabled;
-        this._setCap(this.bossFinalMode ? this.capBossFinal : this.capNormal);
-    }
-
-    // Alias (se alguma cena chamar por outro nome)
-    enableBossFinalMode() {
-        this.setBossFinalModeEnabled(true);
-    }
-
-    _setCap(cap) {
-        this.cap = cap;
-        this.loucura = Math.max(0, Math.min(this.loucura, this.cap));
-        this._syncHud();
-    }
-
-    add(amount) {
-        if (typeof amount !== 'number' || !isFinite(amount) || amount <= 0) return;
-
-        const prev = this.loucura;
-        this.loucura = prev + amount;
-        this.loucura = Math.max(0, Math.min(this.loucura, this.cap));
-
-        this._syncHud();
-        this._checkThresholds(prev, this.loucura);
-    }
-
-    setValue(percent) {
-        const p = Number(percent);
-        if (!isFinite(p)) return;
-
-        const prev = this.loucura;
-        this.loucura = Math.max(0, Math.min(p, this.cap));
-
-        this._syncHud();
-        this._checkThresholds(prev, this.loucura);
-    }
-
-    _syncHud() {
-        const hud = this.opts.hud;
-        if (!hud) return;
-
-        const p = Number(this.loucura);
-        if (!Number.isFinite(p)) return;
-
-        if (typeof hud.setLoucuraPercent === 'function') {
-            hud.setLoucuraPercent(p);
-        } else if (typeof hud.atualizarLoucura === 'function') {
-            hud.atualizarLoucura(p);
-        }
-    }
-
-    _onEvent(type, payload) {
-        if (!this._eventCallback) return;
-        try {
-            this._eventCallback(type, payload);
-        } catch (e) {
-            // silencioso
-        }
-    }
-
-    _checkThresholds(prev, current) {
-        if (!this.triggered.t10 && prev < 10 && current >= 10) {
-            this.triggered.t10 = true;
-            this._onEvent('loucura_10', { percent: current });
-        }
-
-        if (!this.triggered.t30 && prev < 30 && current >= 30) {
-            this.triggered.t30 = true;
-            this.shakeActive = true;
-            this._onEvent('loucura_30', { percent: current });
-        }
-
-        if (!this.triggered.t45 && prev < 45 && current >= 45) {
-            this.triggered.t45 = true;
-            this._onEvent('loucura_45', { percent: current });
-            this._lastTick45 = 0;
-        }
-    }
-
-    update(dtSeconds) {
-        const dtMs = dtSeconds * 1000;
-
-        // Voicess humanas 10%+
-        if (this.loucura >= 10) {
-            this._tickVoices();
-        }
-
-        // Shake 30%+
-        if (this.shakeActive && this.loucura >= 30) {
-            this._tickShake();
-        }
-
-        // Gameplay aleatório 45%+
-        if (!this.enableOnly30Percent && this.loucura >= 45) {
-            this._tickGameplay45(dtMs);
-        }
-    }
-
-    _tickVoices() {
-        const now = Date.now();
-        if (now - this._lastVoicesAt < this._voicesIntervalMs) return;
-        this._lastVoicesAt = now;
-        this._onEvent('voices_human', { percent: this.loucura });
-    }
-
-    _tickShake() {
-        const now = Date.now();
-
-        // Inicializa o ciclo na primeira vez
-        if (this._shakeCycleStartAt == null) {
-            this._shakeCycleStartAt = now;
-            this._shakeCycleIndex = 0;
-            // --- ALTERADO: burst curto (800ms) e descanso longo (30s) no começo ---
-            this._shakeBurstDurationMs = 800;
-            this._shakeRestDurationMs = 30000;
-            this._lastShakeAt = 0;
-        }
-
-        const elapsed = now - this._shakeCycleStartAt;
-        const inBurstWindow = elapsed <= this._shakeBurstDurationMs;
-
-        // Intervalo entre pulsos dentro do burst — mantido
-        const burstIntervalMs = 85;
-
-        // t: 0 em 30% de loucura, 1 em 70% — usado para escalar intensidade
-        const t = Math.max(0, Math.min(1, (this.loucura - 30) / 40));
-
-        // Resetar ciclo quando burst + descanso terminaram
-        if (elapsed > (this._shakeBurstDurationMs + this._shakeRestDurationMs)) {
-            this._shakeCycleIndex++;
-            this._shakeCycleStartAt = now;
-
-            // --- ALTERADO: burst cresce devagar, máximo 1400ms ---
-            const extraBurst = Math.round(600 * t * Math.min(1, this._shakeCycleIndex * 0.4));
-            this._shakeBurstDurationMs = 800 + extraBurst; // máx ~1400ms
-
-            // --- ALTERADO: descanso bem maior — entre 25s e 45s ---
-            const restBase = 45000;
-            const restMin  = 25000;
-            this._shakeRestDurationMs = Math.max(restMin, restBase - Math.round((restBase - restMin) * t));
-        }
-
-        if (!inBurstWindow) return;
-        if (now - this._lastShakeAt < burstIntervalMs) return;
-        this._lastShakeAt = now;
-
-        // --- ALTERADO: chance de pulso bem menor (era 0.80–0.98, agora 0.25–0.45) ---
-        const pulseChance = 0.25 + t * 0.20;
-        if (Math.random() >= pulseChance) return;
-
-        // --- ALTERADO: intensidade bem mais baixa (era 0.7–1.3, agora 0.15–0.40) ---
-        const intensity = 0.15 + t * 0.25;
-
-        this._applyCameraShake(intensity);
-        this._playShakePulseMp3(this._shakeBurstDurationMs);
-    }
-
-    _playShakePulseMp3(burstDurationMs) {
-        try {
-            const src = '../assets/sprites/SomDeTerremoto.mp3?v=1';
-
-            if (!this._shakeSfxPlayer) {
-                this._shakeSfxPlayer = new Audio(src);
-                this._shakeSfxPlayer.preload = 'auto';
-                this._shakeSfxPlayer.load();
-            }
-
-            const a = this._shakeSfxPlayer;
-
-            // Se já está tocando, não reinicia
-            if (!a.paused) return;
-
-            // Pega uma parte aleatória do áudio (entre 0s e 8s do arquivo)
-            const totalDuracao = a.duration || 15;
-            const maxInicio = Math.max(0, totalDuracao - (burstDurationMs / 1000) - 0.5);
-            a.currentTime = Math.random() * maxInicio;
-
-            // --- ALTERADO: volume mais baixo (era 0.25, agora 0.12) ---
-            a.volume = 0.12;
-
-            a.play().catch((err) => {
-                console.warn('[LOUCURA] Áudio bloqueado:', err);
+        const aplicarComTempo = () => {
+            // garante que DOM do iframe já estabilizou
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(aplicar);
+                });
             });
+        };
 
-            // Para o áudio exatamente quando o tremor acabar
+        // Se o iframe já carregou, aplica direto; senão espera
+        if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+            const t = setTimeout(aplicarComTempo, esconder ? 500 : 0);
+            _timers.push(t);
+        } else {
+            iframe.addEventListener('load', () => {
+                const t = setTimeout(aplicarComTempo, esconder ? 500 : 0);
+                _timers.push(t);
+            }, { once: true });
+        }
+    }
+
+
+    // ─── BORDA VERMELHA ───────────────────────────────────────────────────────
+    function _ativarBordaVermelha() {
+        // Entra suavemente depois de 0.5s
+        const t = setTimeout(() => {
+            if (!_elBordaVerm || !_ativo) return;
+            _elBordaVerm.classList.add('ativo');
+        }, 500);
+        _timers.push(t);
+    }
+
+
+    // ─── ESTÁTICO NAS BORDAS ─────────────────────────────────────────────────
+    function _redimensionarCanvas() {
+        if (!_canvasEst) return;
+        _canvasEst.width  = window.innerWidth;
+        _canvasEst.height = window.innerHeight;
+    }
+
+    function _desenharEstatico() {
+        if (!_ctxEst || !_canvasEst) return;
+        const w = _canvasEst.width;
+        const h = _canvasEst.height;
+        _ctxEst.clearRect(0, 0, w, h);
+
+        const espessura = 70 + _intensidade * 100;
+        const imageData = _ctxEst.createImageData(w, h);
+        const data = imageData.data;
+
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const distBorda = Math.min(x, y, w - x, h - y);
+                if (distBorda > espessura) continue;
+                const fator = 1 - (distBorda / espessura);
+                if (Math.random() > fator * 0.55) continue;
+                const i = (y * w + x) * 4;
+                const v = Math.random() > 0.5 ? 200 : 0;
+                data[i]     = v;
+                data[i + 1] = 0;
+                data[i + 2] = 0;
+                data[i + 3] = Math.floor(fator * _intensidade * 160);
+            }
+        }
+        _ctxEst.putImageData(imageData, 0, 0);
+    }
+
+    function _tickEstatico() {
+        if (!_ativo) return;
+        _canvasEst.style.opacity = (0.35 + _intensidade * 0.45).toString();
+        _desenharEstatico();
+
+        const t1 = setTimeout(() => {
+            if (_canvasEst) _canvasEst.style.opacity = '0';
+        }, 120 + Math.random() * 130);
+
+        // Pulsa mais raramente — aparece de vez em quando, não toda hora
+        const intervalo = 2500 + Math.random() * 3500 * (1 - _intensidade * 0.5);
+        const t2 = setTimeout(_tickEstatico, intervalo);
+        _timers.push(t1, t2);
+    }
+
+
+    // ─── FLASH BRANCO ────────────────────────────────────────────────────────
+    function _tickFlash() {
+        if (!_ativo) return;
+
+        _elFlash.style.transition = 'none';
+        _elFlash.style.opacity = (0.25 + Math.random() * 0.45).toString();
+
+        const t1 = setTimeout(() => {
+            if (_elFlash) {
+                _elFlash.style.transition = 'opacity 0.12s ease-out';
+                _elFlash.style.opacity = '0';
+            }
+        }, 35 + Math.random() * 55);
+
+        // Flash raro — não deve ser frequente
+        const intervalo = 9000 - (_intensidade * 5000) + Math.random() * 5000;
+        const t2 = setTimeout(_tickFlash, intervalo);
+        _timers.push(t1, t2);
+    }
+
+
+    // ─── RESPIRAÇÃO ──────────────────────────────────────────────────────────
+    function _iniciarRespiracao() {
+        const t = setTimeout(() => {
+            if (_root && _ativo) _root.classList.add('respirando');
+        }, 2000);
+        _timers.push(t);
+    }
+
+
+    // ─── RAMP DE INTENSIDADE ─────────────────────────────────────────────────
+    function _tickIntensidade() {
+        if (!_ativo) return;
+        const elapsed = Date.now() - _iniciadoEm;
+        _intensidade = Math.min(1, elapsed / RAMP_MS);
+
+        if (_elVinheta) {
+            _elVinheta.style.opacity = Math.min(0.88, _intensidade * 0.82).toString();
+        }
+
+        const t = setTimeout(_tickIntensidade, 500);
+        _timers.push(t);
+    }
+
+
+    // ─── ATIVAR / DESATIVAR ──────────────────────────────────────────────────
+    function ativar() {
+        if (_ativo) return;
+        _ativo = true;
+        _intensidade = 0;
+        _iniciadoEm = Date.now();
+
+        _criarOverlay();
+        _redimensionarCanvas();
+
+        // Vinheta entra
+        requestAnimationFrame(() => {
+            if (_elVinheta) _elVinheta.style.opacity = '0.45';
+        });
+
+        _ativarBordaVermelha();
+        _iniciarRespiracao();
+        _manipularHud(true);
+
+        const t1 = setTimeout(() => { if (_ativo) _tickEstatico(); }, 2000);
+        const t2 = setTimeout(() => { if (_ativo) _tickFlash(); }, 3500);
+        _timers.push(t1, t2);
+
+        _tickIntensidade();
+        console.log('[LoucuraOverlay] Ativado.');
+    }
+
+    function desativar() {
+        if (!_ativo) return;
+        _ativo = false;
+
+        _timers.forEach(t => clearTimeout(t));
+        _timers = [];
+
+        _manipularHud(false);
+
+        if (_root) {
+            _root.classList.remove('respirando');
+            _root.style.transition = 'opacity 1.5s ease-out';
+            _root.style.opacity = '0';
             setTimeout(() => {
-                if (!a.paused) {
-                    // Fade out suave nos últimos 0.5s
-                    let fadeSteps = 20;
-                    let stepTime = 500 / fadeSteps;
-                    let volumeStep = a.volume / fadeSteps;
-
-                    let fade = setInterval(() => {
-                        if (a.volume > volumeStep) {
-                            a.volume -= volumeStep;
-                        } else {
-                            a.volume = 0;
-                            a.pause();
-                            clearInterval(fade);
-                        }
-                    }, stepTime);
-                }
-            }, burstDurationMs - 500);
-
-        } catch (e) {
-            console.warn('[LOUCURA] Erro ao tocar som:', e);
+                if (_root && _root.parentNode) _root.parentNode.removeChild(_root);
+                const styleEl = document.getElementById('lo-style');
+                if (styleEl) styleEl.remove();
+                _root = _elVinheta = _elFlash = _elBordaVerm =
+                _canvasEst = _ctxEst = null;
+            }, 1600);
         }
+
+        console.log('[LoucuraOverlay] Desativado.');
     }
 
-    _applyCameraShake(intensity01) {
-        if (!this._getScene) return;
+    window.addEventListener('resize', () => {
+        if (_ativo) _redimensionarCanvas();
+    });
 
-        const scene = this._getScene();
-        if (!scene || !scene.cameras || !scene.cameras.main) return;
+    window.LoucuraOverlay = {
+        ativar,
+        desativar,
+        get ativo() { return _ativo; }
+    };
 
-        const cam = scene.cameras.main;
-
-        // --- ALTERADO: magnitude bem menor (era 6+i*12, agora 2+i*4) ---
-        const magnitude = 2 + intensity01 * 4;
-
-        const ox = (Math.random() - 0.5) * magnitude + Math.sin(Date.now() * 0.02) * (magnitude * 0.25);
-        const oy = (Math.random() - 0.5) * magnitude + Math.cos(Date.now() * 0.018) * (magnitude * 0.25);
-
-        // --- ALTERADO: shake do Phaser bem mais suave (era i*0.006, agora i*0.002) ---
-        cam.shake(90, intensity01 * 0.002);
-    }
-
-    _tickGameplay45(dtMs) {
-        this._lastTick45 += dtMs;
-        if (this._lastTick45 < this._tickInterval45Ms) return;
-        this._lastTick45 = 0;
-
-        const maxForProbability = Math.max(this.cap, 70);
-        const t = Math.max(0, Math.min(1, (this.loucura - 45) / (maxForProbability - 45)));
-
-        const chanceBase = 0.12;
-        const chance = chanceBase + t * 0.25;
-        if (Math.random() > chance) return;
-
-        const effectsRoll = Math.random();
-
-        // Hooks são opcionais; se não existirem, não altera gameplay.
-        const hooks = this.opts.playerHooks || {};
-
-        if (effectsRoll < 0.30) {
-            const durationMs = 350 + Math.random() * 550;
-            if (typeof hooks.blockAttack === 'function') hooks.blockAttack(durationMs);
-            this._onEvent('loucura_45_block_attack', { percent: this.loucura });
-            return;
-        }
-
-        if (effectsRoll < 0.60) {
-            const durationMs = 450 + Math.random() * 700;
-            if (typeof hooks.disableRun === 'function') hooks.disableRun(durationMs);
-            this._onEvent('loucura_45_disable_run', { percent: this.loucura });
-            return;
-        }
-
-        if (effectsRoll < 0.85) {
-            if (typeof hooks.cancelJumpOnce === 'function') hooks.cancelJumpOnce();
-            this._onEvent('loucura_45_cancel_jump', { percent: this.loucura });
-            return;
-        }
-
-        // grito (com probabilidade)
-        if (Math.random() < this._screamChancePerTick45) {
-            const durationMs = 450 + Math.random() * 650;
-            if (typeof hooks.setScreamActive === 'function') hooks.setScreamActive(durationMs);
-            this._onEvent('loucura_45_scream', { percent: this.loucura, durationMs });
-        }
-    }
-}
-
-window.LoucuraSystem = LoucuraSystem;
+})();

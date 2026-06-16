@@ -447,15 +447,17 @@ try {
 
 
 
-        // Ativa o modo boss final (loucura pode ir a 100%)
+        // Zera completamente a loucura/HUD ao entrar na Fase 2
         try {
-            if (window.loucuraSystem && typeof window.loucuraSystem.enableBossFinalMode === "function") {
-                window.loucuraSystem.enableBossFinalMode();
+            if (window.loucuraSystem && typeof window.loucuraSystem.setValue === "function") {
+                window.loucuraSystem.setValue(0);
             }
         } catch (e) {}
-        
 
-                // Atualiza a cena do LoucuraSystem para a Fase 2
+        // (Importante) NÃO habilita cap 100 aqui.
+        // O cap 100 será habilitado apenas quando o boss realmente transformar (2ª fase do boss).
+
+        // Atualiza a cena do LoucuraSystem para a Fase 2
         // (sem isso o shake continua tentando tremer a câmera da Fase 1)
         try {
             if (window.loucuraSystem) {

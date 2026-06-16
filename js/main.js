@@ -1319,6 +1319,15 @@ let audioCtx = null;
                         hudFrame.contentWindow.atualizarLoucura
                     ) {
                         hudFrame.contentWindow.atualizarLoucura(percent);
+                        console.log(
+    "HUD Atualizada:",
+    percent,
+    document.getElementById("hud-jogo")
+        ?.contentWindow
+        ?.document
+        ?.getElementById("barra-loucura")
+        ?.style.width
+);
                     }
                 }
             },

@@ -791,6 +791,22 @@ class Boss {
     // TROCA DE ASSETS — executada durante a tela preta
     // ========================================================
     _transformarParaFase2() {
+        // Cap 100 + subida forçada até 100 SOMENTE quando o boss realmente entra na 2ª forma
+        try {
+            if (window.LoucuraOverlay) window.LoucuraOverlay.ativar();
+            if (window.loucuraSystem && typeof window.loucuraSystem.enableBossFinalMode === "function") {
+                window.loucuraSystem.enableBossFinalMode(true);
+            }
+
+            // Garante que a loucura vai para 100 sem depender de matar inimigos
+            if (window.loucuraSystem && typeof window.loucuraSystem.setValue === "function") {
+                window.loucuraSystem.setValue(100);
+            } else if (window.loucuraSystem) {
+                window.loucuraSystem.loucura = 100;
+                if (typeof window.loucuraSystem._syncHud === "function") window.loucuraSystem._syncHud();
+            }
+        } catch (e) {}
+
         // Troca o cenário de fundo
         if (this.scene.fundo) this.scene.fundo.setTexture("boss_pt2");
         if (this.scene.frente) this.scene.frente.setTexture("boss_pt2");
@@ -882,10 +898,11 @@ class Boss {
     // ========================================================
     // die — executado quando HP chega a 0
     // ========================================================
+    // DEPOIS (correto):
     die() {
-        if (this.isDead) return;
+        if (this.isDead) return;   // ← checa primeiro
         this.isDead = true;
-        this.state = "DEAD";
+        if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();  // ← aí desativa
 
         // Cancela projétil
         this._destroyPurpleBall();

@@ -71,7 +71,8 @@
         .barra-preenchimento {
             height: 100%;
             width: 100%;
-            transition: width 0.15s ease-in-out;
+            transition: width 0.15s ease-in-out, transform 0.15s ease-in-out;
+            transform-origin: left center;
         }
 
         /* Vida: Vermelho Escuro / Sangue Oxidado */
@@ -134,13 +135,12 @@
         </div>
 
         <!-- LOUCURA (embaixo da STAMINA) -->
-        <div class="hud-status">
-            <span class="hud-label">LOUCURA</span>
-            <div class="barra-fundo">
-                <div id="barra-loucura" class="barra-preenchimento"></div>
-            </div>
-            <span class="hud-valores" id="texto-loucura">0/100</span>
+            <div class="hud-status">
+        <span class="hud-label">LOUCURA</span>
+        <div class="barra-fundo">
+            <div id="barra-loucura" class="barra-preenchimento" style="width: 0%; transform: scaleX(0);"></div>
         </div>
+        <span class="hud-valores" id="texto-loucura">0/100</span>
     </div>
 
     <script>
@@ -174,17 +174,34 @@
     };
 
     window.atualizarLoucura = function(loucuraAtual) {
+        // IMPORTANTE:
+        // Pelo seu main.js, o LoucuraSystem envia percent 0..100.
+        // Então a barra deve refletir diretamente esse percent, sem depender de loucuraMaxima.
         let p = Number(loucuraAtual);
         if (!isFinite(p)) p = 0;
 
-        let loucuraValidada = Math.max(0, Math.min(loucuraMaxima, p));
-        let porcentagem = (loucuraValidada / loucuraMaxima) * 100;
+        // clamp direto do percent
+        const porcentagem = Math.max(0, Math.min(100, p));
 
-        document.getElementById('barra-loucura').style.width = porcentagem + '%';
-        document.getElementById('texto-loucura').textContent = Math.round(loucuraValidada) + '/' + loucuraMaxima;
+        // garante denominador para texto
+        let loucuraMaximaSafe = Number(loucuraMaxima);
+        if (!isFinite(loucuraMaximaSafe) || loucuraMaximaSafe <= 0) {
+            loucuraMaximaSafe = 100;
+            loucuraMaxima = 100;
+        }
 
-        // pequenos efeitos visuais em níveis altos
-        if (loucuraValidada >= (loucuraMaxima * 0.85)) {
+        // valor exibido (0..loucuraMaxima) compatível com percent
+        const loucuraValidada = (porcentagem / 100) * loucuraMaximaSafe;
+
+        const barra = document.getElementById('barra-loucura');
+        barra.style.width = porcentagem + '%';
+
+        // Garantia extra: elimina qualquer "width antigo" visual quando o valor vai pra 0
+        barra.style.transform = (porcentagem === 0 ? 'scaleX(0)' : 'scaleX(1)');
+
+        document.getElementById('texto-loucura').textContent = Math.round(loucuraValidada) + '/' + loucuraMaximaSafe;
+
+        if (loucuraValidada >= (loucuraMaximaSafe * 0.85)) {
             document.getElementById('texto-loucura').style.color = '#ffcc66';
         } else {
             document.getElementById('texto-loucura').style.color = '#d1d5db';
