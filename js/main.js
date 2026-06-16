@@ -380,6 +380,9 @@ function finalPreload() {
     this.load.image("fim_animais", "../assets/cutscenes/fim_animais.png");
     this.load.image("fim_homem", "../assets/cutscenes/fim_homem.png");
     this.load.image("fim_mulher", "../assets/cutscenes/fim_mulher.png");
+
+    // Imagens do desfecho
+    this.load.image("fim_amanhecer", "../assets/cutscenes/fim_amanhecer.png");
 }
 
 function finalCreate() {
@@ -420,6 +423,16 @@ function finalCreate() {
     });
     textoFinalRef.setOrigin(0.5).setDepth(3).setAlpha(0).setLineSpacing(20).setWordWrapWidth(larg * 0.85);
 
+    // Criamos a imagem do amanhecer oculta no fundo
+    this.fundoAmanhecer = this.add.image(larg / 2, alt / 2, "fim_amanhecer");
+    this.fundoAmanhecer.setDisplaySize(larg, alt);
+    this.fundoAmanhecer.setAlpha(0).setVisible(false).setDepth(4);
+
+    // Mantive a marca d'água do Windows no cantinho de baixo
+    this.marcaWindows = this.add.image(larg - 30, alt - 30, "ativar_windows");
+    this.marcaWindows.setOrigin(1, 1);
+    this.marcaWindows.setAlpha(0).setVisible(false).setDepth(5);
+
     // Inicia a exibição poética
     mostrarProximaFraseFinal.call(this);
 }
@@ -459,7 +472,6 @@ function mostrarProximaFraseFinal() {
         });
     }
 
-    // Cor dourada nas frases cruciais
     if (indiceFraseFinal === 1 || indiceFraseFinal === frasesFinal.length - 1) {
         textoFinalRef.setColor('#e0aa3e');
     } else {
@@ -473,7 +485,6 @@ function mostrarProximaFraseFinal() {
         ease: 'Linear',
         callbackScope: this,
         onComplete: function() {
-            // Tempo para o jogador ler confortavelmente (5 segundos)
             this.time.delayedCall(5000, function() {
                 var componentesAvanco = [textoFinalRef];
                 if (bgFinalRef.visible) componentesAvanco.push(bgFinalRef);
@@ -498,12 +509,95 @@ function encerrarJogoDefinitivamente() {
     if (mudandoDeCenaFinal) return;
     mudandoDeCenaFinal = true;
 
-    this.cameras.main.fadeOut(3000, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', function() {
-        this.scene.stop("CenaFinal");
-        // Quando tudo acabar, reinicia mandando de volta à tela de introdução
-        this.scene.start("CenaCutscene"); 
-    }, this);
+    // 1. Faz o Fade In lento da imagem do amanhecer (4 segundos)
+    this.fundoAmanhecer.setVisible(true);
+    this.tweens.add({
+        targets: this.fundoAmanhecer,
+        alpha: 1,
+        duration: 4000,
+        ease: 'Quad.easeOut',
+        callbackScope: this,
+        onComplete: function() {
+            
+            // 2. Revela a marca d'água do Windows discretamente
+            this.marcaWindows.setVisible(true);
+            this.tweens.add({ targets: this.marcaWindows, alpha: 1, duration: 1500 });
+
+            // 3. CRIAÇÃO DOS ELEMENTOS EM HTML/CSS POR CIMA DO JOGO
+            
+            // Injeta uma animação de pulsação suave no HTML para o aviso do Enter
+            const estiloCSS = document.createElement('style');
+            estiloCSS.id = 'css-efeitos-finais';
+            estiloCSS.innerHTML = `
+                @keyframes pulsarEnter {
+                    0% { opacity: 0.2; }
+                    50% { opacity: 1; }
+                    100% { opacity: 0.2; }
+                }
+                .efeito-piscar {
+                    animation: pulsarEnter 2s infinite ease-in-out;
+                }
+            `;
+            document.head.appendChild(estiloCSS);
+
+            // Criando o Título "AFTER THE FALL" via HTML (Posicionado igual ao seu menu original)
+            const htmlTitulo = document.createElement('div');
+            htmlTitulo.style.position = 'absolute';
+            htmlTitulo.style.left = '7%';
+            htmlTitulo.style.top = '35%';
+            htmlTitulo.style.fontFamily = "'Impact', 'Arial Black', sans-serif";
+            htmlTitulo.style.fontSize = '85px';
+            htmlTitulo.style.color = '#ffffff';
+            htmlTitulo.style.lineHeight = '0.85';
+            htmlTitulo.style.letterSpacing = '3px';
+            htmlTitulo.style.textShadow = '4px 4px 0px #b30000'; // Sombra projetada vermelha estilizada
+            htmlTitulo.style.opacity = '0';
+            htmlTitulo.style.transition = 'opacity 2.5s ease-in-out'; // Fade in nativo do navegador
+            htmlTitulo.style.zIndex = '9999'; // Garante que fica na frente do Canvas
+            htmlTitulo.innerHTML = 'AFTER<br>THE FALL';
+            document.body.appendChild(htmlTitulo);
+
+            // Criando o botão de ação "Aperte ENTER" via HTML
+            const htmlEnter = document.createElement('div');
+            htmlEnter.className = 'efeito-piscar';
+            htmlEnter.style.position = 'absolute';
+            htmlEnter.style.bottom = '8%';
+            htmlEnter.style.left = '50%';
+            htmlEnter.style.transform = 'translateX(-50%)';
+            htmlEnter.style.fontFamily = "'Georgia', serif";
+            htmlEnter.style.fontSize = '20px';
+            htmlEnter.style.color = 'rgba(255, 255, 255, 0.75)';
+            htmlEnter.style.fontStyle = 'italic';
+            htmlEnter.style.letterSpacing = '1px';
+            htmlEnter.style.opacity = '0';
+            htmlEnter.style.transition = 'opacity 1.5s ease-in-out';
+            htmlEnter.style.zIndex = '9999';
+            htmlEnter.innerText = '[ Aperte ENTER para retornar ao menu ]';
+            document.body.appendChild(htmlEnter);
+
+            // Ativa o Fade In gradual dos elementos de texto HTML
+            setTimeout(() => { htmlTitulo.style.opacity = '1'; }, 200);
+            setTimeout(() => { htmlEnter.style.opacity = '1'; }, 1500); // Entra um pouquinho depois para dar impacto
+
+            // 4. ESCUTA O BOTÃO ENTER PARA VOLTAR AO MENU PRINCIPAL
+            this.input.keyboard.once('keydown-ENTER', function() {
+                // Limpeza: Remove os elementos criados no DOM para não poluírem a página externa
+                htmlTitulo.remove();
+                htmlEnter.remove();
+                estiloCSS.remove();
+
+                // Efeito clássico de encerramento de câmera
+                this.cameras.main.fadeOut(2000, 0, 0, 0);
+                this.cameras.main.once('camerafadeoutcomplete', function() {
+                    this.scene.stop("CenaFinal");
+                    
+                    // Retorna o jogador em definitivo para o Menu Principal estilizado
+                    window.location.href = "Pg_inicial.html";
+                }, this);
+            }, this);
+
+        }
+    });
 }
 
 // ========================================================================
@@ -707,6 +801,7 @@ const bibliotecaVersiculos = [
     this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
     this.load.audio("sfx_espada", "../assets/sounds/sword.mp3");
     this.load.audio("sfx_passo", "../assets/sounds/step.mp3");
+    this.load.audio("som_vento", "../assets/sounds/vento.mp3");
 }
 
 function loadingCreate() {
@@ -852,6 +947,14 @@ function preload() {
 function create() {
     // Garante que o jogo não começa pausado
     gamePaused = false;
+
+    if (!this.ventoAmbiente) { // Previne tocar duplicado caso a cena reinicie
+        this.ventoAmbiente = this.sound.add("som_vento", {
+            loop: true,
+            volume: 0.07
+        });
+        this.ventoAmbiente.play();
+    }
 
     let hudFrame = document.getElementById("hud-jogo");
     if (hudFrame) {

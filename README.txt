@@ -161,5 +161,11 @@
     (21:03) Controles sendo atualizado e reajustado
     (21:09) Balanceamento geral do jogo feito
 
-[15/06]
+[15/06] Dia final para entrega (ajustes)
     (17:36) FX efeito de poeira shake de ataque e film grain adicionado
+    (18:50) tremor de loucura ajustado
+    (19:02) hud removido da cutscene
+    (19:13) som de vento adicionado
+    (19:20) inventário removido da fase 2
+    (19:55) som na tela inicial
+    (20:39) Cutscene finalizada

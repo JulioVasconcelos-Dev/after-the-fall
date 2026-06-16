@@ -306,11 +306,11 @@ class Fase2Scene extends Phaser.Scene {
             cruz: Phaser.Input.Keyboard.KeyCodes.THREE
         });
 
-        inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+        //inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
 
-        if (typeof criarInventario === "function") {
-            criarInventario(this);
-        }
+        //if (typeof criarInventario === "function") {
+        //    criarInventario(this);
+        //}
 
         itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
             fontSize: "16px", fill: "#ffffff", backgroundColor: "#000000", padding: { x: 8, y: 4 }
@@ -684,6 +684,10 @@ try {
             // Desliga absolutamente qualquer cena de interface/HUD ativa para não ficar por cima
             if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");
             if (this.scene.isActive("HUDScene")) this.scene.stop("HUDScene");
+
+            // Oculta o HUD global em HTML
+            let hud = document.getElementById("hud-jogo");
+            if (hud) hud.style.display = "none";
 
             // Como essa cena foi cadastrada como objeto, a key dela é "CenaFinal"
             this.scene.start("CenaFinal"); 
