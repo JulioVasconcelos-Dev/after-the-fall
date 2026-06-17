@@ -66,6 +66,8 @@ class Boss {
 
         // ── STATUS ────────────────────────────────────────────
         this.isDead = false;
+        this._cinematicActive = false;
+        this.phase = 1; // já existia na transformação, mas garantindo aqui
 
         // ── SPRITE ────────────────────────────────────────────
         this.sprite = scene.add.sprite(x, y, "boss_1");
@@ -423,6 +425,12 @@ class Boss {
         }
 
         let danoFinal = dano !== null ? dano : weaponDamage;
+
+        // Cinemático do golpe fatal (apenas fase 2)
+        if (this.phase === 2 && !this._cinematicActive && (this.health - danoFinal) <= 0) {
+            this._cinematicGolpeFinal(danoFinal);
+            return;
+        }
         this.health -= danoFinal;
 
         // Flash branco
@@ -675,6 +683,77 @@ class Boss {
         });
     }
 
+    _cinematicGolpeFinal(danoFinal) {
+        if (this._cinematicActive) return;
+        this._cinematicActive = true;
+
+        const DURACAO_MS = 1800;
+        let cam = this.scene.cameras.main;
+        let scene = this.scene;
+
+        // Para tudo
+        this.sprite.body.setVelocity(0, 0);
+        this.state = "DEAD_CINEMATIC";
+        gamePaused = true;
+
+        if (player && player.body) {
+            player.body.setVelocity(0, 0);
+            player.body.setAllowGravity(false);
+        }
+        if (player && player.anims) player.anims.timeScale = 0.08;
+        if (this.sprite && this.sprite.anims) this.sprite.anims.timeScale = 0.08;
+
+        // Fade out de todos os sons (inclui wind/ambient)
+        try {
+            scene.sound.sounds.filter(s => s.isPlaying).forEach(s => {
+                scene.tweens.add({ targets: s, volume: 0, duration: 600 });
+            });
+        } catch(e) {}
+
+        // Câmera: pan pro boss + zoom
+        cam.pan(this.sprite.x, this.sprite.y, 500, "Linear", false);
+        cam.zoomTo(2.4, 500, "Linear", false);
+
+        // Clarão no impacto
+        cam.flash(80, 255, 255, 255, true);
+
+        // Tint no boss
+        if (this.sprite) this.sprite.setTint(0xffffff);
+
+        // Após a duração: aplica o kill e restaura
+        setTimeout(() => {
+            // Restaura câmera
+            cam.zoomTo(1, 500, "Linear", false);
+            cam.stopFollow();
+            cam.startFollow(player, true);
+
+            // Restaura volume
+            try {
+                scene.sound.sounds.forEach(s => {
+                    scene.tweens.add({ targets: s, volume: 1, duration: 400 });
+                });
+            } catch(e) {}
+
+            // Restaura player
+            if (player && player.body) player.body.setAllowGravity(true);
+            if (player && player.anims) player.anims.timeScale = 1.0;
+
+            // Restaura boss
+            if (this.sprite && this.sprite.active) {
+                this.sprite.clearTint();
+                if (this.sprite.anims) this.sprite.anims.timeScale = 1.0;
+            }
+
+            gamePaused = false;
+            this._cinematicActive = false;
+
+            // Aplica o kill
+            this.health = 0;
+            this.die();
+
+        }, DURACAO_MS);
+    }
+
     // ========================================================
     // TRANSFORMAÇÃO — primeira "morte" do boss (fase 1 → fase 2)
     // ========================================================
@@ -900,17 +979,11 @@ class Boss {
     // ========================================================
     // DEPOIS (correto):
     die() {
-        if (this.isDead) return;   // ← checa primeiro
+        if (this.isDead) return;
         this.isDead = true;
-        if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();  // ← aí desativa
+        if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();
 
-        // Cancela projétil
         this._destroyPurpleBall();
-
-        // Se o player estava envenenado, precisamos evitar mostrar vitória
-        // caso o player morra por causa do veneno (mesmo após derrotar o boss).
-        // Observação: o veneno roda via callbacks Phaser, então usamos playerHealth como fonte de verdade.
-        const wasPlayerPoisoned = !!this._bossPoisonTimer;
 
         if (this._bossPoisonTimer) {
             try { this._bossPoisonTimer.destroy(); } catch (e) {}
@@ -945,31 +1018,8 @@ class Boss {
             onComplete: () => { this._destroy(); }
         });
 
-        // Mostra vitória apenas se player não morrer após derrotar o boss.
-        // - se não estava envenenado: mostra imediatamente
-        // - se estava envenenado: espera o tempo total do veneno (com margem)
-        if (!wasPlayerPoisoned) {
-            this._showVictoryScreen();
-            return;
-        }
-
-        // Evita múltiplas exibições em cenários inesperados
-        if (this._victoryShown) return;
-        this._victoryShown = true;
-
-        const totalPoisonMs = (this._bossPoisonTicks * this._bossPoisonTickDelayMs);
-        const safetyMarginMs = 60; // margem pequena para callbacks já enfileirados
-        this.scene.time.delayedCall(totalPoisonMs + safetyMarginMs, () => {
-            try {
-                // Se player morreu (respawn pode ter sido disparado), não mostramos vitória.
-                if (typeof playerHealth === "number" && playerHealth <= 0) return;
-            } catch (e) {}
-
-            // Só mostra se o boss ainda estiver no contexto correto (não foi resetado)
-            if (this.isDead) {
-                this._showVictoryScreen();
-            }
-        });
+        // Transição para CenaFinal gerenciada por Fase2Scene.update()
+        // ao detectar boss.isDead = true. Nenhuma tela DOM aqui.
     }
 
     _showVictoryScreen() {

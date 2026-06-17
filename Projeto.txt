@@ -217,19 +217,4 @@ Adições atuais:
     -> finalização do jogo
 
 adições imediatas
--> hollow knight/ swadow fight estilo de trava no ataque (corte e pause no impacto)
-    
-
-Balanceamento:
-    -> 2062 almas no total
-
-    Fantasmas:
-        -> 25 fantasmas
-        ->  reduzir para 15 de dano
-    
-    Baús:
-        -> 6 baús
-    
-    Boss
-        -> forma 1 = 2800 de vida e 20 de dano
-        -> forma 2 = 2800 de vida e 20 de dano
+-> ataque frame 6 ataque 3 inverso

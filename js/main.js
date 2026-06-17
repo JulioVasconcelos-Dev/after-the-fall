@@ -18,6 +18,34 @@ let maxJumps = 2;
 let enemies; // grupo de inimigos
 
 // =========================
+// DODGE / ESQUIVA
+// =========================
+let isDodging = false;
+let dodgeCooldown = false;
+let perfectDodgeWindowAtiva = false;
+let counterAttackPronto = false;
+let _counterAttackNextHit = false;
+let counterAttackExpiryTimer = null;
+
+const DODGE_VELOCIDADE = 500;
+const DODGE_DURACAO_MS = 280;
+const DODGE_COOLDOWN_MS = 750;
+const DODGE_STAMINA_CUSTO = 30;
+const PERFECT_DODGE_JANELA_MS = 400;
+const COUNTER_ATTACK_DURACAO_MS = 1800;
+const COUNTER_ATTACK_MULTIPLICADOR = 2.5;
+
+// =========================
+// FÚRIA DO APOCALIPSE
+// =========================
+let furyAtiva = false;
+let furyOverlay = null;
+let furyGlow = null;
+
+const FURY_LIMIAR = 0.20;
+const FURY_DANO_MULTIPLICADOR = 1.5;
+
+// =========================
 // SISTEMA DE REFORÇOS (Fase 1)
 // 25 mobs no total: 15 fixos no mapa + 10 neste "pool",
 // que spawnam perto do player a cada inimigo morto até esgotar.
@@ -433,6 +461,17 @@ function finalCreate() {
     this.marcaWindows.setOrigin(1, 1);
     this.marcaWindows.setAlpha(0).setVisible(false).setDepth(5);
 
+    // Piano final com fade in
+    if (this.cache.audio.has("piano_final")) {
+        let piano = this.sound.add("piano_final", { volume: 0, loop: false });
+        piano.play();
+        this.tweens.add({
+            targets: piano,
+            volume: 0.55,
+            duration: 2500,
+            ease: "Linear"
+        });
+    }
     // Inicia a exibição poética
     mostrarProximaFraseFinal.call(this);
 }
@@ -802,6 +841,7 @@ const bibliotecaVersiculos = [
     this.load.audio("sfx_espada", "../assets/sounds/sword.mp3");
     this.load.audio("sfx_passo", "../assets/sounds/step.mp3");
     this.load.audio("som_vento", "../assets/sounds/vento.mp3");
+    this.load.audio("piano_final", "../assets/sounds/piano.mp3");
 }
 
 function loadingCreate() {
@@ -1134,6 +1174,11 @@ function create() {
         espada:    Phaser.Input.Keyboard.KeyCodes.ONE,
         aguaBenta: Phaser.Input.Keyboard.KeyCodes.TWO,
         cruz:      Phaser.Input.Keyboard.KeyCodes.THREE
+    });
+    let teclaQ = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
+    teclaQ.on("down", () => {
+        if (gamePaused || inventoryOpen) return;
+        executarEsquiva(this);
     });
 
     // ── Itens no chão ────────────────────────────────────────
@@ -1724,6 +1769,7 @@ function update() {
 
     atualizarFilmGrain();
     atualizarMotionBlurPlayer();
+    verificarFuria(this);
 
     //=========================
     // PARALAXE DO MAPA
@@ -1814,13 +1860,19 @@ function update() {
 
     let speed = canRun ? 320 : 200;
 
-    player.body.setVelocityX(0);
+if (!isDodging) player.body.setVelocityX(0);
 
     let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
     let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
 
-    if (playerIsAttacking) {
-        // travado: não move, não troca direção, não interrompe a animação de ataque
+    if (isDodging) {
+        // Durante a esquiva: permite trocar de direção mas não move
+        if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
+        else if (movingRight) { player.setFlipX(false); playerDirection = 1; }
+    } else if (playerIsAttacking) {
+        // Trava movimento mas permite trocar de lado (resolve o "nervoso")
+        if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
+        else if (movingRight) { player.setFlipX(false); playerDirection = 1; }
         stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
         if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     } else if (movingLeft) {
@@ -3250,6 +3302,9 @@ function iniciarGolpeCombo(scene) {
 
     let dadosGolpe = COMBO_DATA[comboStep];
     player.play(dadosGolpe.animKey, true);
+
+    // Fúria: animação de ataque 50% mais rápida
+    player.anims.timeScale = furyAtiva ? 1.5 : 1.0;
 }
 
 function aplicarDanoCombo(scene, dadosGolpe) {
@@ -3364,6 +3419,7 @@ function registrarListenersDeAtaque(scene) {
     player.on("animationcomplete", function(anim) {
         let dadosGolpe = COMBO_DATA[comboStep];
         if (!dadosGolpe || anim.key !== dadosGolpe.animKey) return;
+        player.anims.timeScale = 1.0; // reset após cada golpe (fúria reaplica no próximo)
 
         if (comboQueued) {
             comboStep = comboStep >= 3 ? 1 : comboStep + 1;
@@ -3376,6 +3432,201 @@ function registrarListenersDeAtaque(scene) {
             }, 700);
         }
     });
+}
+
+// =========================
+// ESQUIVA
+// =========================
+function executarEsquiva(scene) {
+    if (isDodging || dodgeCooldown || playerIsAttacking) return;
+    if (stamina < DODGE_STAMINA_CUSTO) return;
+    if (!player.body.blocked.down) return;
+
+    isDodging = true;
+    perfectDodgeWindowAtiva = true;
+    dodgeCooldown = true;
+
+    stamina = Math.max(0, stamina - DODGE_STAMINA_CUSTO);
+    if (stamina === 0) isExhausted = true;
+
+    let dirEsquiva = playerDirection * -1;
+    player.body.setVelocityX(dirEsquiva * DODGE_VELOCIDADE);
+
+    scene.tweens.add({
+        targets: player,
+        alpha: { from: 0.4, to: 1 },
+        duration: DODGE_DURACAO_MS,
+        ease: "Linear"
+    });
+
+    // Poeira nos pés
+    let po = scene.add.circle(player.x, player.y + 30, 7, 0xc8b880, 0.85);
+    po.setDepth(45);
+    scene.tweens.add({
+        targets: po,
+        x: po.x + dirEsquiva * 35,
+        y: po.y - 18,
+        alpha: 0,
+        scaleX: 3.5,
+        scaleY: 3.5,
+        duration: 340,
+        ease: "Power2",
+        onComplete: () => po.destroy()
+    });
+
+    // Fim do movimento de esquiva
+    scene.time.delayedCall(DODGE_DURACAO_MS, () => {
+        isDodging = false;
+        scene.time.delayedCall(PERFECT_DODGE_JANELA_MS - DODGE_DURACAO_MS, () => {
+            perfectDodgeWindowAtiva = false;
+        });
+    });
+
+    // Fim do cooldown
+    scene.time.delayedCall(DODGE_COOLDOWN_MS, () => {
+        dodgeCooldown = false;
+    });
+}
+
+function triggerPerfectDodge(scene) {
+    perfectDodgeWindowAtiva = false;
+
+    stamina = Math.min(maxStamina, stamina + 35);
+    if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+
+    scene.cameras.main.flash(180, 255, 210, 60, true);
+
+    let aviso = scene.add.text(player.x, player.y - 80, "✦ ESQUIVA PERFEITA ✦", {
+        fontSize: "16px",
+        fill: "#ffcc44",
+        fontFamily: "Courier New",
+        fontStyle: "bold",
+        stroke: "#000000",
+        strokeThickness: 3
+    });
+    aviso.setOrigin(0.5).setDepth(500);
+    scene.tweens.add({
+        targets: aviso,
+        y: aviso.y - 35,
+        alpha: 0,
+        duration: 900,
+        ease: "Power2",
+        onComplete: () => aviso.destroy()
+    });
+
+    counterAttackPronto = true;
+    _counterAttackNextHit = true;
+
+    if (counterAttackExpiryTimer) clearTimeout(counterAttackExpiryTimer);
+    counterAttackExpiryTimer = setTimeout(() => {
+        counterAttackPronto = false;
+        _counterAttackNextHit = false;
+        counterAttackExpiryTimer = null;
+    }, COUNTER_ATTACK_DURACAO_MS);
+}
+
+// =========================
+// FÚRIA DO APOCALIPSE
+// =========================
+function verificarFuria(scene) {
+    let vidaRatio = playerHealth / playerMaxHealth;
+    let deveFury = vidaRatio <= FURY_LIMIAR && vidaRatio > 0;
+
+    // Reconstrói os overlays se mudou de cena
+    if (furyAtiva) {
+        if (!furyOverlay || !furyOverlay.scene || furyOverlay.scene !== scene) {
+            furyOverlay = null;
+            furyGlow = null;
+            furyAtiva = false;
+        }
+    }
+
+    if (deveFury && !furyAtiva) {
+        ativarFuria(scene);
+    } else if (!deveFury && furyAtiva) {
+        desativarFuria(scene);
+    }
+
+    if (furyAtiva && furyGlow && player) {
+        furyGlow.setPosition(player.x, player.y - 10);
+        let pulse = 0.12 + Math.sin(Date.now() * 0.007) * 0.07;
+        furyGlow.setAlpha(pulse);
+    }
+}
+
+function ativarFuria(scene) {
+    furyAtiva = true;
+
+    if (!furyOverlay) {
+        furyOverlay = scene.add.rectangle(0, 0, scene.scale.width, scene.scale.height, 0x1a0000);
+        furyOverlay.setOrigin(0, 0).setScrollFactor(0).setDepth(840).setAlpha(0);
+    }
+
+    furyOverlay.setVisible(true);
+    scene.tweens.killTweensOf(furyOverlay);
+    scene.tweens.add({
+        targets: furyOverlay,
+        alpha: 0.30,
+        duration: 800,
+        ease: "Power2",
+        onComplete: () => {
+            scene.tweens.add({
+                targets: furyOverlay,
+                alpha: { from: 0.22, to: 0.38 },
+                duration: 1100,
+                yoyo: true,
+                repeat: -1,
+                ease: "Sine.easeInOut"
+            });
+        }
+    });
+
+    if (!furyGlow) {
+        furyGlow = scene.add.circle(player.x, player.y - 10, 44, 0xff2200, 0);
+        furyGlow.setBlendMode(Phaser.BlendModes.ADD).setDepth(9);
+    }
+    furyGlow.setVisible(true);
+
+    let aviso = scene.add.text(scene.scale.width / 2, scene.scale.height / 2 - 80,
+        "✦ FÚRIA DO APOCALIPSE ✦", {
+        fontSize: "24px",
+        fill: "#cc2200",
+        fontFamily: "Courier New",
+        fontStyle: "bold",
+        stroke: "#000000",
+        strokeThickness: 4
+    });
+    aviso.setOrigin(0.5).setScrollFactor(0).setDepth(1100).setAlpha(0);
+    scene.tweens.add({
+        targets: aviso,
+        alpha: { from: 0, to: 1 },
+        duration: 300,
+        yoyo: true,
+        hold: 1200,
+        ease: "Power2",
+        onComplete: () => aviso.destroy()
+    });
+}
+
+function desativarFuria(scene) {
+    furyAtiva = false;
+    player.anims.timeScale = 1.0;
+
+    if (furyOverlay) {
+        scene.tweens.killTweensOf(furyOverlay);
+        scene.tweens.add({
+            targets: furyOverlay,
+            alpha: 0,
+            duration: 600,
+            ease: "Power2",
+            onComplete: () => { if (furyOverlay) furyOverlay.setVisible(false); }
+        });
+    }
+
+    if (furyGlow) {
+        furyGlow.setVisible(false);
+        furyGlow.setAlpha(0);
+    }
 }
 
 function criarEfeitoCorte(scene, x, y, tipo, direcao) {

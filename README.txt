@@ -169,3 +169,9 @@
     (19:20) inventário removido da fase 2
     (19:55) som na tela inicial
     (20:39) Cutscene finalizada
+
+[17/06]
+    (17:02) sistema prévio de esquiva adicionado
+    (17:30) "animação" prévia de matar o boss adicionada
+    (18:00) piano na tela final adicionado
+    (18:30) sistema de combate aprimorado (player vira atacando)

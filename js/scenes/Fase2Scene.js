@@ -319,6 +319,12 @@ class Fase2Scene extends Phaser.Scene {
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
         attackBox.setVisible(false).setDepth(50);
 
+        let teclaQ = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
+        teclaQ.on("down", () => {
+            if (gamePaused || inventoryOpen) return;
+            executarEsquiva(this);
+        });
+
         // Tecla K para usar o item selecionado (mesmo comportamento do clique esquerdo)
         let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
         teclaK.on("down", function () {
@@ -592,12 +598,15 @@ try {
         let canRun = wantsToRun && isMoving && stamina > 0 && !isExhausted;
         let speed = canRun ? 320 : 180;
 
-        player.body.setVelocityX(0);
+        if (!isDodging) player.body.setVelocityX(0);
 
         let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
         let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
 
-        if (!playerIsAttacking) {
+        if (isDodging) {
+            if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
+            else if (movingRight) { player.setFlipX(false); playerDirection = 1; }
+        } else if (!playerIsAttacking) {
             if (movingLeft) {
                 player.body.setVelocityX(-speed);
                 player.setFlipX(true);
@@ -638,6 +647,15 @@ try {
             }
         } catch(e) {}
     
+        // Permite trocar direção durante ataque
+        if (playerIsAttacking) {
+            if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
+            else if (movingRight) { player.setFlipX(false); playerDirection = 1; }
+        }
+
+        // Fúria
+        verificarFuria(this);
+
         if (!playerIsAttacking && !isMoving) {
             if (player.anims.currentAnim?.key !== "idle") {
                 player.play("idle", true);
@@ -681,6 +699,13 @@ try {
         } else if (this.boss && this.boss.isDead && !this._phase3Started) {
             this._phase3Started = true;
 
+            // Fade out de todos os sons antes do cutscene (inclui wind/ambient)
+            try {
+                this.sound.sounds.filter(s => s.isPlaying).forEach(s => {
+                    this.tweens.add({ targets: s, volume: 0, duration: 700 });
+                });
+            } catch(e) {}
+
             // Desliga absolutamente qualquer cena de interface/HUD ativa para não ficar por cima
             if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");
             if (this.scene.isActive("HUDScene")) this.scene.stop("HUDScene");
@@ -689,8 +714,10 @@ try {
             let hud = document.getElementById("hud-jogo");
             if (hud) hud.style.display = "none";
 
-            // Como essa cena foi cadastrada como objeto, a key dela é "CenaFinal"
-            this.scene.start("CenaFinal"); 
+            // Aguarda o fade dos sons antes de trocar de cena
+            this.time.delayedCall(700, () => {
+                this.scene.start("CenaFinal");
+            });
             return;
         }
     } // Fecha o método update

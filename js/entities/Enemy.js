@@ -374,13 +374,29 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
     if (!enemy || !enemy.active) return;
 
     // ── SE É UM BOSS — delega para o Boss.takeDamage() ────────────
+    // Dano base
+    let danoFinal = dano !== null ? dano : weaponDamage;
+
+    // Multiplicadores (só em ataques diretos do player, dano === null)
+    if (dano === null) {
+        if (typeof furyAtiva !== "undefined" && furyAtiva) {
+            danoFinal = Math.round(danoFinal * FURY_DANO_MULTIPLICADOR);
+        }
+        if (typeof _counterAttackNextHit !== "undefined" && _counterAttackNextHit) {
+            danoFinal = Math.round(danoFinal * COUNTER_ATTACK_MULTIPLICADOR);
+            _counterAttackNextHit = false;
+            if (counterAttackExpiryTimer) { clearTimeout(counterAttackExpiryTimer); counterAttackExpiryTimer = null; }
+            counterAttackPronto = false;
+            // Flash dourado: contra-ataque conectou
+            try { player.scene.cameras.main.flash(120, 255, 200, 50, true); } catch(e) {}
+        }
+    }
+
+    // Boss: delega com dano já calculado (incluindo multiplicadores)
     if (enemy.bossInstance && typeof enemy.bossInstance.takeDamage === "function") {
-        let danoFinal = dano !== null ? dano : weaponDamage;
         enemy.bossInstance.takeDamage(danoFinal, playerDirection, isAguaBenta);
         return;
     }
-
-    let danoFinal = dano !== null ? dano : weaponDamage;
     enemy.health -= danoFinal;
 
     let deveAplicarKnockback = aplicarKnockback !== null ? aplicarKnockback : dano === null;
@@ -492,8 +508,18 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
 // Dano ao jogador ao encostar no inimigo
 //=========================
 function hitPlayer(playerObject, enemy) {
-    if (!playerCanTakeDamage) return;
     if (!enemy || !enemy.active) return;
+
+    // Esquiva ativa: cancela o hit
+    if (typeof isDodging !== "undefined" && isDodging) {
+        if (typeof perfectDodgeWindowAtiva !== "undefined" && perfectDodgeWindowAtiva) {
+            // Esquiva PERFEITA: ganhou stamina + contra-ataque
+            try { triggerPerfectDodge(player.scene); } catch(e) {}
+        }
+        return;
+    }
+
+    if (!playerCanTakeDamage) return;
 
     playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));
 
