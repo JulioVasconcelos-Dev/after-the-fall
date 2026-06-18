@@ -26,6 +26,7 @@ let perfectDodgeWindowAtiva = false;
 let counterAttackPronto = false;
 let _counterAttackNextHit = false;
 let counterAttackExpiryTimer = null;
+let counterAttackTargetEnemy = null; // inimigo que disparou a esquiva perfeita
 
 const DODGE_VELOCIDADE = 500;
 const DODGE_DURACAO_MS = 280;
@@ -3309,6 +3310,52 @@ function iniciarGolpeCombo(scene) {
 
 function aplicarDanoCombo(scene, dadosGolpe) {
     let direcaoAtual = player.flipX ? -1 : 1;
+
+    // CONTRA-ATAQUE: teleporta o player para perto do alvo
+    if (_counterAttackNextHit && counterAttackTargetEnemy && counterAttackTargetEnemy.active) {
+        let target = counterAttackTargetEnemy;
+        let offset = 55;
+
+        // Posiciona o player no lado de onde ele estava antes do teleporte
+        let newX = player.x < target.x ? target.x - offset : target.x + offset;
+
+        // Rastro visual no ponto de partida
+        for (let i = 0; i < 4; i++) {
+            let trail = scene.add.circle(
+                player.x + (Math.random() - 0.5) * 20,
+                player.y + (Math.random() - 0.5) * 30,
+                6 + Math.random() * 7,
+                0xffcc44,
+                0.75
+            );
+            trail.setDepth(12);
+            trail.setBlendMode(Phaser.BlendModes.ADD);
+            scene.tweens.add({
+                targets: trail,
+                alpha: 0,
+                scaleX: 3,
+                scaleY: 3,
+                duration: 200 + i * 35,
+                ease: "Power2",
+                onComplete: () => trail.destroy()
+            });
+        }
+
+        // Teleporte
+        player.setPosition(newX, player.y);
+
+        // Vira para enfrentar o inimigo e atualiza direção do ataque
+        if (newX < target.x) {
+            player.setFlipX(false);
+            playerDirection = 1;
+            direcaoAtual = 1;
+        } else {
+            player.setFlipX(true);
+            playerDirection = -1;
+            direcaoAtual = -1;
+        }
+    }
+
     let attackX = player.x + (direcaoAtual * 85);
 
     scene.sound.play("sfx_espada", {
@@ -3494,8 +3541,39 @@ function triggerPerfectDodge(scene) {
     stamina = Math.min(maxStamina, stamina + 35);
     if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
 
-    scene.cameras.main.flash(180, 255, 210, 60, true);
+    // Flash dourado
+    scene.cameras.main.flash(220, 255, 210, 60, true);
 
+    // Burst radial ao redor do player
+    for (let i = 0; i < 6; i++) {
+        let angulo = (i / 6) * Math.PI * 2;
+        let burst = scene.add.circle(player.x, player.y, 6, 0xffcc44, 0.9);
+        burst.setDepth(500);
+        burst.setBlendMode(Phaser.BlendModes.ADD);
+        scene.tweens.add({
+            targets: burst,
+            x: player.x + Math.cos(angulo) * 55,
+            y: player.y + Math.sin(angulo) * 55,
+            alpha: 0,
+            scaleX: 2,
+            scaleY: 2,
+            duration: 380,
+            ease: "Power2",
+            onComplete: () => burst.destroy()
+        });
+    }
+
+    // Slow-mo visual nos inimigos (bullet time de 320ms)
+    enemies.children.iterate(enemy => {
+        if (enemy && enemy.active && enemy.anims) enemy.anims.timeScale = 0.1;
+    });
+    scene.time.delayedCall(320, () => {
+        enemies.children.iterate(enemy => {
+            if (enemy && enemy.active && enemy.anims) enemy.anims.timeScale = 1.0;
+        });
+    });
+
+    // Texto flutuante
     let aviso = scene.add.text(player.x, player.y - 80, "✦ ESQUIVA PERFEITA ✦", {
         fontSize: "16px",
         fill: "#ffcc44",
@@ -3521,6 +3599,7 @@ function triggerPerfectDodge(scene) {
     counterAttackExpiryTimer = setTimeout(() => {
         counterAttackPronto = false;
         _counterAttackNextHit = false;
+        counterAttackTargetEnemy = null;
         counterAttackExpiryTimer = null;
     }, COUNTER_ATTACK_DURACAO_MS);
 }

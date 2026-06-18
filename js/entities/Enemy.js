@@ -385,9 +385,9 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
         if (typeof _counterAttackNextHit !== "undefined" && _counterAttackNextHit) {
             danoFinal = Math.round(danoFinal * COUNTER_ATTACK_MULTIPLICADOR);
             _counterAttackNextHit = false;
+            counterAttackTargetEnemy = null; // limpa o alvo após consumir
             if (counterAttackExpiryTimer) { clearTimeout(counterAttackExpiryTimer); counterAttackExpiryTimer = null; }
             counterAttackPronto = false;
-            // Flash dourado: contra-ataque conectou
             try { player.scene.cameras.main.flash(120, 255, 200, 50, true); } catch(e) {}
         }
     }
@@ -513,7 +513,7 @@ function hitPlayer(playerObject, enemy) {
     // Esquiva ativa: cancela o hit
     if (typeof isDodging !== "undefined" && isDodging) {
         if (typeof perfectDodgeWindowAtiva !== "undefined" && perfectDodgeWindowAtiva) {
-            // Esquiva PERFEITA: ganhou stamina + contra-ataque
+            counterAttackTargetEnemy = enemy; // salva o inimigo que gerou a esquiva perfeita
             try { triggerPerfectDodge(player.scene); } catch(e) {}
         }
         return;

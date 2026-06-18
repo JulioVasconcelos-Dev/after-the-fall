@@ -683,6 +683,55 @@ class Boss {
         });
     }
 
+    _fadeSceneSounds(targetVolume, durationMs, onlyPlaying = false) {
+        const scene = this.scene;
+        if (!scene || !scene.sound || !scene.time || !Array.isArray(scene.sound.sounds)) return;
+
+        const sounds = scene.sound.sounds
+            .filter(sound => {
+                if (!sound || sound.destroyed || sound.pendingRemove) return false;
+                if (!onlyPlaying) return true;
+                try { return !!sound.isPlaying; } catch (e) { return false; }
+            })
+            .map(sound => {
+                try {
+                    const startVolume = Number.isFinite(sound.volume) ? sound.volume : targetVolume;
+                    return { sound, startVolume };
+                } catch (e) {
+                    return null;
+                }
+            })
+            .filter(Boolean);
+
+        if (!sounds.length) return;
+
+        const steps = Math.max(1, Math.ceil(durationMs / 50));
+        let currentStep = 0;
+
+        scene.time.addEvent({
+            delay: Math.max(1, durationMs / steps),
+            repeat: steps - 1,
+            callback: () => {
+                currentStep += 1;
+                const t = Math.min(1, currentStep / steps);
+
+                sounds.forEach(entry => {
+                    const sound = entry.sound;
+                    if (!sound || sound.destroyed || sound.pendingRemove) return;
+
+                    const volume = entry.startVolume + (targetVolume - entry.startVolume) * t;
+                    try {
+                        if (typeof sound.setVolume === "function") {
+                            sound.setVolume(volume);
+                        } else {
+                            sound.volume = volume;
+                        }
+                    } catch (e) {}
+                });
+            }
+        });
+    }
+
     _cinematicGolpeFinal(danoFinal) {
         if (this._cinematicActive) return;
         this._cinematicActive = true;
@@ -691,7 +740,6 @@ class Boss {
         let cam = this.scene.cameras.main;
         let scene = this.scene;
 
-        // Para tudo
         this.sprite.body.setVelocity(0, 0);
         this.state = "DEAD_CINEMATIC";
         gamePaused = true;
@@ -703,42 +751,23 @@ class Boss {
         if (player && player.anims) player.anims.timeScale = 0.08;
         if (this.sprite && this.sprite.anims) this.sprite.anims.timeScale = 0.08;
 
-        // Fade out de todos os sons (inclui wind/ambient)
-        try {
-            scene.sound.sounds.filter(s => s.isPlaying).forEach(s => {
-                scene.tweens.add({ targets: s, volume: 0, duration: 600 });
-            });
-        } catch(e) {}
+        // Fade out de todos os sons em execução sem usar Sound como target de tween.
+        this._fadeSceneSounds(0, 600, true);
 
-        // Câmera: pan pro boss + zoom
-        cam.pan(this.sprite.x, this.sprite.y, 500, "Linear", false);
-        cam.zoomTo(2.4, 500, "Linear", false);
-
-        // Clarão no impacto
+        // Sem zoom nem pan — apenas flash e slow-mo
         cam.flash(80, 255, 255, 255, true);
-
-        // Tint no boss
         if (this.sprite) this.sprite.setTint(0xffffff);
 
-        // Após a duração: aplica o kill e restaura
-        setTimeout(() => {
-            // Restaura câmera
-            cam.zoomTo(1, 500, "Linear", false);
-            cam.stopFollow();
-            cam.startFollow(player, true);
+            console.log("[Boss] Cinemático iniciado, aguardando", DURACAO_MS, "ms...");
 
-            // Restaura volume
-            try {
-                scene.sound.sounds.forEach(s => {
-                    scene.tweens.add({ targets: s, volume: 1, duration: 400 });
-                });
-            } catch(e) {}
+            setTimeout(() => {
+            console.log("[Boss] Cinemático: callback do setTimeout disparou.");
+            // Restaura volume sem criar tweens sobre sons que podem ter backend nulo.
+            this._fadeSceneSounds(1, 400, false);
 
-            // Restaura player
             if (player && player.body) player.body.setAllowGravity(true);
             if (player && player.anims) player.anims.timeScale = 1.0;
 
-            // Restaura boss
             if (this.sprite && this.sprite.active) {
                 this.sprite.clearTint();
                 if (this.sprite.anims) this.sprite.anims.timeScale = 1.0;
@@ -746,10 +775,10 @@ class Boss {
 
             gamePaused = false;
             this._cinematicActive = false;
-
-            // Aplica o kill
             this.health = 0;
+            console.log("[Boss] Chamando die()...");
             this.die();
+            console.log("[Boss] die() concluído.");
 
         }, DURACAO_MS);
     }
@@ -981,6 +1010,7 @@ class Boss {
     die() {
         if (this.isDead) return;
         this.isDead = true;
+        console.log("[Boss] die() executando, isDead setado para true.");
         if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();
 
         this._destroyPurpleBall();

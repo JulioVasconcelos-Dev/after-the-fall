@@ -476,6 +476,54 @@ try {
 
 
 
+    _fadeSceneSounds(targetVolume, durationMs, onlyPlaying = false) {
+        if (!this.sound || !this.time || !Array.isArray(this.sound.sounds)) return;
+
+        const sounds = this.sound.sounds
+            .filter(sound => {
+                if (!sound || sound.destroyed || sound.pendingRemove) return false;
+                if (!onlyPlaying) return true;
+                try { return !!sound.isPlaying; } catch (e) { return false; }
+            })
+            .map(sound => {
+                try {
+                    const startVolume = Number.isFinite(sound.volume) ? sound.volume : targetVolume;
+                    return { sound, startVolume };
+                } catch (e) {
+                    return null;
+                }
+            })
+            .filter(Boolean);
+
+        if (!sounds.length) return;
+
+        const steps = Math.max(1, Math.ceil(durationMs / 50));
+        let currentStep = 0;
+
+        this.time.addEvent({
+            delay: Math.max(1, durationMs / steps),
+            repeat: steps - 1,
+            callback: () => {
+                currentStep += 1;
+                const t = Math.min(1, currentStep / steps);
+
+                sounds.forEach(entry => {
+                    const sound = entry.sound;
+                    if (!sound || sound.destroyed || sound.pendingRemove) return;
+
+                    const volume = entry.startVolume + (targetVolume - entry.startVolume) * t;
+                    try {
+                        if (typeof sound.setVolume === "function") {
+                            sound.setVolume(volume);
+                        } else {
+                            sound.volume = volume;
+                        }
+                    } catch (e) {}
+                });
+            }
+        });
+    }
+
     update() {
         // ── Verificação se o jogo está pausado ─────────────────────
         // Exatamente como na Fase 1 (main.js linhas 688-692)
@@ -698,13 +746,10 @@ try {
             this.boss.update();
         } else if (this.boss && this.boss.isDead && !this._phase3Started) {
             this._phase3Started = true;
+            console.log("[Fase2Scene] boss.isDead detectado, iniciando transição para CenaFinal...");
 
-            // Fade out de todos os sons antes do cutscene (inclui wind/ambient)
-            try {
-                this.sound.sounds.filter(s => s.isPlaying).forEach(s => {
-                    this.tweens.add({ targets: s, volume: 0, duration: 700 });
-                });
-            } catch(e) {}
+            // Fade out de todos os sons antes do cutscene sem usar Sound como target de tween.
+            this._fadeSceneSounds(0, 700, true);
 
             // Desliga absolutamente qualquer cena de interface/HUD ativa para não ficar por cima
             if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");

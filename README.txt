@@ -175,3 +175,8 @@
     (17:30) "animação" prévia de matar o boss adicionada
     (18:00) piano na tela final adicionado
     (18:30) sistema de combate aprimorado (player vira atacando)
+
+[18/06]
+    (18:08) Sistema de esquiva e cotra ataque integrado
+    sistema de fúria integrado
+    (18:50) bug final arrumado
