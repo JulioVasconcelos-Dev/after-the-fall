@@ -32,7 +32,7 @@ const DODGE_VELOCIDADE = 500;
 const DODGE_DURACAO_MS = 280;
 const DODGE_COOLDOWN_MS = 750;
 const DODGE_STAMINA_CUSTO = 30;
-const PERFECT_DODGE_JANELA_MS = 400;
+const PERFECT_DODGE_JANELA_MS = 900;
 const COUNTER_ATTACK_DURACAO_MS = 1800;
 const COUNTER_ATTACK_MULTIPLICADOR = 2.5;
 
@@ -3549,9 +3549,28 @@ function registrarListenersDeAtaque(scene) {
 // ESQUIVA
 // =========================
 function executarEsquiva(scene) {
-    if (isDodging || dodgeCooldown || playerIsAttacking) return;
+    // 1. Removemos a restrição 'playerIsAttacking'
+    if (isDodging || dodgeCooldown) return;
     if (stamina < DODGE_STAMINA_CUSTO) return;
     if (!player.body.blocked.down) return;
+
+    // 2. Interrupção imediata do ataque atual (Cancelamento Limpo)
+    if (playerIsAttacking) {
+        playerIsAttacking = false;
+        comboStep = 0;
+        comboQueued = false;
+        
+        if (comboResetTimer) {
+            clearTimeout(comboResetTimer);
+            comboResetTimer = null;
+        }
+        
+        // Restaura a velocidade da animação (evita bugs caso a Fúria estivesse ativa)
+        player.anims.timeScale = 1.0; 
+        
+        // Tira o personagem da pose de ataque para que ele deslize na esquiva de forma natural
+        player.play("idle", true); 
+    }
 
     isDodging = true;
     perfectDodgeWindowAtiva = true;

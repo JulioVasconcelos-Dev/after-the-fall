@@ -37,8 +37,8 @@ class Boss {
         this._freezeTimer = null;
 
         // ── KNOCKBACK ─────────────────────────────────────────
-        this.knockbackForce = 280;
-        this.stunDuration = 300;   // ms de stun após knockback
+        this.knockbackForce = 200;  // Agora o Boss desliza suavemente ao sofrer dano
+        this.stunDuration = 200;   // Recuperação mais rápida para manter a pressão
         this._isStunned = false;
         this._knockbackVelocityX = 0;
 
@@ -386,14 +386,24 @@ class Boss {
                 // Executa ataque
                 let dXa = Math.abs(player.x - this.sprite.x);
                 let dYa = Math.abs(player.y - this.sprite.y);
-                // ataque curto
+                
                 this._swapBossAnim(this._animAtaqueCurto);
 
-                if (dXa < this.attackRange && dYa < 130) {
+                // =========================================================
+                // COMPENSAÇÃO DE ESQUIVA (Hitbox Forgiveness)
+                // Se o jogador estiver na janela de esquiva, esticamos o alcance
+                // do Boss para garantir que a colisão ocorra e dispare o parry.
+                let alcanceEfetivoX = this.attackRange;
+                if (typeof perfectDodgeWindowAtiva !== "undefined" && perfectDodgeWindowAtiva) {
+                    alcanceEfetivoX += 160; 
+                }
+                // =========================================================
+
+                if (dXa < alcanceEfetivoX && dYa < 130) {
                     hitPlayer(player, this.sprite);
                 }
+                
                 this.state = "COOLDOWN";
-                // garante respiração no frame seguinte (evita ficar preso no curto)
                 this._swapBossAnim(this._animResp);
                 break;
 

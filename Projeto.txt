@@ -218,7 +218,7 @@ Adições atuais:
 
 adições imediatas
 -> jogo pesado
--> fazer o jogo ser um executável
 -> poder esquivar no meio do ataque
 -> minotauro ter que nascer na mesma altura do player
 -> ultimo frame do minotauro_dead permanecer por alguns segundos e desaparecer depois
+-> fazer o jogo ser um executável

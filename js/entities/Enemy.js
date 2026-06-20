@@ -156,7 +156,15 @@ function createMinotauro(scene, x, y, patrolMinX, patrolMaxX, saveId) {
         let distAtualX = Math.abs(player.x - enemy.x);
         let distAtualY = Math.abs(player.y - enemy.y);
 
-        if (distAtualX < enemy.attackRange && distAtualY < enemy.attackRangeY) {
+        // ==========================================
+        // COMPENSAÇÃO DE ESQUIVA (Hitbox Forgiveness)
+        let alcanceEfetivoX = enemy.attackRange;
+        if (typeof perfectDodgeWindowAtiva !== "undefined" && perfectDodgeWindowAtiva) {
+            alcanceEfetivoX += 160; 
+        }
+        // ==========================================
+
+        if (distAtualX < alcanceEfetivoX && distAtualY < enemy.attackRangeY) {
             hitPlayer(null, enemy);
         }
     });
@@ -379,11 +387,20 @@ function updateEnemies() {
                     scene.time.delayedCall(400, function() {
                         if (!enemy || !enemy.active || enemy.isDying) return;
 
-                        // Checa se o jogador ainda está no alcance antes de causar dano
+                    // Checa se o jogador ainda está no alcance antes de causar dano
                         let distAtualX = Math.abs(player.x - enemy.x);
                         let distAtualY = Math.abs(player.y - enemy.y);
 
-                        if (distAtualX < enemy.attackRange && distAtualY < (enemy.attackRangeY || 120)) {
+                        // ==========================================
+                        // COMPENSAÇÃO DE ESQUIVA (Hitbox Forgiveness)
+                        // Aumenta o alcance do inimigo em 160px se a janela de esquiva estiver aberta
+                        let alcanceEfetivoX = enemy.attackRange;
+                        if (typeof perfectDodgeWindowAtiva !== "undefined" && perfectDodgeWindowAtiva) {
+                            alcanceEfetivoX += 160; 
+                        }
+                        // ==========================================
+
+                        if (distAtualX < alcanceEfetivoX && distAtualY < (enemy.attackRangeY || 120)) {
                             hitPlayer(null, enemy);
                         }
                     });
