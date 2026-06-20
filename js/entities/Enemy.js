@@ -100,6 +100,8 @@ function createMinotauro(scene, x, y, patrolMinX, patrolMaxX, saveId) {
     enemy.maxHealth = MINOTAURO_CONFIG.maxHealth;
     enemy.health = MINOTAURO_CONFIG.maxHealth;
     enemy.damage = MINOTAURO_CONFIG.damage;
+    enemy.soulsMin = MINOTAURO_CONFIG.soulsMin;
+    enemy.soulsMax = MINOTAURO_CONFIG.soulsMax;
 
     enemy.poisoned = false;
     enemy.frozen = false;
@@ -330,10 +332,13 @@ function updateEnemies() {
             enemy.body.setVelocityY(0);
 
             // Transição: jogador saiu do alcance de ataque → perseguição
+            // Transição: jogador saiu do alcance de ataque → perseguição
             if (!jogadorNoAlcanceDeAtaque) {
                 enemy.iaEstado = "perseguicao";
                 enemy.attackReadyAt = 0;
                 enemy.isAttacking = false;
+                enemy.attackCooldown = false; // impede travamento permanente quando animação é interrompida
+                enemy.attackHasHit = false;   // limpa flag de hit para o próximo ciclo
             }
 
             let direcaoAtaque = distX > 0 ? 1 : -1;
@@ -596,7 +601,9 @@ function finalizarMorteInimigo(enemy, scene) {
         console.warn("[LOUCURA] erro ao chamar loucuraSystem.add no kill:", e);
     }
 
-    let soulsDropadas = Math.floor(40 + Math.random() * 41);
+    let soulsMin = (enemy.soulsMin !== undefined) ? enemy.soulsMin : 40;
+    let soulsMax = (enemy.soulsMax !== undefined) ? enemy.soulsMax : 80;
+    let soulsDropadas = Math.floor(soulsMin + Math.random() * (soulsMax - soulsMin + 1));
     adicionarAlmas(soulsDropadas);
     aplicarDropInimigo();
 

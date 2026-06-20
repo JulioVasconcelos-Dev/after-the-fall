@@ -183,3 +183,5 @@
 
 [20/06]
     (00:05) minotauro adicionado (bug de ataque)
+    (12:22) bug do minotauro arrumado, atacando normalmente e dropando almas
+    player atacando dos dois lados

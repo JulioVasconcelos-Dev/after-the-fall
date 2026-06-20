@@ -79,7 +79,7 @@ const COMBO_DATA = [
     null, // índice 0 não usado
     { animKey: "ataque1", impactFrames: [5],    range: 150, reachY: 70, hitstop: 70,  corte: "vertical"   },
     { animKey: "ataque2", impactFrames: [6],    range: 150, reachY: 70, hitstop: 70,  corte: "horizontal" },
-    { animKey: "ataque3", impactFrames: [4, 9], range: 170, reachY: 80, hitstop: 110, corte: "vertical"   }
+    { animKey: "ataque3", impactFrames: [4, 6, 9], range: 170, reachY: 80, hitstop: 110, corte: "vertical", rearImpactFrames: [6] }
 ];
 let itemsGroup;          // grupo com os itens do chão
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
@@ -3344,18 +3344,15 @@ function iniciarGolpeCombo(scene) {
     player.anims.timeScale = furyAtiva ? 1.5 : 1.0;
 }
 
-function aplicarDanoCombo(scene, dadosGolpe) {
+function aplicarDanoCombo(scene, dadosGolpe, frameIndex) {
     let direcaoAtual = player.flipX ? -1 : 1;
 
     // CONTRA-ATAQUE: teleporta o player para perto do alvo
+    // O teleporte atualiza direcaoAtual para apontar ao alvo — calculado antes do hitbox traseiro
     if (_counterAttackNextHit && counterAttackTargetEnemy && counterAttackTargetEnemy.active) {
         let target = counterAttackTargetEnemy;
         let offset = 55;
-
-        // Posiciona o player no lado de onde ele estava antes do teleporte
         let newX = player.x < target.x ? target.x - offset : target.x + offset;
-
-        // Rastro visual no ponto de partida
         for (let i = 0; i < 4; i++) {
             let trail = scene.add.circle(
                 player.x + (Math.random() - 0.5) * 20,
@@ -3376,11 +3373,7 @@ function aplicarDanoCombo(scene, dadosGolpe) {
                 onComplete: () => trail.destroy()
             });
         }
-
-        // Teleporte
         player.setPosition(newX, player.y);
-
-        // Vira para enfrentar o inimigo e atualiza direção do ataque
         if (newX < target.x) {
             player.setFlipX(false);
             playerDirection = 1;
@@ -3392,14 +3385,21 @@ function aplicarDanoCombo(scene, dadosGolpe) {
         }
     }
 
-    let attackX = player.x + (direcaoAtual * 85);
+    // Direção efetiva do hitbox:
+    // frames traseiros (rearImpactFrames) invertem a direção para acertar atrás do player
+    // calculado após o teleporte do contra-ataque para usar a direcaoAtual correta
+    let ehImpactoTraseiro = dadosGolpe.rearImpactFrames &&
+                            dadosGolpe.rearImpactFrames.includes(frameIndex);
+    let direcaoHitbox = ehImpactoTraseiro ? (direcaoAtual * -1) : direcaoAtual;
+
+    let attackX = player.x + (direcaoHitbox * 85);
 
     scene.sound.play("sfx_espada", {
         volume: 0.5,
         rate: 0.95 + Math.random() * 0.08
     });
 
-    criarEfeitoCorte(scene, attackX, player.y, dadosGolpe.corte, direcaoAtual);
+    criarEfeitoCorte(scene, attackX, player.y, dadosGolpe.corte, direcaoHitbox);
 
     let inimigosAtingidos = [];
 
@@ -3409,11 +3409,11 @@ function aplicarDanoCombo(scene, dadosGolpe) {
         let distanceX = Math.abs(enemy.x - player.x);
         let distanceY = Math.abs(enemy.y - player.y);
 
-        let enemyIsInFront =
-            (direcaoAtual === 1 && enemy.x >= player.x) ||
-            (direcaoAtual === -1 && enemy.x <= player.x);
+        let enemyNaZona =
+            (direcaoHitbox === 1 && enemy.x >= player.x) ||
+            (direcaoHitbox === -1 && enemy.x <= player.x);
 
-        if (enemyIsInFront && distanceX <= dadosGolpe.range && distanceY <= dadosGolpe.reachY) {
+        if (enemyNaZona && distanceX <= dadosGolpe.range && distanceY <= dadosGolpe.reachY) {
             inimigosAtingidos.push(enemy);
         }
     });
@@ -3523,7 +3523,7 @@ function registrarListenersDeAtaque(scene) {
         if (!playerIsAttacking) return;
         let dadosGolpe = COMBO_DATA[comboStep];
         if (anim.key === dadosGolpe.animKey && dadosGolpe.impactFrames.includes(frame.index)) {
-            aplicarDanoCombo(scene, dadosGolpe);
+            aplicarDanoCombo(scene, dadosGolpe, frame.index);
         }
     });
 
