@@ -4,6 +4,18 @@
 // adicionarAlmas, player, game
 // ============================================================
 
+const MINOTAURO_CONFIG = {
+    maxHealth: 520, // VIDA DO MINOTAURO: edite este valor
+    damage: 35,    // DANO DO MINOTAURO: edite este valor
+    speed: 48,
+    displaySize: 185,
+    detectRange: 430,
+    attackRange: 125,
+    attackRangeY: 125,
+    attackDelayMin: 500,
+    attackDelayMax: 2000
+};
+
 //=========================
 // Cria um inimigo com patrulha e barra de HP
 //=========================
@@ -62,6 +74,109 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 12) {
     return enemy;
 }
 
+function createMinotauro(scene, x, y, patrolMinX, patrolMaxX, saveId) {
+    let enemy = scene.add.sprite(x, y, "minotauro_idle", 0);
+    enemy.setDisplaySize(MINOTAURO_CONFIG.displaySize, MINOTAURO_CONFIG.displaySize);
+    enemy.setDepth(9);
+
+    scene.physics.add.existing(enemy);
+
+    enemy.body.setAllowGravity(false);
+    enemy.body.setImmovable(false);
+    enemy.body.setCollideWorldBounds(true);
+    enemy.body.setSize(0, 0);
+    enemy.body.setOffset(0, 0);
+    enemy.body.checkCollision.none = true;
+
+    enemy.enemyType = "minotauro";
+    enemy.spawnY = y;
+    enemy.speed = MINOTAURO_CONFIG.speed;
+    enemy.chaseSpeedMultiplier = 1.15;
+    enemy.patrolMinX = patrolMinX;
+    enemy.patrolMaxX = patrolMaxX;
+    enemy.direction = 1;
+    enemy.flipXWhenFacingRight = false;
+
+    enemy.maxHealth = MINOTAURO_CONFIG.maxHealth;
+    enemy.health = MINOTAURO_CONFIG.maxHealth;
+    enemy.damage = MINOTAURO_CONFIG.damage;
+
+    enemy.poisoned = false;
+    enemy.frozen = false;
+    enemy.isKnockedBack = false;
+    enemy.ignoreKnockback = true;
+    enemy.visualOnlyHitFreeze = true;
+
+    enemy.iaEstado = "patrulha";
+    enemy.detectRange = MINOTAURO_CONFIG.detectRange;
+    enemy.attackRange = MINOTAURO_CONFIG.attackRange;
+    enemy.attackRangeY = MINOTAURO_CONFIG.attackRangeY;
+    enemy.attackCooldown = false;
+    enemy.attackDelayMin = MINOTAURO_CONFIG.attackDelayMin;
+    enemy.attackDelayMax = MINOTAURO_CONFIG.attackDelayMax;
+    enemy.attackReadyAt = 0;
+    enemy.isAttacking = false;
+    enemy.attackHasHit = false;
+    enemy.attackImpactFrame = 4;
+    enemy.attackShakeDuration = 120;
+    enemy.attackShakeIntensity = 0.0045;
+
+    enemy.animIdle = "minotauro_idle_anim";
+    enemy.animWalk = "minotauro_walk_anim";
+    enemy.animAttack = "minotauro_attack_anim";
+    enemy.animDead = "minotauro_dead_anim";
+    enemy.animHit = null;
+
+    enemy.hpBarWidth = 78;
+    enemy.hpBarOffsetY = -96;
+
+    enemy.hpBarBg = scene.add.rectangle(x, y + enemy.hpBarOffsetY, enemy.hpBarWidth, 9, 0x222222);
+    enemy.hpBarBg.setDepth(20);
+
+    enemy.hpBar = scene.add.rectangle(x, y + enemy.hpBarOffsetY, enemy.hpBarWidth, 9, 0x44dd44);
+    enemy.hpBar.setDepth(21);
+    enemy.hpBar.setOrigin(0.5, 0.5);
+
+    enemy.saveId = saveId || null;
+
+    enemy.on("animationupdate", function(anim, frame) {
+        if (!enemy || !enemy.active || enemy.isDying) return;
+        if (!enemy.isAttacking || enemy.attackHasHit) return;
+        if (!anim || anim.key !== enemy.animAttack) return;
+        if (!frame || frame.index !== enemy.attackImpactFrame) return;
+
+        enemy.attackHasHit = true;
+
+        try {
+            enemy.scene.cameras.main.shake(enemy.attackShakeDuration, enemy.attackShakeIntensity);
+        } catch (e) {}
+
+        let distAtualX = Math.abs(player.x - enemy.x);
+        let distAtualY = Math.abs(player.y - enemy.y);
+
+        if (distAtualX < enemy.attackRange && distAtualY < enemy.attackRangeY) {
+            hitPlayer(null, enemy);
+        }
+    });
+
+    enemy.on("animationcomplete", function(anim) {
+        if (!enemy || !enemy.active || enemy.isDying) return;
+        if (!anim) return;
+        if (anim.key === enemy.animDead) return; // deixa iniciarMorteInimigo cuidar da morte
+        if (anim.key !== enemy.animAttack) return;
+
+        enemy.isAttacking = false;
+        enemy.attackCooldown = false;
+        enemy.attackReadyAt = enemy.scene.time.now + Phaser.Math.Between(enemy.attackDelayMin, enemy.attackDelayMax);
+        enemy.iaEstado = "perseguicao";
+        playEnemyAnimation(enemy, enemy.animWalk);
+    });
+
+    enemy.play(enemy.animIdle);
+    enemies.add(enemy);
+    return enemy;
+}
+
 function createEnemyHorde(scene, centerX, y, amount = 6, spacing = 120) {
     let startX = centerX - ((amount - 1) * spacing) / 2;
 
@@ -103,12 +218,41 @@ function spawnReforcoProximoAoPlayer(scene) {
     enemySpawnPoolRemaining--;
 }
 
+function playEnemyAnimation(enemy, animKey) {
+    if (!enemy || !enemy.active || !enemy.anims || !animKey) return;
+    if (!enemy.anims.isPlaying || enemy.anims.getName() !== animKey) {
+        enemy.play(animKey);
+    }
+}
+
+function setEnemyFacing(enemy, direction) {
+    if (!enemy) return;
+    enemy.direction = direction;
+    let flipWhenFacingRight = enemy.flipXWhenFacingRight !== false;
+    enemy.setFlipX(direction === 1 ? flipWhenFacingRight : !flipWhenFacingRight);
+}
+
+function getEnemyAttackWait(enemy) {
+    if (!enemy || enemy.attackDelayMin === undefined || enemy.attackDelayMax === undefined) {
+        return 0;
+    }
+    return Phaser.Math.Between(enemy.attackDelayMin, enemy.attackDelayMax);
+}
+
 //=========================
 // Atualiza movimento e barra de HP de todos os inimigos
 //=========================
 function updateEnemies() {
     enemies.children.iterate(function(enemy) {
         if (!enemy || !enemy.active) return;
+
+        if (enemy.isDying) {
+            if (enemy.body) {
+                enemy.body.setVelocityX(0);
+                enemy.body.setVelocityY(0);
+            }
+            return;
+        }
         
         if (enemy.isKnockedBack) {
             enemy.setPosition(enemy.x, enemy.spawnY);
@@ -132,7 +276,7 @@ function updateEnemies() {
 
         // Detecta o jogador perto o suficiente
         let jogadorProximo = distAbs < enemy.detectRange && distY < 220;
-        let jogadorNoAlcanceDeAtaque = distAbs < enemy.attackRange && distY < 120;
+        let jogadorNoAlcanceDeAtaque = distAbs < enemy.attackRange && distY < (enemy.attackRangeY || 120);
 
         //=========================
         // MÁQUINA DE ESTADOS DA IA
@@ -154,17 +298,16 @@ function updateEnemies() {
 
             enemy.body.setVelocityX(enemy.speed * enemy.direction);
             enemy.body.setVelocityY(0);
-            enemy.setFlipX(enemy.direction === 1);
+            setEnemyFacing(enemy, enemy.direction);
 
-            if (!enemy.anims.isPlaying || enemy.anims.getName() !== "fantasma_andar") {
-                enemy.play("fantasma_andar");
-            }
+            playEnemyAnimation(enemy, enemy.animWalk || "fantasma_andar");
 
         } else if (enemy.iaEstado === "perseguicao") {
 
             // Transição: perdeu o jogador → volta à patrulha
             if (!jogadorProximo) {
                 enemy.iaEstado = "patrulha";
+                enemy.attackReadyAt = 0;
             }
 
             // Transição: chegou perto o suficiente → ataque
@@ -174,13 +317,11 @@ function updateEnemies() {
 
             // Persegue o jogador — vai na direção dele
             let direcao = distX > 0 ? 1 : -1;
-            enemy.body.setVelocityX(enemy.speed * 1.4 * direcao); // 40% mais rápido na perseguição
+            enemy.body.setVelocityX(enemy.speed * (enemy.chaseSpeedMultiplier || 1.4) * direcao);
             enemy.body.setVelocityY(0);
-            enemy.setFlipX(direcao === 1);
+            setEnemyFacing(enemy, direcao);
 
-            if (!enemy.anims.isPlaying || enemy.anims.getName() !== "fantasma_andar") {
-                enemy.play("fantasma_andar");
-            }
+            playEnemyAnimation(enemy, enemy.animWalk || "fantasma_andar");
 
         } else if (enemy.iaEstado === "ataque") {
 
@@ -191,6 +332,30 @@ function updateEnemies() {
             // Transição: jogador saiu do alcance de ataque → perseguição
             if (!jogadorNoAlcanceDeAtaque) {
                 enemy.iaEstado = "perseguicao";
+                enemy.attackReadyAt = 0;
+                enemy.isAttacking = false;
+            }
+
+            let direcaoAtaque = distX > 0 ? 1 : -1;
+            setEnemyFacing(enemy, direcaoAtaque);
+
+            if (enemy.isAttacking) {
+                enemy.setPosition(enemy.x, enemy.spawnY); // trava Y durante ataque
+                atualizarBarraHP(enemy);
+                return;
+            }
+
+            if (enemy.attackDelayMin !== undefined && enemy.attackDelayMax !== undefined) {
+                if (!enemy.attackReadyAt) {
+                    enemy.attackReadyAt = enemy.scene.time.now + getEnemyAttackWait(enemy);
+                }
+
+                if (enemy.scene.time.now < enemy.attackReadyAt) {
+                    playEnemyAnimation(enemy, enemy.animIdle || enemy.animWalk || "fantasma_andar");
+                    enemy.setPosition(enemy.x, enemy.spawnY); // trava Y durante espera
+                    atualizarBarraHP(enemy);
+                    return;
+                }
             }
 
             // Executa o ataque se não estiver em cooldown
@@ -198,30 +363,35 @@ function updateEnemies() {
                 enemy.attackCooldown = true;
 
                 // Animação de ataque
-                enemy.play("fantasma_ataque");
+                enemy.isAttacking = true;
+                enemy.attackHasHit = false;
+                enemy.play(enemy.animAttack || "fantasma_ataque");
 
                 // Dano é aplicado no meio da animação (400ms)
                 let scene = enemy.scene;
 
-                scene.time.delayedCall(400, function() {
-                    if (!enemy || !enemy.active) return;
+                if (enemy.attackImpactFrame === undefined || enemy.attackImpactFrame === null) {
+                    scene.time.delayedCall(400, function() {
+                        if (!enemy || !enemy.active || enemy.isDying) return;
 
-                    // Checa se o jogador ainda está no alcance antes de causar dano
-                    let distAtualX = Math.abs(player.x - enemy.x);
-                    let distAtualY = Math.abs(player.y - enemy.y);
+                        // Checa se o jogador ainda está no alcance antes de causar dano
+                        let distAtualX = Math.abs(player.x - enemy.x);
+                        let distAtualY = Math.abs(player.y - enemy.y);
 
-                    if (distAtualX < enemy.attackRange && distAtualY < 120) {
-                        hitPlayer(null, enemy);
-                    }
-                });
+                        if (distAtualX < enemy.attackRange && distAtualY < (enemy.attackRangeY || 120)) {
+                            hitPlayer(null, enemy);
+                        }
+                    });
 
-                // Cooldown termina após attackDelay
-                scene.time.delayedCall(enemy.attackDelay, function() {
-                    if (enemy && enemy.active) {
-                        enemy.attackCooldown = false;
-                        enemy.play("fantasma_andar");
-                    }
-                });
+                    // Cooldown termina após attackDelay
+                    scene.time.delayedCall(enemy.attackDelay, function() {
+                        if (enemy && enemy.active && !enemy.isDying) {
+                            enemy.attackCooldown = false;
+                            enemy.isAttacking = false;
+                            playEnemyAnimation(enemy, enemy.animWalk || "fantasma_andar");
+                        }
+                    });
+                }
             }
         }
 
@@ -235,13 +405,16 @@ function updateEnemies() {
 
 // Função auxiliar separada para não repetir código
 function atualizarBarraHP(enemy) {
+    let larguraBase = enemy.hpBarWidth || 54;
+    let offsetY = enemy.hpBarOffsetY !== undefined ? enemy.hpBarOffsetY : -70;
+
     if (enemy.hpBarBg) {
-        enemy.hpBarBg.setPosition(enemy.x, enemy.y - 70);
+        enemy.hpBarBg.setPosition(enemy.x, enemy.y + offsetY);
     }
 
     if (enemy.hpBar) {
         let pct = enemy.health / enemy.maxHealth;
-        let barraLargura = 54 * pct;
+        let barraLargura = larguraBase * pct;
 
         let cor;
         if (pct > 0.6) cor = 0x44dd44;
@@ -251,14 +424,17 @@ function atualizarBarraHP(enemy) {
         enemy.hpBar.setFillStyle(cor);
         enemy.hpBar.setSize(Math.max(0, barraLargura), 8);
         enemy.hpBar.setPosition(
-            enemy.x - 27 + barraLargura / 2,
-            enemy.y - 70
+            enemy.x - larguraBase / 2 + barraLargura / 2,
+            enemy.y + offsetY
         );
     }
 }
 
 function applyEnemyKnockback(enemy) {
     if (!enemy || !enemy.active || !enemy.body) {
+        return;
+    }
+    if (enemy.ignoreKnockback) {
         return;
     }
 
@@ -271,7 +447,9 @@ function applyEnemyKnockback(enemy) {
     enemy.body.setVelocityX(direction * enemy.knockbackForce);
     enemy.body.setVelocityY(0);
 
-    if (enemy.anims && enemy.anims.currentAnim?.key !== "fantasma_hit") {
+    if (enemy.animHit && enemy.anims && enemy.anims.currentAnim?.key !== enemy.animHit) {
+        enemy.play(enemy.animHit);
+    } else if (!enemy.animHit && enemy.anims && enemy.anims.currentAnim?.key !== "fantasma_hit") {
         enemy.play("fantasma_hit");
     }
 
@@ -367,11 +545,113 @@ function aplicarDropInimigo() {
     }
 }
 
+function finalizarMorteInimigo(enemy, scene) {
+    // =========================
+    // LOUCURA: ao matar inimigo
+    // =========================
+    try {
+        if (
+            typeof window !== "undefined" &&
+            window.loucuraSystem &&
+            typeof window.loucuraSystem.add === "function"
+        ) {
+            let before = 0;
+            try {
+                before =
+                    typeof window.loucuraSystem.getPercent === "function"
+                        ? window.loucuraSystem.getPercent()
+                        : 0;
+            } catch (e) {}
+
+            console.log("[LOUCURA] kill enemy -> add(2). Antes:", before, {
+                enemySaveId: enemy.saveId
+            });
+
+            try {
+                window.loucuraSystem.add(2);
+            } catch (e) {
+                console.warn("[LOUCURA] erro em loucuraSystem.add(2):", e);
+            }
+
+            let after = 0;
+            try {
+                after =
+                    typeof window.loucuraSystem.getPercent === "function"
+                        ? window.loucuraSystem.getPercent()
+                        : 0;
+            } catch (e) {}
+
+            console.log("[LOUCURA] kill enemy -> add(2). Depois:", after, {
+                enemySaveId: enemy.saveId
+            });
+        } else {
+            console.warn("[LOUCURA] window.loucuraSystem não disponível no kill.", {
+                hasWindow: typeof window !== "undefined",
+                hasLoucurasystem: !!(typeof window !== "undefined" && window.loucuraSystem),
+                hasAdd: !!(typeof window !== "undefined" && window.loucuraSystem && typeof window.loucuraSystem.add === "function"),
+                enemySaveId: enemy.saveId
+            });
+        }
+    } catch (e) {
+        console.warn("[LOUCURA] erro ao chamar loucuraSystem.add no kill:", e);
+    }
+
+    let soulsDropadas = Math.floor(40 + Math.random() * 41);
+    adicionarAlmas(soulsDropadas);
+    aplicarDropInimigo();
+
+    if (enemy.saveId) {
+        SaveManager.marcarInimigoMorto(enemy.saveId);
+    }
+
+    SaveManager.salvarAuto();
+
+    spawnReforcoProximoAoPlayer(scene);
+
+    enemy.destroy();
+}
+
+function iniciarMorteInimigo(enemy, scene) {
+    if (!enemy || !enemy.active || enemy.isDying) return;
+
+    enemy.isDying = true;
+    enemy.iaEstado = "morto";
+    enemy.attackCooldown = true;
+    enemy.isAttacking = false;
+
+    if (enemy.body) {
+        enemy.body.setVelocity(0, 0);
+        enemy.body.checkCollision.none = true;
+        enemy.body.enable = false;
+    }
+
+    if (enemy.hpBar) {
+        enemy.hpBar.destroy();
+        enemy.hpBar = null;
+    }
+    if (enemy.hpBarBg) {
+        enemy.hpBarBg.destroy();
+        enemy.hpBarBg = null;
+    }
+
+    if (enemy.animDead) {
+        enemy.clearTint();
+        enemy.play(enemy.animDead, true);
+        enemy.once("animationcomplete", function(anim) {
+            if (!anim || anim.key !== enemy.animDead) return;
+            finalizarMorteInimigo(enemy, scene);
+        });
+        return;
+    }
+
+    finalizarMorteInimigo(enemy, scene);
+}
+
 //=========================
 // Aplica dano em um inimigo
 //=========================
 function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = false) {
-    if (!enemy || !enemy.active) return;
+    if (!enemy || !enemy.active || enemy.isDying) return;
 
     // ── SE É UM BOSS — delega para o Boss.takeDamage() ────────────
     // Dano base
@@ -411,84 +691,19 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
     let scene = enemy.scene;
 
     if (enemy.health <= 0) {
-    if (enemy.hpBar) enemy.hpBar.destroy();
-    if (enemy.hpBarBg) enemy.hpBarBg.destroy();
-
-    // =========================
-    // LOUCURA: ao matar inimigo
-    // =========================
-    // Você vai precisar que exista uma instância global do sistema:
-    // exemplo: window.loucuraSystem (criada no main.js).
-    try {
-        if (
-            typeof window !== "undefined" &&
-            window.loucuraSystem &&
-            typeof window.loucuraSystem.add === "function"
-        ) {
-            // Debug para confirmar fluxo kill -> add(2) -> loucura muda
-            let before = 0;
-            try {
-                before =
-                    typeof window.loucuraSystem.getPercent === "function"
-                        ? window.loucuraSystem.getPercent()
-                        : 0;
-            } catch (e) {}
-
-            console.log("[LOUCURA] kill enemy -> add(2). Antes:", before, {
-                enemySaveId: enemy.saveId
-            });
-
-            try {
-                window.loucuraSystem.add(2); // +2% por inimigo (ajustável)
-            } catch (e) {
-                console.warn("[LOUCURA] erro em loucuraSystem.add(2):", e);
-            }
-
-            let after = 0;
-            try {
-                after =
-                    typeof window.loucuraSystem.getPercent === "function"
-                        ? window.loucuraSystem.getPercent()
-                        : 0;
-            } catch (e) {}
-
-            console.log("[LOUCURA] kill enemy -> add(2). Depois:", after, {
-                enemySaveId: enemy.saveId
-            });
-        } else {
-            console.warn("[LOUCURA] window.loucuraSystem não disponível no kill.", {
-                hasWindow: typeof window !== "undefined",
-                hasLoucurasystem: !!(typeof window !== "undefined" && window.loucuraSystem),
-                hasAdd: !!(typeof window !== "undefined" && window.loucuraSystem && typeof window.loucuraSystem.add === "function"),
-                enemySaveId: enemy.saveId
-            });
-        }
-    } catch (e) {
-        console.warn("[LOUCURA] erro ao chamar loucuraSystem.add no kill:", e);
-    }
-
-    // Substitua: adicionarAlmas(50);
-    let soulsDropadas = Math.floor(40 + Math.random() * 41); // 40 a 80
-    adicionarAlmas(soulsDropadas);
-    aplicarDropInimigo();
-
-    if (enemy.saveId) {
-        SaveManager.marcarInimigoMorto(enemy.saveId);
-    }
-
-    SaveManager.salvarAuto();
-
-    spawnReforcoProximoAoPlayer(scene);
-
-    enemy.destroy();
-    return;
+        iniciarMorteInimigo(enemy, scene);
+        return;
     }
 
     // Toca animação de hit
-    enemy.play("fantasma_hit");
+    if (enemy.animHit) {
+        enemy.play(enemy.animHit);
+    } else if (!enemy.visualOnlyHitFreeze) {
+        enemy.play("fantasma_hit");
+    }
 
     scene.time.delayedCall(200, function() {
-        if (enemy.active) {
+        if (enemy.active && !enemy.isDying) {
             // Restaura a cor correta após o flash
             if (enemy.poisoned && enemy.frozen) {
                 enemy.setTint(0x9b59b6);
@@ -499,7 +714,9 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
             } else {
                 enemy.clearTint(); // sem efeito: volta ao normal
             }
-            enemy.play("fantasma_andar");
+            if (!enemy.visualOnlyHitFreeze) {
+                playEnemyAnimation(enemy, enemy.animWalk || "fantasma_andar");
+            }
         }
     });
 }
@@ -508,7 +725,7 @@ function damageEnemy(enemy, dano = null, aplicarKnockback = null, isAguaBenta = 
 // Dano ao jogador ao encostar no inimigo
 //=========================
 function hitPlayer(playerObject, enemy) {
-    if (!enemy || !enemy.active) return;
+    if (!enemy || !enemy.active || enemy.isDying) return;
 
     // Esquiva ativa: cancela o hit
     if (typeof isDodging !== "undefined" && isDodging) {
@@ -586,7 +803,7 @@ function useAguaBenta(scene) {
             }
 
             enemies.children.iterate(function(enemy) {
-                if (!enemy || !enemy.active) return;
+                if (!enemy || !enemy.active || enemy.isDying) return;
 
                 let dist = Phaser.Math.Distance.Between(
                     projectile.x, projectile.y,
@@ -599,14 +816,14 @@ function useAguaBenta(scene) {
                 checagem.destroy();
 
                 damageEnemy(enemy, 20, null, true);
-                if (!enemy.active) return;
+                if (!enemy.active || enemy.isDying) return;
 
                 if (!enemy.frozen) {
                     enemy.frozen = true;
                     enemy.setTint(0x66ccff);
 
                     scene.time.delayedCall(3000, function() {
-                        if (enemy.active) {
+                        if (enemy.active && !enemy.isDying) {
                             enemy.frozen = false;
                             if (enemy.poisoned) {
                                 enemy.setTint(0x9b59b6);
@@ -627,7 +844,7 @@ function useAguaBenta(scene) {
                         delay: 800,
                         repeat: ticksRestantes - 1,
                         callback: function() {
-                            if (!enemy || !enemy.active) {
+                            if (!enemy || !enemy.active || enemy.isDying) {
                                 poisonTimer.destroy();
                                 return;
                             }
@@ -638,7 +855,7 @@ function useAguaBenta(scene) {
                             ticksRestantes--;
 
                             if (ticksRestantes <= 0) {
-                                if (enemy.active) {
+                                if (enemy.active && !enemy.isDying) {
                                     enemy.poisoned = false;
                                     if (enemy.frozen) {
                                         enemy.setTint(0x66ccff);

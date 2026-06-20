@@ -180,3 +180,6 @@
     (18:08) Sistema de esquiva e cotra ataque integrado
     sistema de fúria integrado
     (18:50) bug final arrumado
+
+[20/06]
+    (00:05) minotauro adicionado (bug de ataque)

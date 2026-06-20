@@ -830,6 +830,10 @@ const bibliotecaVersiculos = [
     this.load.image("fantasma2", "../assets/sprites/fantasma2.png");
     this.load.image("fantasma3", "../assets/sprites/fantasma3.png");
     this.load.image("fantasma4", "../assets/sprites/fantasma4.png");
+    this.load.spritesheet("minotauro_idle", "../assets/sprites/minotauro/minotauro_idle.png", { frameWidth: 128, frameHeight: 128 });
+    this.load.spritesheet("minotauro_walk", "../assets/sprites/minotauro/minotauro_walk.png", { frameWidth: 128, frameHeight: 128 });
+    this.load.spritesheet("minotauro_attack", "../assets/sprites/minotauro/minotauro_attack.png", { frameWidth: 128, frameHeight: 128 });
+    this.load.spritesheet("minotauro_dead", "../assets/sprites/minotauro/minotauro_dead.png", { frameWidth: 128, frameHeight: 128 });
     this.load.image("fase2_fundo", "../assets/maps/fase2_fundo.png?v=1");
     this.load.image("fase2_frente", "../assets/maps/fase2_frente.png?v=1"); 
     this.load.image("bau_fechado", "../assets/sprites/chests/bau_fechado.png");
@@ -1050,6 +1054,34 @@ function create() {
     });
 
     // ── Mapa em camadas ──────────────────────────────────────
+    this.anims.create({
+        key: "minotauro_idle_anim",
+        frames: this.anims.generateFrameNumbers("minotauro_idle", { start: 0, end: 9 }),
+        frameRate: 6,
+        repeat: -1
+    });
+
+    this.anims.create({
+        key: "minotauro_walk_anim",
+        frames: this.anims.generateFrameNumbers("minotauro_walk", { start: 0, end: 11 }),
+        frameRate: 6,
+        repeat: -1
+    });
+
+    this.anims.create({
+        key: "minotauro_attack_anim",
+        frames: this.anims.generateFrameNumbers("minotauro_attack", { start: 0, end: 4 }),
+        frameRate: 4,
+        repeat: 0
+    });
+
+    this.anims.create({
+        key: "minotauro_dead_anim",
+        frames: this.anims.generateFrameNumbers("minotauro_dead", { start: 0, end: 4 }),
+        frameRate: 5,
+        repeat: 0
+    });
+
     nuvens = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "nuvens");
     nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-60);
     nuvens.setTileScale(nuvensEscala, nuvensEscala).setTint(0xaa8866);
@@ -1121,6 +1153,10 @@ function create() {
     createEnemyHorde(this, 1900, 560, 5, 140); // grupo A
     createEnemyHorde(this, 4500, 560, 7, 140); // grupo B
     createEnemyHorde(this, 6900, 560, 5, 140); // grupo C
+
+    if (!SaveManager.inimigoMorto("minotauro_teste_01")) {
+        createMinotauro(this, 2850, 560, 2700, 3000, "minotauro_teste_01");
+    }
 
     this.physics.add.collider(enemies, ground);
     platforms.forEach(p => this.physics.add.collider(enemies, p));
@@ -3407,6 +3443,34 @@ function atualizarSomDePasso(scene, estaAndandoNoChao, intervaloMs, deltaSegundo
 
 function aplicarHitStop(scene, inimigosAtingidos, duracaoMs) {
     if (gamePaused) return;
+
+    let visualOnlyHitFreeze = inimigosAtingidos.length > 0 &&
+        inimigosAtingidos.every(enemy => enemy && enemy.visualOnlyHitFreeze);
+
+    if (visualOnlyHitFreeze) {
+        if (player.anims) player.anims.pause();
+
+        inimigosAtingidos.forEach(function(enemy) {
+            if (enemy && enemy.active && enemy.anims) enemy.anims.pause();
+        });
+
+        setTimeout(function() {
+            if (!gamePaused && player.anims) player.anims.resume();
+
+            inimigosAtingidos.forEach(function(enemy) {
+                if (enemy && enemy.active && enemy.anims && !gamePaused) {
+                    enemy.anims.resume();
+                }
+            });
+
+            inimigosAtingidos.forEach(function(enemy) {
+                if (enemy && enemy.active) {
+                    damageEnemy(enemy);
+                }
+            });
+        }, duracaoMs);
+        return;
+    }
 
     scene.physics.pause();
     if (player.anims) player.anims.pause();

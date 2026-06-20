@@ -218,3 +218,4 @@ Adições atuais:
 
 adições imediatas
 -> ataque frame 6 ataque 3 inverso
+-> minotauro com problema para atacar
