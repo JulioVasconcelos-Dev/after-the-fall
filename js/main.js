@@ -640,6 +640,71 @@ function encerrarJogoDefinitivamente() {
     });
 }
 
+// =========================================================================
+// ADICIONE AQUI: FUNÇÃO DA TELA DE MORTE (SEM SOM - PARA TESTES)
+// =========================================================================
+function mostrarTelaDeMorte(cena) {
+    if (cena.jogadorMorto) return;
+    cena.jogadorMorto = true;
+
+    if (cena.physics && cena.physics.world) {
+        cena.physics.world.pause();
+    }
+    
+    // Altera a cor global do player para vermelho se ele existir na cena
+    if (typeof player !== 'undefined' && player) {
+        player.setTint(0xff0000);
+        player.anims.pause();
+    }
+
+    var larg = cena.cameras.main.width;
+    var alt = cena.cameras.main.height;
+
+    // Fundo escuro avermelhado (Alpha inicial 0 para fade)
+    let fundoMorte = cena.add.rectangle(larg / 2, alt / 2, larg, alt, 0x110000, 0);
+    fundoMorte.setDepth(100000).setScrollFactor(0);
+
+    cena.tweens.add({
+        targets: fundoMorte,
+        fillAlpha: 0.85,
+        duration: 1500,
+        ease: 'Linear',
+        onComplete: () => {
+            // Texto de Impacto
+            let textoMorte = cena.add.text(larg / 2, alt / 2 - 40, 'A LOUCURA TE CONSUMIU...', {
+                fontSize: '40px',
+                fill: '#ff0000',
+                fontFamily: 'Courier New',
+                fontWeight: 'bold'
+            }).setOrigin(0.5).setDepth(100001).setScrollFactor(0);
+
+            // Instrução de retorno ao Checkpoint
+            let textoRenascer = cena.add.text(larg / 2, alt / 2 + 60, 'Pressione ENTER para voltar ao Checkpoint', {
+                fontSize: '18px',
+                fill: '#ffffff',
+                fontFamily: 'Arial',
+                backgroundColor: '#000000a0',
+                padding: { x: 12, y: 6 }
+            }).setOrigin(0.5).setDepth(100001).setScrollFactor(0);
+
+            cena.tweens.add({
+                targets: textoRenascer,
+                alpha: 0,
+                duration: 800,
+                yoyo: true,
+                repeat: -1
+            });
+
+            // Reinicia a cena ao apertar ENTER
+            cena.input.keyboard.once('keydown-ENTER', () => {
+                cena.jogadorMorto = false; // Reseta a trava antes de reiniciar
+                cena.scene.restart(); 
+            });
+        }
+    });
+}
+// =========================================================================
+
 // ========================================================================
 // CONFIGURAÇÃO DO PHASER ATUALIZADA
 // ========================================================================
@@ -1674,12 +1739,8 @@ function create() {
         }
     });
 
-    // =========================================================================
-    // NOVO INJETADO: Bloqueio do Início do Jogo e Overlay de Mapeamento de Controles
-    // =========================================================================
-    // =========================================================================
-    // NOVO INJETADO: Bloqueio do Início do Jogo e Overlay de Mapeamento de Controles
-    // =========================================================================
+
+
     this.jogoIniciado = false; // Define que o jogo está esperando a tela fechar
 
     // Pausa a física logo no nascimento do mapa
@@ -3249,11 +3310,116 @@ function closePauseMenu() {
 }
 
 
+
 //=========================
-// Reinicia o jogador ao morrer
+// Reinicia o jogador ao morrer (Com Delay para Futura Animação)
 //=========================
 function respawnPlayer() {
-        playerIsAttacking = false;
+    // 1. Localiza a cena de gameplay que está ativa no momento
+    let cenaAtual = null;
+    try {
+        if (game && game.scene) {
+            cenaAtual = game.scene.getScenes(true).find(s => s.sys.settings.key === "CenaJogo" || s.sys.settings.key === "Fase2Scene");
+        }
+    } catch(e) { console.error(e); }
+
+    // 2. Se encontrou a cena, inicia os preparativos de morte NO ATO do impacto
+    if (cenaAtual && !cenaAtual.jogadorMorto) {
+        cenaAtual.jogadorMorto = true;
+
+        // Trava os comandos físicos imediatos para o jogador não andar durante a animação
+        if (player) {
+            if (player.body) player.body.setVelocity(0, 0);
+            
+            // -----------------------------------------------------------------
+            // [ESPAÇO PARA SUA ANIMAÇÃO FUTURA]
+            // Quando tiver o sprite de morte, você vai substituir a linha abaixo por:
+            // player.play("sua_animacao_de_morte");
+            // -----------------------------------------------------------------
+            if (player.anims) player.anims.pause(); 
+            player.setTint(0xff0000); // Pinta de vermelho temporariamente
+        }
+
+        // =====================================================================
+        // CONFIGURAÇÃO DO DELAY: Ajuste o valor '1500' (em milissegundos) 
+        // para o tempo de duração exato que a sua animação de morte vai ter!
+        // =====================================================================
+        cenaAtual.time.delayedCall(1500, () => {
+            
+            // Pausa a física do mundo apenas DEPOIS que a animação acabou
+            if (cenaAtual.physics && cenaAtual.physics.world) {
+                cenaAtual.physics.world.pause();
+            }
+
+            var larg = cenaAtual.cameras.main.width;
+            var alt = cenaAtual.cameras.main.height;
+
+            // Corta para o fundo PRETO ABSOLUTO cobrindo tudo
+            let fundoMorte = cenaAtual.add.rectangle(larg / 2, alt / 2, larg, alt, 0x000000, 1);
+            fundoMorte.setDepth(200000).setScrollFactor(0);
+
+            // Cria os textos de Game Over por cima do breu
+            let textoMorte = cenaAtual.add.text(larg / 2, alt / 2 - 40, 'A LOUCURA TE CONSUMIU...', {
+                fontSize: '40px',
+                fill: '#ff0000',
+                fontFamily: 'Courier New',
+                fontWeight: 'bold'
+            }).setOrigin(0.5).setDepth(200001).setScrollFactor(0);
+
+            let textoRenascer = cenaAtual.add.text(larg / 2, alt / 2 + 60, 'Pressione ENTER para voltar ao Checkpoint', {
+                fontSize: '18px',
+                fill: '#ffffff',
+                fontFamily: 'Arial',
+                backgroundColor: '#111111',
+                padding: { x: 12, y: 6 }
+            }).setOrigin(0.5).setDepth(200001).setScrollFactor(0);
+
+            // Transição suave apenas nas letras
+            textoMorte.setAlpha(0);
+            textoRenascer.setAlpha(0);
+
+            cenaAtual.tweens.add({
+                targets: [textoMorte, textoRenascer],
+                alpha: 1,
+                duration: 500,
+                ease: 'Linear',
+                onComplete: () => {
+                    cenaAtual.tweens.add({
+                        targets: textoRenascer,
+                        alpha: 0.2,
+                        duration: 800,
+                        yoyo: true,
+                        repeat: -1
+                    });
+                }
+            });
+
+            // 3. AGUARDA O ENTER PARA RENASCER
+            cenaAtual.input.keyboard.once('keydown-ENTER', () => {
+                fundoMorte.destroy();
+                textoMorte.destroy();
+                textoRenascer.destroy();
+                
+                cenaAtual.jogadorMorto = false;
+
+                if (cenaAtual.physics && cenaAtual.physics.world) {
+                    cenaAtual.physics.world.resume();
+                }
+
+                // Move o jogador e cura
+                executarLogicaDeRespawnReal();
+            });
+
+        }, [], this);
+
+    } else if (!cenaAtual) {
+        executarLogicaDeRespawnReal();
+    }
+}
+
+// Suas regras nativas de checkpoint e HUD permanecem aqui embaixo intocadas
+function executarLogicaDeRespawnReal() {
+    playerIsAttacking = false;
     comboStep = 0;
     comboQueued = false;
     if (comboResetTimer) {
@@ -3272,8 +3438,6 @@ function respawnPlayer() {
 
     let respawn = SaveManager.getRespawnPoint();
 
-    // Se estiver na Fase 2, sempre reseta para o início da fase (canto esquerdo).
-    // Mantém checkpoint funcionando em fases diferentes.
     try {
         const fase2 = game && game.scene ? game.scene.getScene("Fase2Scene") : null;
         if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
@@ -3288,11 +3452,8 @@ function respawnPlayer() {
         player.setPosition(respawn.x, respawn.y);
     }
 
-
     player.body.setVelocity(0, 0);
 
-    // Se o player respawnar durante a Fase 2, reinicia o boss:
-    // vida cheia e volta ao spawn inicial da Fase 2.
     try {
         const fase2 = game && game.scene ? game.scene.getScene("Fase2Scene") : null;
         if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
@@ -3301,7 +3462,6 @@ function respawnPlayer() {
                 if (sp && typeof sp.x === "number" && typeof sp.y === "number") {
                     window.__bossFase2.resetToSpawn(sp.x, sp.y);
                 } else {
-                    // Fallback: tenta reset sem coordenadas (caso o Boss já tenha groundY/spawn fixo)
                     window.__bossFase2.resetToSpawn();
                 }
             }
