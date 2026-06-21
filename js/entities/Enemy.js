@@ -5,15 +5,17 @@
 // ============================================================
 
 const MINOTAURO_CONFIG = {
-    maxHealth: 520, // VIDA DO MINOTAURO: edite este valor
-    damage: 35,    // DANO DO MINOTAURO: edite este valor
+    maxHealth: 520,      // ← HP do Minotauro padrão — altere aqui
+    damage: 35,          // ← Dano do Minotauro padrão — altere aqui
     speed: 48,
     displaySize: 185,
     detectRange: 430,
     attackRange: 125,
     attackRangeY: 125,
-    attackDelayMin: 500,
-    attackDelayMax: 2000
+    attackDelayMin: 3000,
+    attackDelayMax: 7000,
+    soulsMin: 150, // ← Almas mínimas dropadas — altere aqui
+    soulsMax: 150  // ← Almas máximas dropadas — altere aqui (igual ao min = valor fixo)
 };
 
 //=========================
@@ -81,12 +83,11 @@ function createMinotauro(scene, x, y, patrolMinX, patrolMaxX, saveId) {
 
     scene.physics.add.existing(enemy);
 
-    enemy.body.setAllowGravity(false);
+    enemy.body.setAllowGravity(true);
     enemy.body.setImmovable(false);
     enemy.body.setCollideWorldBounds(true);
-    enemy.body.setSize(0, 0);
-    enemy.body.setOffset(0, 0);
-    enemy.body.checkCollision.none = true;
+    enemy.body.setSize(70, 100, false);
+    enemy.body.setOffset(29, 28);
 
     enemy.enemyType = "minotauro";
     enemy.spawnY = y;
@@ -102,6 +103,8 @@ function createMinotauro(scene, x, y, patrolMinX, patrolMaxX, saveId) {
     enemy.damage = MINOTAURO_CONFIG.damage;
     enemy.soulsMin = MINOTAURO_CONFIG.soulsMin;
     enemy.soulsMax = MINOTAURO_CONFIG.soulsMax;
+    enemy.useGravity = true;
+    enemy.deathLingerMs = 2500; // tempo em ms que o último frame fica visível após a morte
 
     enemy.poisoned = false;
     enemy.frozen = false;
@@ -273,8 +276,10 @@ function updateEnemies() {
         // Congelado pela água benta — para tudo
         if (enemy.frozen) {
             enemy.body.setVelocityX(0);
-            enemy.body.setVelocityY(0);
-            enemy.setPosition(enemy.x, enemy.spawnY);
+            if (!enemy.useGravity) {
+                enemy.body.setVelocityY(0);
+                enemy.setPosition(enemy.x, enemy.spawnY);
+            }
             atualizarBarraHP(enemy);
             return;
         }
@@ -307,7 +312,7 @@ function updateEnemies() {
             }
 
             enemy.body.setVelocityX(enemy.speed * enemy.direction);
-            enemy.body.setVelocityY(0);
+            if (!enemy.useGravity) enemy.body.setVelocityY(0);
             setEnemyFacing(enemy, enemy.direction);
 
             playEnemyAnimation(enemy, enemy.animWalk || "fantasma_andar");
@@ -328,7 +333,7 @@ function updateEnemies() {
             // Persegue o jogador — vai na direção dele
             let direcao = distX > 0 ? 1 : -1;
             enemy.body.setVelocityX(enemy.speed * (enemy.chaseSpeedMultiplier || 1.4) * direcao);
-            enemy.body.setVelocityY(0);
+            if (!enemy.useGravity) enemy.body.setVelocityY(0);
             setEnemyFacing(enemy, direcao);
 
             playEnemyAnimation(enemy, enemy.animWalk || "fantasma_andar");
@@ -337,7 +342,7 @@ function updateEnemies() {
 
             // Para de se mover ao atacar
             enemy.body.setVelocityX(0);
-            enemy.body.setVelocityY(0);
+            if (!enemy.useGravity) enemy.body.setVelocityY(0);
 
             // Transição: jogador saiu do alcance de ataque → perseguição
             // Transição: jogador saiu do alcance de ataque → perseguição
@@ -353,7 +358,7 @@ function updateEnemies() {
             setEnemyFacing(enemy, direcaoAtaque);
 
             if (enemy.isAttacking) {
-                enemy.setPosition(enemy.x, enemy.spawnY); // trava Y durante ataque
+                if (!enemy.useGravity) enemy.setPosition(enemy.x, enemy.spawnY);
                 atualizarBarraHP(enemy);
                 return;
             }
@@ -365,7 +370,7 @@ function updateEnemies() {
 
                 if (enemy.scene.time.now < enemy.attackReadyAt) {
                     playEnemyAnimation(enemy, enemy.animIdle || enemy.animWalk || "fantasma_andar");
-                    enemy.setPosition(enemy.x, enemy.spawnY); // trava Y durante espera
+                    if (!enemy.useGravity) enemy.setPosition(enemy.x, enemy.spawnY);
                     atualizarBarraHP(enemy);
                     return;
                 }
@@ -417,8 +422,10 @@ function updateEnemies() {
             }
         }
 
-        // Trava o Y do fantasma
-        enemy.setPosition(enemy.x, enemy.spawnY);
+        // Trava o Y para inimigos sem gravidade (fantasmas)
+        if (!enemy.useGravity) {
+            enemy.setPosition(enemy.x, enemy.spawnY);
+        }
 
         // Atualiza barra de HP
         atualizarBarraHP(enemy);
@@ -663,7 +670,16 @@ function iniciarMorteInimigo(enemy, scene) {
         enemy.play(enemy.animDead, true);
         enemy.once("animationcomplete", function(anim) {
             if (!anim || anim.key !== enemy.animDead) return;
-            finalizarMorteInimigo(enemy, scene);
+            let lingerMs = enemy.deathLingerMs || 0;
+            if (lingerMs > 0) {
+                scene.time.delayedCall(lingerMs, function() {
+                    if (enemy && enemy.active) {
+                        finalizarMorteInimigo(enemy, scene);
+                    }
+                });
+            } else {
+                finalizarMorteInimigo(enemy, scene);
+            }
         });
         return;
     }

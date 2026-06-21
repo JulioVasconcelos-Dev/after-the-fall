@@ -186,3 +186,7 @@
     (12:22) bug do minotauro arrumado, atacando normalmente e dropando almas
     player atacando dos dois lados
     (16:20) sistema de esquiva ajustado e knockback do boss ajustado também
+
+[21/06]
+    (12:54) animações de pulo e minotauro ajustado
+    (16:40) fase 2 arrumada

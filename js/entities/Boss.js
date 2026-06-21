@@ -37,7 +37,7 @@ class Boss {
         this._freezeTimer = null;
 
         // ── KNOCKBACK ─────────────────────────────────────────
-        this.knockbackForce = 200;  // Agora o Boss desliza suavemente ao sofrer dano
+        this.knockbackForce = 300;  // Agora o Boss desliza suavemente ao sofrer dano
         this.stunDuration = 200;   // Recuperação mais rápida para manter a pressão
         this._isStunned = false;
         this._knockbackVelocityX = 0;
@@ -46,6 +46,8 @@ class Boss {
         this.attackCooldownMs = 1400;
         this.telegraphMs = 700;
         this._attackScheduled = false;   // previne double-scheduling
+        this._attackHitDealt = false;    // previne dano duplo por ciclo de ataque
+        this._attackImpactFrame = 2;     // frame de impacto visual (0-based) — ajuste conforme sprite
 
         // ── ATAQUE SECUNDÁRIO (BOLA ROXA / VENENO NO PLAYER) ─────────
         this._purpleBallDecisionCooldownMs = 3000; // decide a cada 3s
@@ -101,7 +103,25 @@ class Boss {
         // Garante hitbox alinhada já no frame inicial (boss_1 pode ser imagem sem animKey)
         this._rebuildBossBodyHitbox();
 
-        // ── FÍSICA DO BOSS ─────────────────────────────────────
+        // ── SINCRONIZAÇÃO DO DANO COM O FRAME VISUAL DE IMPACTO ──────
+        // Dano é aplicado via animationupdate no estado TELEGRAPHING,
+        // sincronizado com o frame visual de impacto da animação de ataque.
+        this.sprite.on('animationupdate', (anim, frame) => {
+            if (this.isDead || this.isTransforming || this._attackHitDealt) return;
+            if (this.state !== "TELEGRAPHING") return;
+            if (!this._animAtaqueCurto || anim.key !== this._animAtaqueCurto) return;
+            if (frame.index !== this._attackImpactFrame) return;
+
+            this._attackHitDealt = true;
+
+            const dX = Math.abs(player.x - this.sprite.x);
+            const dY = Math.abs(player.y - this.sprite.y);
+            if (dX < this.attackRange && dY < 130) {
+                hitPlayer(player, this.sprite);
+            }
+        });
+
+        // ── FÍSICA DO BOSS ─────────────────────────────────────────
         // setMaxVelocity: limita velocidade de queda para evitar tunelamento
         this.sprite.body.setMaxVelocity(300, 800);
 
@@ -370,9 +390,10 @@ class Boss {
                 // ataque curto
                 this._swapBossAnim(this._animAtaqueCurto);
 
-                // Só agenda uma vez
+                // Só agenda uma vez por ciclo de ataque
                 if (!this._attackScheduled) {
                     this._attackScheduled = true;
+                    this._attackHitDealt = false; // reset: novo ciclo de ataque
                     this.scene.time.delayedCall(this.telegraphMs, () => {
                         if (this.isDead) return;
                         this.sprite.clearTint();
@@ -383,10 +404,6 @@ class Boss {
                 break;
 
             case "ATTACK":
-                // Executa ataque
-                let dXa = Math.abs(player.x - this.sprite.x);
-                let dYa = Math.abs(player.y - this.sprite.y);
-                
                 this._swapBossAnim(this._animAtaqueCurto);
 
                 // =========================================================
@@ -398,10 +415,6 @@ class Boss {
                     alcanceEfetivoX += 160; 
                 }
                 // =========================================================
-
-                if (dXa < alcanceEfetivoX && dYa < 130) {
-                    hitPlayer(player, this.sprite);
-                }
                 
                 this.state = "COOLDOWN";
                 this._swapBossAnim(this._animResp);

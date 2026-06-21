@@ -51,7 +51,7 @@ const FURY_DANO_MULTIPLICADOR = 1.5;
 // 25 mobs no total: 15 fixos no mapa + 10 neste "pool",
 // que spawnam perto do player a cada inimigo morto até esgotar.
 // =========================
-let enemySpawnPoolRemaining = 10;
+let enemySpawnPoolRemaining = 0;
 const REFORCO_CHANCE = 0.5; // 50% de chance de spawnar reforço a cada mob morto
 const REFORCO_DISTANCIA_MIN = 220;
 const REFORCO_DISTANCIA_MAX = 380;
@@ -843,6 +843,8 @@ const bibliotecaVersiculos = [
     this.load.spritesheet("player_ataque1", "../assets/sprites/player/ataque_1.png", { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet("player_ataque2", "../assets/sprites/player/ataque_2.png", { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
+    this.load.spritesheet("player_jump",  "../assets/sprites/player/player_jump.png",  { frameWidth: 80, frameHeight: 80 });
+    this.load.spritesheet("player_jump2", "../assets/sprites/player/player_jump2.png", { frameWidth: 80, frameHeight: 80 });
     this.load.audio("sfx_espada", "../assets/sounds/sword.mp3");
     this.load.audio("sfx_passo", "../assets/sounds/step.mp3");
     this.load.audio("som_vento", "../assets/sounds/vento.mp3");
@@ -947,7 +949,10 @@ function loadingCreate() {
                                 return;
                             }
                             
-                            // SE FOR NOVO JOGO (Sem parâmetros de load na URL): Força ir para a Cutscene!
+                            // SE FOR NOVO JOGO (Sem parâmetros de load na URL): Reseta estado e vai para a Cutscene!
+                            localStorage.clear();
+                            SaveManager.estadoAtual = { openedChests: {}, deadEnemies: {}, checkpoint: null };
+                            SaveManager.estadoPendente = null;
                             this.scene.stop("CenaLoading");
                             this.scene.start("CenaCutscene");
 
@@ -1027,6 +1032,33 @@ function create() {
         frameRate: 14,
         repeat: -1
     });
+
+    this.anims.create({
+        key: "jump_subindo",
+        frames: this.anims.generateFrameNumbers("player_jump", { start: 0, end: 3 }),
+        frameRate: 12,
+        repeat: 0
+    });
+    this.anims.create({
+        key: "jump_caindo",
+        frames: this.anims.generateFrameNumbers("player_jump", { start: 4, end: 7 }),
+        frameRate: 10,
+        repeat: 0
+    });
+    this.anims.create({
+        key: "jump2_subindo",
+        frames: this.anims.generateFrameNumbers("player_jump2", { start: 0, end: 4 }),
+        frameRate: 14,
+        repeat: 0
+    });
+    this.anims.create({
+        key: "jump2_caindo",
+        frames: this.anims.generateFrameNumbers("player_jump2", { start: 5, end: 8 }),
+        frameRate: 10,
+        repeat: 0
+    });
+
+    // ── Animações dos inimigos ───────────────────────────────
 
     // ── Animações dos inimigos ───────────────────────────────
     this.anims.create({
@@ -1147,15 +1179,46 @@ function create() {
     // ── Inimigos ─────────────────────────────────────────────
     enemies = this.physics.add.group();
 
-    // 15 mobs fixos, distribuídos ao longo do mapa (x: 40 a 8195)
-    // + 10 mobs de reforço (enemySpawnPoolRemaining) que aparecem
-    // perto do player conforme mata os fixos.
-    createEnemyHorde(this, 1900, 560, 5, 140); // grupo A
-    createEnemyHorde(this, 4500, 560, 7, 140); // grupo B
-    createEnemyHorde(this, 6900, 560, 5, 140); // grupo C
+    // ── HORDA 1 — x=1900 ────────────────────────────────────────
+    // Quantidade de fantasmas: altere o 3º parâmetro (atual: 3)
+    createEnemyHorde(this, 1900, 560, 5, 140);
 
+    // ── ENTRE HORDA 1 E HORDA 2 — Minotauro padrão ──────────────
+    // (inimigo existente, saveId mantido para não quebrar saves)
     if (!SaveManager.inimigoMorto("minotauro_teste_01")) {
-        createMinotauro(this, 2850, 560, 2700, 3000, "minotauro_teste_01");
+        let m1 = createMinotauro(this, 2850, 548, 2700, 3000, "minotauro_teste_01");
+        console.log("[MINOTAURO] #1 Criado em", m1?.x, m1?.y, "| Body:", m1?.body?.width, "x", m1?.body?.height, "| BodyY:", m1?.body?.y?.toFixed(1), "| BodyBottom:", (m1?.body?.y + m1?.body?.height)?.toFixed(1));
+    } else {
+        console.log("[MINOTAURO] #1 BLOQUEADO pelo SaveManager (minotauro_teste_01 morto)");
+    }
+
+    // ── HORDA 2 — x=4500 ────────────────────────────────────────
+    // Quantidade de fantasmas: altere o 3º parâmetro (atual: 3)
+    createEnemyHorde(this, 4500, 560, 5, 140);
+
+    // ── FINAL DA HORDA 2 — Minotauro especial (HP +100) ─────────
+    if (!SaveManager.inimigoMorto("minotauro_h2_chefe")) {
+        let minoH2 = createMinotauro(this, 5300, 548, 5150, 5450, "minotauro_h2_chefe");
+        minoH2.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra — altere o +100
+        minoH2.health    = MINOTAURO_CONFIG.maxHealth + 100;
+    }
+
+    // ── HORDA 3 — x=6900 ────────────────────────────────────────
+    // Quantidade de fantasmas: altere o 3º parâmetro (atual: 5)
+    createEnemyHorde(this, 6900, 560, 5, 140);
+
+    // ── FINAL DA HORDA 3 — 2 Minotauros especiais (HP+100, Dano+10)
+    if (!SaveManager.inimigoMorto("minotauro_h3_chefe_01")) {
+        let minoH3a = createMinotauro(this, 7500, 548, 7350, 7650, "minotauro_h3_chefe_01");
+        minoH3a.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra — altere o +100
+        minoH3a.health    = MINOTAURO_CONFIG.maxHealth + 100;
+        minoH3a.damage    = MINOTAURO_CONFIG.damage + 10;     // Dano extra — altere o +10
+    }
+    if (!SaveManager.inimigoMorto("minotauro_h3_chefe_02")) {
+        let minoH3b = createMinotauro(this, 7700, 548, 7550, 7850, "minotauro_h3_chefe_02");
+        minoH3b.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra — altere o +100
+        minoH3b.health    = MINOTAURO_CONFIG.maxHealth + 100;
+        minoH3b.damage    = MINOTAURO_CONFIG.damage + 10;     // Dano extra — altere o +10
     }
 
     this.physics.add.collider(enemies, ground);
@@ -1916,16 +1979,40 @@ if (!isDodging) player.body.setVelocityX(0);
         player.body.setVelocityX(-speed);
         player.setFlipX(true);
         playerDirection = -1;
-        if (canRun) player.play("run", true);
-        else player.play("walk", true);
+        if (player.body.blocked.down) {
+            if (canRun) player.play("run", true);
+            else player.play("walk", true);
+        }
     } else if (movingRight) {
         player.body.setVelocityX(speed);
         player.setFlipX(false);
         playerDirection = 1;
-        if (canRun) player.play("run", true);
-        else player.play("walk", true);
+        if (player.body.blocked.down) {
+            if (canRun) player.play("run", true);
+            else player.play("walk", true);
+        }
     } else {
-        if (player.anims.currentAnim?.key !== "idle") player.play("idle", true);
+        if (player.body.blocked.down) {
+            if (player.anims.currentAnim?.key !== "idle") player.play("idle", true);
+        }
+    }
+
+    // Animação de pulo — sobrescreve idle/walk/run quando player está no ar
+    if (!playerIsAttacking && !isDodging && !player.body.blocked.down) {
+        const velY = player.body.velocity.y;
+        if (jumpCount === 2) {
+            if (velY < 0) {
+                if (player.anims.currentAnim?.key !== "jump2_subindo") player.play("jump2_subindo");
+            } else {
+                if (player.anims.currentAnim?.key !== "jump2_caindo") player.play("jump2_caindo");
+            }
+        } else {
+            if (velY < 0) {
+                if (player.anims.currentAnim?.key !== "jump_subindo") player.play("jump_subindo");
+            } else {
+                if (player.anims.currentAnim?.key !== "jump_caindo") player.play("jump_caindo");
+            }
+        }
     }
 
     if (!playerIsAttacking) {
