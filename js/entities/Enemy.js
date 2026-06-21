@@ -5,15 +5,15 @@
 // ============================================================
 
 const MINOTAURO_CONFIG = {
-    maxHealth: 520,      // ← HP do Minotauro padrão — altere aqui
+    maxHealth: 620,      // ← HP do Minotauro padrão — altere aqui
     damage: 35,          // ← Dano do Minotauro padrão — altere aqui
     speed: 48,
     displaySize: 185,
     detectRange: 430,
     attackRange: 125,
     attackRangeY: 125,
-    attackDelayMin: 3000,
-    attackDelayMax: 7000,
+    attackDelayMin: 2000,
+    attackDelayMax: 4000,
     soulsMin: 150, // ← Almas mínimas dropadas — altere aqui
     soulsMax: 150  // ← Almas máximas dropadas — altere aqui (igual ao min = valor fixo)
 };

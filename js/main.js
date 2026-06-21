@@ -1,6 +1,6 @@
 let player; //player
 let voicesText = null; // 10%: texto acima da cabeça do player (segue o jogador)
- // =========================
+// =========================
 // LOUCURA (System)
 // =========================
 let cursors;
@@ -32,7 +32,7 @@ const DODGE_VELOCIDADE = 500;
 const DODGE_DURACAO_MS = 280;
 const DODGE_COOLDOWN_MS = 750;
 const DODGE_STAMINA_CUSTO = 30;
-const PERFECT_DODGE_JANELA_MS = 900;
+const PERFECT_DODGE_JANELA_MS = 1200;
 const COUNTER_ATTACK_DURACAO_MS = 1800;
 const COUNTER_ATTACK_MULTIPLICADOR = 2.5;
 

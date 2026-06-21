@@ -218,8 +218,6 @@ Adições atuais:
 
 adições imediatas
 -> jogo pesado
--> minotauro ter que nascer na mesma altura do player
--> ultimo frame do minotauro_dead permanecer por alguns segundos e desaparecer depois
 -> sincronizar ataque do boss final pois parece estar dessincronizado dificultando a esquiva
 -> adicionar animação de pulo e pulo duplo (player_jump e player_jump2) 
 -> fazer o jogo ser um executável
