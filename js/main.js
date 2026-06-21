@@ -987,6 +987,7 @@ function preload() {
         frameWidth: 80,
         frameHeight: 80
     });
+    this.load.image("tela_controles", "../assets/sprites/mapeamento_controles.png");
 }
 //========================================================================
 function create() {
@@ -1116,7 +1117,7 @@ function create() {
     this.physics.add.existing(ground, true);
 
     // ── Player ───────────────────────────────────────────────
-// Se existir um estado pendente (save carregado), nasce na posição salva
+    // Se existir um estado pendente (save carregado), nasce na posição salva
     var _posInicial = { x: 120, y: 560 };
     if (
         typeof SaveManager !== "undefined" &&
@@ -1184,7 +1185,7 @@ function create() {
     this.cameras.main.setBounds(0, 0, FASE1_LARGURA_VISUAL, 640);
     this.cameras.main.roundPixels = true;
     this.cameras.main.followOffset.set(-50, 30);
-// ─────────────────────────────────────────────────────────────────
+    // ─────────────────────────────────────────────────────────────────
 
     // ── Teclado ──────────────────────────────────────────────
     cursors = this.input.keyboard.addKeys({
@@ -1406,11 +1407,9 @@ function create() {
         voicesText.setScrollFactor(0);
     } catch (e) {}
 
-let audioCtx = null;
+    let audioCtx = null;
 
     function ensureAudioEnabled() {
-
-
         // Chrome: WebAudio só toca depois de interação do usuário.
         try {
             if (!audioCtx) {
@@ -1444,10 +1443,6 @@ let audioCtx = null;
             filter.frequency.setValueAtTime(420 + Math.random() * 300, now);
             filter.Q.setValueAtTime(6 + Math.random() * 6, now);
 
-            // AUMENTO DO VOLUME (som mais alto no Chrome)
-            // - subida mais rápida
-            // - pico maior
-            // - decaimento um pouco mais lento
             gain.gain.setValueAtTime(0.0001, now);
             gain.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
@@ -1467,12 +1462,9 @@ let audioCtx = null;
     try {
         window.loucuraSystem = new LoucuraSystem({
             hud: {
-            setLoucuraPercent: function (percent) {
-
-
+                setLoucuraPercent: function (percent) {
                     let hudFrame = document.getElementById("hud-jogo");
                     if (!hudFrame || !hudFrame.contentWindow) {
-                        // retry curto caso o iframe ainda não carregou
                         try {
                             window.setTimeout(() => {
                                 let hf = document.getElementById("hud-jogo");
@@ -1484,8 +1476,6 @@ let audioCtx = null;
                         return;
                     }
 
-
-                    // Debug ponte HUD
                     try {
                         console.log("[LOUCURA] HUD setLoucuraPercent chamado:", {
                             percent,
@@ -1504,21 +1494,11 @@ let audioCtx = null;
                         hudFrame.contentWindow.atualizarLoucura
                     ) {
                         hudFrame.contentWindow.atualizarLoucura(percent);
-                        console.log(
-    "HUD Atualizada:",
-    percent,
-    document.getElementById("hud-jogo")
-        ?.contentWindow
-        ?.document
-        ?.getElementById("barra-loucura")
-        ?.style.width
-);
                     }
                 }
             },
             getScene: () => this,
             onEvent: (type, payload) => {
-                // 45%: gameplay errado -> bloqueios reais em botões
                 if (type === "loucura_45_block_attack") {
                     loucuraBlockAttackAt = Date.now() + (payload && payload.durationMs ? payload.durationMs : 650);
                     return;
@@ -1533,15 +1513,11 @@ let audioCtx = null;
                     return;
                 }
 
-                // 10%: vozes humanas (frases acima da cabeça + som)
                 if (type === "voices_human") {
-
                     try {
-                        const CHANCE_APARECER = 1.0; // mantém teste
-                        const COOLDOWN_MS = 50000 + Math.random() * 30000; // entre 50s e 80s
+                        const CHANCE_APARECER = 1.0;
+                        const COOLDOWN_MS = 50000 + Math.random() * 30000;
 
-
-                        // Estado simples de cooldown por evento + controle de duração do sussurro
                         if (window.__loucaVoicesHumanNextAllowedTimeMs == null) {
                             window.__loucaVoicesHumanNextAllowedTimeMs = 0;
                         }
@@ -1554,8 +1530,6 @@ let audioCtx = null;
                             return;
                         }
 
-
-                        // Probabilidade: mesmo que o sistema chame, nem sempre exibe
                         if (Math.random() > CHANCE_APARECER) {
                             return;
                         }
@@ -1563,15 +1537,11 @@ let audioCtx = null;
                         window.__loucaVoicesHumanNextAllowedTimeMs = nowMs + COOLDOWN_MS;
 
                         if (voicesText) {
-                            const frase =
-                                voicesFrases[Math.floor(Math.random() * voicesFrases.length)];
-
+                            const frase = voicesFrases[Math.floor(Math.random() * voicesFrases.length)];
                             voicesText.setText(frase);
                             voicesText.setVisible(true);
-                            // posição vai ser atualizada no update() usando scroll da câmera
                         }
 
-                        // Som/voz das frases: substituir por asset "Sussuro.mp3"
                         try {
                             const src = '../assets/sprites/Sussuro.mp3?v=1';
 
@@ -1582,20 +1552,15 @@ let audioCtx = null;
                             }
 
                             const a = window.__loucaSussuroAudio;
-
-                            // Duração um pouco maior e com "fade out" pra não ficar seco
-                            const PLAY_MS = 2600 + Math.random() * 900; // ~2.6s..3.5s
-                            const FADE_OUT_MS = 550 + Math.random() * 350; // ~0.55s..0.9s
+                            const PLAY_MS = 2600 + Math.random() * 900;
+                            const FADE_OUT_MS = 550 + Math.random() * 350;
 
                             const now = Date.now();
                             window.__loucaSussuroStopAtMs = now + PLAY_MS;
                             window.__loucaSussuroFadeOutAtMs = now + Math.max(0, PLAY_MS - FADE_OUT_MS);
 
-                            // Aleatorizar o começo do áudio
-                            // (range maior pra variar o trecho inicial)
-                            const START_RANGE_SEC = 5.0; // começa em 0..5s
+                            const START_RANGE_SEC = 5.0;
 
-                            // Evita "saltos" de volume quando a frase disparar várias vezes
                             try { a.pause(); } catch (e) {}
                             a.currentTime = 0;
 
@@ -1604,17 +1569,13 @@ let audioCtx = null;
 
                             const tryPlay = () => {
                                 const startAt = Math.random() * START_RANGE_SEC;
-                                try {
-                                    a.currentTime = startAt;
-                                } catch (e) {}
+                                try { a.currentTime = startAt; } catch (e) {}
 
                                 a.play().catch((err) => {
                                     console.warn('[LOUCURA] Sussuro bloqueado:', err);
                                 });
 
-                                // Rampa de subida (pra ficar natural no começo)
                                 try {
-                                    // Fade IN suave no começo
                                     const rampSteps = 10;
                                     for (let i = 0; i <= rampSteps; i++) {
                                         const t = i / rampSteps;
@@ -1624,7 +1585,6 @@ let audioCtx = null;
                                         }, 20 + i * 20);
                                     }
 
-                                    // Fade OUT suave no final (~1.2s antes de parar)
                                     const fadeOutDelay = Math.max(0, PLAY_MS - 1200);
                                     const fadeOutSteps = 24;
                                     const fadeOutStepTime = 1200 / fadeOutSteps;
@@ -1638,7 +1598,6 @@ let audioCtx = null;
                                             }, i * fadeOutStepTime);
                                         }
                                     }, fadeOutDelay);
-                                    
                                 } catch (e) {}
                             };
 
@@ -1650,41 +1609,26 @@ let audioCtx = null;
                                     tryPlay();
                                 };
                             }
-                        } catch (e) {
-                            // sem fallback (você pediu tirar o áudio antigo)
-                        }
+                        } catch (e) {}
 
-
-
-
-                        // Some depois de um tempo (3s a 3.5s — mais orgânico)
                         try {
                             this.time.delayedCall(
                                 3000 + Math.random() * 500,
-                                () => {
-                                    if (voicesText) voicesText.setVisible(false);
-                                }
+                                () => { if (voicesText) voicesText.setVisible(false); }
                             );
                         } catch (e) {}
 
                     } catch (e) {}
                     return;
                 }
-
-                // Se futuramente você tocar assets reais:
-                // if (type === "voices_human") playAudio("vozes_human_assets_key");
             }
         });
 
-        // Força sync da HUD imediatamente (pra garantir barra preenchendo)
         if (window.loucuraSystem && typeof window.loucuraSystem.getPercent === "function") {
             window.loucuraSystem.setValue(window.loucuraSystem.getPercent());
         }
-
-        console.log("[LOUCURA] LoucuraSystem inicializado:", window.loucuraSystem);
     } catch (e) {
         console.warn("[LOUCURA] Falha ao inicializar LoucuraSystem:", e);
-        console.warn("[LOUCURA] LoucuraSystem no window?", typeof window !== "undefined" ? !!window.LoucuraSystem : false);
     }
 
     // Pré-carrega o áudio do terremoto na primeira interação (desbloqueio do browser)
@@ -1696,18 +1640,17 @@ let audioCtx = null;
         }
     });
 
-
-        // ── Barreira e transição no fim do mapa ──────────────────
+    // ── Barreira e transição no fim do mapa ──────────────────
     let barreiraFim = this.add.rectangle(
-    8250,
-    mapWorldHeight / 2,
-    30, mapWorldHeight,
-    0x000000, 0
+        8250,
+        mapWorldHeight / 2,
+        30, mapWorldHeight,
+        0x000000, 0
     );
     this.physics.add.existing(barreiraFim, true);
     this.physics.add.collider(player, barreiraFim);
 
-        // Parede preta após o fim do mapa
+    // Parede preta após o fim do mapa
     let paredeEscura = this.add.rectangle(
         8250 + 5000, mapWorldHeight / 2,
         10000, mapWorldHeight + 200,
@@ -1715,7 +1658,6 @@ let audioCtx = null;
     );
     paredeEscura.setDepth(70);
     paredeEscura.setScrollFactor(1);
-
 
     textoTransicaoFase = this.add.text(0, 0, "[ F ]  Ir para igreja", {
         fontSize: "18px",
@@ -1731,8 +1673,68 @@ let audioCtx = null;
             SaveManager.salvarAuto();
         }
     });
+
+    // =========================================================================
+    // NOVO INJETADO: Bloqueio do Início do Jogo e Overlay de Mapeamento de Controles
+    // =========================================================================
+    // =========================================================================
+    // NOVO INJETADO: Bloqueio do Início do Jogo e Overlay de Mapeamento de Controles
+    // =========================================================================
+    this.jogoIniciado = false; // Define que o jogo está esperando a tela fechar
+
+    // Pausa a física logo no nascimento do mapa
+    if (this.physics && this.physics.world) {
+        this.physics.world.pause();
+    }
+
+    var larg = this.cameras.main.width;
+    var alt = this.cameras.main.height;
+
+    // 1. Cria um filtro escuro cobrindo o jogo de fundo
+    this.filtroControles = this.add.rectangle(larg / 2, alt / 2, larg, alt, 0x000000, 0.75);
+    this.filtroControles.setDepth(99999).setScrollFactor(0);
+
+    // 2. Desenha a imagem carregada na tela centralizada
+    this.imagemControles = this.add.image(larg / 2, alt / 2, "tela_controles");
+    this.imagemControles.setDepth(100000).setScrollFactor(0);
+    
+    // ── MUDANÇA AQUI: Reduz o tamanho da imagem para 50% do tamanho original ──
+    this.imagemControles.setScale(0.5); 
+
+    // ── NOVO: Adiciona o texto piscando abaixo da imagem dos controles ──
+    // O 'alt / 2 + 180' joga o texto um pouco para baixo da imagem centralizada
+    this.textoSair = this.add.text(larg / 2, alt / 2 + 240, 'Pressione ENTER para iniciar', {
+        fontSize: '18px',
+        fill: '#ffffff',
+        fontFamily: 'Arial',
+        fontWeight: 'bold',
+        backgroundColor: '#000000a0', // Fundo preto semi-transparente para dar leitura
+        padding: { x: 12, y: 2 }
+    });
+    this.textoSair.setOrigin(0.5).setDepth(100001).setScrollFactor(0);
+
+    // Efeito para fazer o texto piscar suavemente
+    this.tweens.add({
+        targets: this.textoSair,
+        alpha: 0,
+        duration: 800,
+        yoyo: true,
+        repeat: -1
+    });
+
+    // 3. Aguarda o clique de 'ENTER' uma única vez para liberar o gameplay
+    this.input.keyboard.once('keydown-ENTER', function () {
+        this.filtroControles.destroy();
+        this.imagemControles.destroy();
+        this.textoSair.destroy(); // ── NOVO: Apaga o texto quando o jogador sai ──
+
+        if (this.physics && this.physics.world) {
+            this.physics.world.resume(); // Destrava a gravidade e colisões
+        }
+        this.jogoIniciado = true; // Permite a execução normal no update()
+    }, this);
+    // =========================================================================
 }
-//final do create==========================================================
 
 
 //=========================
