@@ -102,6 +102,39 @@ class Fase2Scene extends Phaser.Scene {
             repeat: -1
         });
 
+        if (!this.anims.exists("jump_subindo")) {
+            this.anims.create({
+                key: "jump_subindo",
+                frames: this.anims.generateFrameNumbers("player_jump", { start: 0, end: 3 }),
+                frameRate: 12,
+                repeat: 0
+            });
+        }
+        if (!this.anims.exists("jump_caindo")) {
+            this.anims.create({
+                key: "jump_caindo",
+                frames: this.anims.generateFrameNumbers("player_jump", { start: 4, end: 7 }),
+                frameRate: 10,
+                repeat: 0
+            });
+        }
+        if (!this.anims.exists("jump2_subindo")) {
+            this.anims.create({
+                key: "jump2_subindo",
+                frames: this.anims.generateFrameNumbers("player_jump2", { start: 0, end: 4 }),
+                frameRate: 14,
+                repeat: 0
+            });
+        }
+        if (!this.anims.exists("jump2_caindo")) {
+            this.anims.create({
+                key: "jump2_caindo",
+                frames: this.anims.generateFrameNumbers("player_jump2", { start: 5, end: 8 }),
+                frameRate: 10,
+                repeat: 0
+            });
+        }
+
         // ===============================================================
         // ANIMAÇÕES DO BOSS (Fase 2) — spritesheets 2x2 (4 frames)
         // ===============================================================
@@ -705,14 +738,36 @@ try {
         verificarFuria(this);
 
         if (!playerIsAttacking && !isMoving) {
-            if (player.anims.currentAnim?.key !== "idle") {
-                player.play("idle", true);
+            if (player.body.blocked.down) {
+                if (player.anims.currentAnim?.key !== "idle") {
+                    player.play("idle", true);
+                }
             }
         } else if (!playerIsAttacking) {
-            if (running) {
-                if (player.anims.currentAnim?.key !== "run") player.play("run", true);
+            if (player.body.blocked.down) {
+                if (running) {
+                    if (player.anims.currentAnim?.key !== "run") player.play("run", true);
+                } else {
+                    if (player.anims.currentAnim?.key !== "walk") player.play("walk", true);
+                }
+            }
+        }
+
+        // Animação de pulo — sobrescreve idle/walk/run quando player está no ar
+        if (!playerIsAttacking && !isDodging && !player.body.blocked.down) {
+            const velY = player.body.velocity.y;
+            if (jumpCount === 2) {
+                if (velY < 0) {
+                    if (player.anims.currentAnim?.key !== "jump2_subindo") player.play("jump2_subindo");
+                } else {
+                    if (player.anims.currentAnim?.key !== "jump2_caindo") player.play("jump2_caindo");
+                }
             } else {
-                if (player.anims.currentAnim?.key !== "walk") player.play("walk", true);
+                if (velY < 0) {
+                    if (player.anims.currentAnim?.key !== "jump_subindo") player.play("jump_subindo");
+                } else {
+                    if (player.anims.currentAnim?.key !== "jump_caindo") player.play("jump_caindo");
+                }
             }
         }
     
