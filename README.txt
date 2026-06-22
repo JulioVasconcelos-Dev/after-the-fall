@@ -193,3 +193,4 @@
     (21:35) jogo otimizado
 [22/06]
     (18:50) animaçao de morte
+    (19:40) animaçao de defesa e mecanica adicionada

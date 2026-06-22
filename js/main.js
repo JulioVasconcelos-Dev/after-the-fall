@@ -37,6 +37,14 @@ const COUNTER_ATTACK_DURACAO_MS = 1800;
 const COUNTER_ATTACK_MULTIPLICADOR = 2.5;
 
 // =========================
+// DEFESA / BLOCK
+// =========================
+let isDefending = false;
+let isDefesaRelease = false;
+let teclaL;
+const BLOCK_STAMINA_COST = 10;
+
+// =========================
 // FÚRIA DO APOCALIPSE
 // =========================
 let furyAtiva = false;
@@ -1056,6 +1064,10 @@ function preload() {
         frameWidth: 80,
         frameHeight: 80
     });
+    this.load.spritesheet("player_defesa", "../assets/sprites/player/defesa.png", {
+        frameWidth: 80,
+        frameHeight: 80
+    });
     this.load.image("tela_controles", "../assets/sprites/mapeamento_controles.png");
 }
 //========================================================================
@@ -1127,6 +1139,20 @@ function create() {
         key: "morte",
         frames: this.anims.generateFrameNumbers("player_morte", { start: 0, end: 4 }),
         frameRate: 3,
+        repeat: 0
+    });
+
+    this.anims.create({
+        key: "defesa_hold",
+        frames: this.anims.generateFrameNumbers("player_defesa", { start: 0, end: 3 }),
+        frameRate: 10,
+        repeat: 0
+    });
+
+    this.anims.create({
+        key: "defesa_release",
+        frames: this.anims.generateFrameNumbers("player_defesa", { start: 4, end: 7 }),
+        frameRate: 10,
         repeat: 0
     });
 
@@ -1350,6 +1376,52 @@ function create() {
         executarEsquiva(this);
     });
 
+    teclaL = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L);
+    teclaL.on("down", () => {
+        if (gamePaused || inventoryOpen || this.jogadorMorto) return;
+        isDefending = true;
+        isDefesaRelease = false;
+        if (playerIsAttacking) {
+            playerIsAttacking = false;
+            comboStep = 0;
+            comboQueued = false;
+            if (player) player.anims.stop();
+        }
+    });
+    teclaL.on("up", () => {
+        isDefending = false;
+        if (player && player.anims.currentAnim?.key === "defesa_hold") {
+            isDefesaRelease = true;
+            player.play("defesa_release");
+            player.once("animationcomplete-defesa_release", () => { isDefesaRelease = false; });
+        }
+    });
+
+    this.input.on("pointerdown", (pointer) => {
+        if (pointer.rightButtonDown()) {
+            if (gamePaused || inventoryOpen || this.jogadorMorto) return;
+            isDefending = true;
+            isDefesaRelease = false;
+            if (playerIsAttacking) {
+                playerIsAttacking = false;
+                comboStep = 0;
+                comboQueued = false;
+                if (player) player.anims.stop();
+            }
+        }
+    });
+    this.input.on("pointerup", (pointer) => {
+        if (pointer.button === 2) {
+            isDefending = false;
+            if (player && player.anims.currentAnim?.key === "defesa_hold") {
+                isDefesaRelease = true;
+                player.play("defesa_release");
+                player.once("animationcomplete-defesa_release", () => { isDefesaRelease = false; });
+            }
+        }
+    });
+    this.input.mouse.disableContextMenu();
+
     // ── Itens no chão ────────────────────────────────────────
     itemsGroup = this.physics.add.staticGroup();
     // Primeira fase: itens soltos removidos por enquanto.
@@ -1467,9 +1539,10 @@ function create() {
     attackBox.setVisible(false).setDepth(50);
 
     let cenaJogo = this;
-    this.input.on("pointerdown", function() {
+    this.input.on("pointerdown", (pointer) => {
         // garante áudio destravado no primeiro click (Chrome)
         try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
+        if (pointer.button === 2) return;
         useSelectedHandItem(cenaJogo);
     });
 
@@ -2020,10 +2093,21 @@ if (!isDodging) player.body.setVelocityX(0);
     let movingLeft = cursors.left.isDown || cursors.arrowLeft.isDown;
     let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
 
-    if (isDodging) {
+    if (isDefesaRelease) {
+        // Durante o release da defesa: só trava, não mexe nada
+    } else if (isDodging) {
         // Durante a esquiva: permite trocar de direção mas não move
         if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
         else if (movingRight) { player.setFlipX(false); playerDirection = 1; }
+    } else if (isDefending) {
+        // Durante a defesa: trava movimento e toca animação de defesa
+        if (player.body.blocked.down) {
+            if (player.anims.currentAnim?.key !== "defesa_hold") player.play("defesa_hold", true);
+        }
+        // Safety: se a tecla/botão não está mais pressionado, cancela defesa
+        if (!teclaL.isDown && !this.input.activePointer.rightButtonDown()) {
+            isDefending = false;
+        }
     } else if (playerIsAttacking) {
         // Trava movimento mas permite trocar de lado (resolve o "nervoso")
         if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
@@ -2053,7 +2137,7 @@ if (!isDodging) player.body.setVelocityX(0);
     }
 
     // Animação de pulo — sobrescreve idle/walk/run quando player está no ar
-    if (!playerIsAttacking && !isDodging && !player.body.blocked.down) {
+    if (!playerIsAttacking && !isDodging && !isDefending && !player.body.blocked.down) {
         const velY = player.body.velocity.y;
         if (jumpCount === 2) {
             if (velY < 0) {
@@ -2070,7 +2154,13 @@ if (!isDodging) player.body.setVelocityX(0);
         }
     }
 
-    if (!playerIsAttacking) {
+    if (isDefending) {
+        stamina = Math.max(0, stamina - BLOCK_STAMINA_COST * delta);
+        if (stamina === 0) {
+            isDefending = false;
+            isExhausted = true;
+        }
+    } else if (!playerIsAttacking && !isDefesaRelease) {
         if (canRun) {
             stamina = Math.max(0, stamina - staminaDrain * delta);
             if (stamina === 0) isExhausted = true;
@@ -2078,6 +2168,9 @@ if (!isDodging) player.body.setVelocityX(0);
             stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
             if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
         }
+    } else if (isDefesaRelease) {
+        stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+        if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     }
 
     // ── Som de passos ─────────────────────────────────────
@@ -2903,7 +2996,7 @@ function removeInventoryItem(itemKey) {
 }
 
 function useSelectedHandItem(scene) {
-    if (gamePaused) return;
+    if (gamePaused || isDefending) return;
 
     if (selectedHandItem === "espada") {
         playerAttack(scene);
@@ -3497,6 +3590,8 @@ function respawnPlayer() {
 // Suas regras nativas de checkpoint e HUD permanecem aqui embaixo intocadas
 function executarLogicaDeRespawnReal() {
     playerIsAttacking = false;
+    isDefending = false;
+    isDefesaRelease = false;
     comboStep = 0;
     comboQueued = false;
     if (comboResetTimer) {
@@ -3575,6 +3670,8 @@ function playerAttack(scene) {
 function iniciarGolpeCombo(scene) {
     playerIsAttacking = true;
     comboQueued = false;
+    isDefending = false;
+    isDefesaRelease = false;
 
     let dadosGolpe = COMBO_DATA[comboStep];
     player.play(dadosGolpe.animKey, true);
@@ -3792,6 +3889,9 @@ function executarEsquiva(scene) {
     if (isDodging || dodgeCooldown) return;
     if (stamina < DODGE_STAMINA_CUSTO) return;
     if (!player.body.blocked.down) return;
+
+    isDefending = false;
+    isDefesaRelease = false;
 
     // 2. Interrupção imediata do ataque atual (Cancelamento Limpo)
     if (playerIsAttacking) {

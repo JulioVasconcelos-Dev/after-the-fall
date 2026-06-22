@@ -759,6 +759,11 @@ function hitPlayer(playerObject, enemy) {
         return;
     }
 
+    // Defesa ativa: cancela dano e knockback
+    if (typeof isDefending !== "undefined" && isDefending) {
+        return;
+    }
+
     if (!playerCanTakeDamage) return;
 
     playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));

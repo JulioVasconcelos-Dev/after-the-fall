@@ -17,6 +17,10 @@ class Fase3Scene extends Phaser.Scene {
             frameWidth: 80,
             frameHeight: 80
         });
+        this.load.spritesheet("player_defesa", "../assets/sprites/player/defesa.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
     }
 
     create() {
@@ -61,6 +65,20 @@ class Fase3Scene extends Phaser.Scene {
             repeat: -1
         });
 
+        this.anims.create({
+            key: "defesa_hold",
+            frames: this.anims.generateFrameNumbers("player_defesa", { start: 0, end: 3 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "defesa_release",
+            frames: this.anims.generateFrameNumbers("player_defesa", { start: 4, end: 7 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
         player = this.physics.add.sprite(300, 560, "player_idle_novo", 0);
         player.setDepth(10);
         player.setScale(2);
@@ -100,6 +118,52 @@ class Fase3Scene extends Phaser.Scene {
         shiftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
         interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
         escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+
+        let teclaL = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L);
+        teclaL.on("down", () => {
+            if (gamePaused || inventoryOpen || this.jogadorMorto) return;
+            isDefending = true;
+            isDefesaRelease = false;
+            if (playerIsAttacking) {
+                playerIsAttacking = false;
+                comboStep = 0;
+                comboQueued = false;
+                if (player) player.anims.stop();
+            }
+        });
+        teclaL.on("up", () => {
+            isDefending = false;
+            if (player && player.anims.currentAnim?.key === "defesa_hold") {
+                isDefesaRelease = true;
+                player.play("defesa_release");
+                player.once("animationcomplete-defesa_release", () => { isDefesaRelease = false; });
+            }
+        });
+
+        this.input.on("pointerdown", (pointer) => {
+            if (pointer.rightButtonDown()) {
+                if (gamePaused || inventoryOpen || this.jogadorMorto) return;
+                isDefending = true;
+                isDefesaRelease = false;
+                if (playerIsAttacking) {
+                    playerIsAttacking = false;
+                    comboStep = 0;
+                    comboQueued = false;
+                    if (player) player.anims.stop();
+                }
+            }
+        });
+        this.input.on("pointerup", (pointer) => {
+            if (pointer.button === 2) {
+                isDefending = false;
+                if (player && player.anims.currentAnim?.key === "defesa_hold") {
+                    isDefesaRelease = true;
+                    player.play("defesa_release");
+                    player.once("animationcomplete-defesa_release", () => { isDefesaRelease = false; });
+                }
+            }
+        });
+        this.input.mouse.disableContextMenu();
 
         // Tecla K para usar o item selecionado (mesmo comportamento do clique esquerdo)
         let teclaK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
@@ -148,7 +212,8 @@ class Fase3Scene extends Phaser.Scene {
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
         attackBox.setVisible(false).setDepth(50);
 
-        this.input.on("pointerdown", function () {
+        this.input.on("pointerdown", function (pointer) {
+            if (pointer.button === 2) return;
             useSelectedHandItem(this);
         }, this);
 
@@ -222,7 +287,17 @@ class Fase3Scene extends Phaser.Scene {
         let movingLeft = cursors.left.isDown;
         let movingRight = cursors.right.isDown;
 
-        if (movingLeft) {
+        if (isDefesaRelease) {
+            // Durante o release da defesa: só trava, não mexe nada
+        } else if (isDefending) {
+            if (player.body.blocked.down) {
+                if (player.anims.currentAnim?.key !== "defesa_hold") player.play("defesa_hold", true);
+            }
+            // Safety: se a tecla/botão não está mais pressionado, cancela defesa
+            if (!this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L).isDown && !this.input.activePointer.rightButtonDown()) {
+                isDefending = false;
+            }
+        } else if (movingLeft) {
             player.body.setVelocityX(-speed);
             player.setFlipX(true);
             playerDirection = -1;
@@ -238,7 +313,16 @@ class Fase3Scene extends Phaser.Scene {
 
 
         let delta = game.loop.delta / 1000;
-        if (canRun) {
+        if (isDefending) {
+            stamina = Math.max(0, stamina - BLOCK_STAMINA_COST * delta);
+            if (stamina === 0) {
+                isDefending = false;
+                isExhausted = true;
+            }
+        } else if (isDefesaRelease) {
+            stamina = Math.min(maxStamina, stamina + staminaRegen * delta);
+            if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
+        } else if (canRun) {
             // Reaproveita o mesmo sistema de stamina do CenaJogo/Fase2
             stamina = Math.max(0, stamina - staminaDrain * delta);
             if (stamina === 0) isExhausted = true;
