@@ -787,6 +787,7 @@ function hitPlayer(playerObject, enemy) {
     let scene = player.scene;
 
     scene.time.delayedCall(800, function() {
+        if (scene.jogadorMorto) return;
         playerCanTakeDamage = true;
         player.clearTint();
     });

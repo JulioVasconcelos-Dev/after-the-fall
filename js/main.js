@@ -1052,6 +1052,10 @@ function preload() {
         frameWidth: 80,
         frameHeight: 80
     });
+    this.load.spritesheet("player_morte", "../assets/sprites/player/morte.png", {
+        frameWidth: 80,
+        frameHeight: 80
+    });
     this.load.image("tela_controles", "../assets/sprites/mapeamento_controles.png");
 }
 //========================================================================
@@ -1116,6 +1120,13 @@ function create() {
         key: "jump2_caindo",
         frames: this.anims.generateFrameNumbers("player_jump2", { start: 5, end: 8 }),
         frameRate: 10,
+        repeat: 0
+    });
+
+    this.anims.create({
+        key: "morte",
+        frames: this.anims.generateFrameNumbers("player_morte", { start: 0, end: 4 }),
+        frameRate: 3,
         repeat: 0
     });
 
@@ -1995,6 +2006,7 @@ function update() {
     //=========================
     // MOVIMENTO
     //=========================
+    if (this.jogadorMorto) return;
     let delta = game.loop.delta / 1000;
 
     let wantsToRun = shiftKey.isDown;
@@ -3398,20 +3410,18 @@ function respawnPlayer() {
         if (player) {
             if (player.body) player.body.setVelocity(0, 0);
             
-            // -----------------------------------------------------------------
-            // [ESPAÇO PARA SUA ANIMAÇÃO FUTURA]
-            // Quando tiver o sprite de morte, você vai substituir a linha abaixo por:
-            // player.play("sua_animacao_de_morte");
-            // -----------------------------------------------------------------
-            if (player.anims) player.anims.pause(); 
-            player.setTint(0xff0000); // Pinta de vermelho temporariamente
+            // Impede que inimigos apliquem dano/knockback durante a animação de morte
+            playerCanTakeDamage = false;
+
+            // Toca a animação de morte
+            player.clearTint();
+            player.play("morte");
         }
 
         // =====================================================================
-        // CONFIGURAÇÃO DO DELAY: Ajuste o valor '1500' (em milissegundos) 
-        // para o tempo de duração exato que a sua animação de morte vai ter!
+        // Delay = duração da animação (~1667ms) + 1 segundo de espera = ~2667ms
         // =====================================================================
-        cenaAtual.time.delayedCall(1500, () => {
+        cenaAtual.time.delayedCall(2667, () => {
             
             // Pausa a física do mundo apenas DEPOIS que a animação acabou
             if (cenaAtual.physics && cenaAtual.physics.world) {

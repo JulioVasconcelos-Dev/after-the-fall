@@ -15,6 +15,7 @@ class Fase2Scene extends Phaser.Scene {
         this.load.spritesheet("player_ataque1", "../assets/sprites/player/ataque_1.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_ataque2", "../assets/sprites/player/ataque_2.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("player_morte", "../assets/sprites/player/morte.png", { frameWidth: 80, frameHeight: 80 });
 
         // ── SPRITE DO BOSS ─────────────────────────────────────────
         this.load.image("boss_1", "../assets/sprites/primeiroboss/boss_1.png");
@@ -170,6 +171,13 @@ class Fase2Scene extends Phaser.Scene {
             key: "boss_transtornado_ataque_curto_anim",
             frames: this.anims.generateFrameNumbers("boss_transtornado_ataque_curto", { start: 0, end: 3 }),
             frameRate: 6,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "morte",
+            frames: this.anims.generateFrameNumbers("player_morte", { start: 0, end: 4 }),
+            frameRate: 3,
             repeat: 0
         });
 
@@ -673,6 +681,7 @@ try {
 
         // ── Verificação de existência do player ────────────────
         if (!player) return;
+        if (this.jogadorMorto) return;
 
         let isMoving = cursors.left.isDown || cursors.right.isDown || cursors.arrowLeft.isDown || cursors.arrowRight.isDown;
         let wantsToRun = shiftKey.isDown;

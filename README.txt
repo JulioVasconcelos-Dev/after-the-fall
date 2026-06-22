@@ -191,3 +191,5 @@
     (12:54) animações de pulo e minotauro ajustado
     (16:40) fase 2 arrumada
     (21:35) jogo otimizado
+[22/06]
+    (18:50) animaçao de morte
