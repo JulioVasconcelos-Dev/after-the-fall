@@ -104,8 +104,6 @@ class Boss {
         this._rebuildBossBodyHitbox();
 
         // ── SINCRONIZAÇÃO DO DANO COM O FRAME VISUAL DE IMPACTO ──────
-        // Dano é aplicado via animationupdate no estado TELEGRAPHING,
-        // sincronizado com o frame visual de impacto da animação de ataque.
         this.sprite.on('animationupdate', (anim, frame) => {
             if (this.isDead || this.isTransforming || this._attackHitDealt) return;
             if (this.state !== "TELEGRAPHING") return;
@@ -134,8 +132,6 @@ class Boss {
 
         // ── BARRA DE HP (HUD fixa no topo) ───────────────────
         this._createHealthBar();
-
-        console.log(`[Boss] Spawned: ${this.name} | HP: ${this.maxHealth} | groundY: ${this.groundY}`);
     }
 
     // ========================================================
@@ -296,7 +292,6 @@ class Boss {
             this.sprite.y = this._fallbackY;
             this.sprite.body.velocity.y = 0;
             this.groundY = this._fallbackY;
-            console.log("[Boss] Correção de posição —Y forçada para o chão");
         }
 
         // Freeze: paralisa e impede knockback/IA durante o efeito
@@ -514,7 +509,7 @@ class Boss {
 
         // Loop de detecção por distância (evita colisão complexa sem hitbox/phisics)
         const hitCheck = this.scene.time.addEvent({
-            delay: 16,
+            delay: 32,
             loop: true,
             callback: () => {
                 if (!ball || !ball.active) {
@@ -781,10 +776,7 @@ class Boss {
         cam.flash(80, 255, 255, 255, true);
         if (this.sprite) this.sprite.setTint(0xffffff);
 
-            console.log("[Boss] Cinemático iniciado, aguardando", DURACAO_MS, "ms...");
-
             setTimeout(() => {
-            console.log("[Boss] Cinemático: callback do setTimeout disparou.");
             // Restaura volume sem criar tweens sobre sons que podem ter backend nulo.
             this._fadeSceneSounds(1, 400, false);
 
@@ -799,9 +791,7 @@ class Boss {
             gamePaused = false;
             this._cinematicActive = false;
             this.health = 0;
-            console.log("[Boss] Chamando die()...");
             this.die();
-            console.log("[Boss] die() concluído.");
 
         }, DURACAO_MS);
     }
@@ -872,8 +862,6 @@ class Boss {
             const animConfig = this.scene.anims.get(this._animDestruindoBiblia);
             const totalFrames = (animConfig && animConfig.frames) ? animConfig.frames.length : 0;
 
-            console.log("[Boss] boss_destruindo_biblia_anim — frames carregados:", totalFrames);
-
             if (totalFrames > 0) {
                 this.sprite.once("animationcomplete", (anim) => {
                     if (anim.key !== this._animDestruindoBiblia) return;
@@ -885,7 +873,6 @@ class Boss {
                 const duracaoEstimada = (totalFrames / 10) * 1000 + 1500;
                 this.scene.time.delayedCall(duracaoEstimada, dispararTransicao);
             } else {
-                console.warn("[Boss] boss_destruindo_biblia_anim sem frames válidos — pulando animação e indo direto pra transição.");
                 dispararTransicao();
             }
         } else {
@@ -980,14 +967,12 @@ class Boss {
             }
         }
 
-
         // Libera novamente o jogo após a transformação
         gamePaused = false;
 
         if (typeof escKey !== "undefined" && escKey) {
             escKey.enabled = true;
         }
-        console.log(`[Boss] Transformação completa — fase 2 iniciada. HP: ${this.health}/${this.maxHealth}`);
         playerIsAttacking = false;
         comboQueued = false;
         comboStep = 0;
@@ -1033,7 +1018,6 @@ class Boss {
     die() {
         if (this.isDead) return;
         this.isDead = true;
-        console.log("[Boss] die() executando, isDead setado para true.");
         if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();
 
         this._destroyPurpleBall();
@@ -1046,8 +1030,6 @@ class Boss {
 
         this.sprite.body.setVelocity(0, 0);
         this.sprite.body.setAllowGravity(false);
-
-        console.log(`[Boss] ${this.name} derrotado!`);
 
         this._hideHealthBar();
 

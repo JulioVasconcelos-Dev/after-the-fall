@@ -219,13 +219,6 @@ Adições atuais:
 adições imediatas
 -> jogo pesado
 -> sincronizar ataque do boss final pois parece estar dessincronizado dificultando a esquiva
--> adicionar animação de pulo e pulo duplo (player_jump e player_jump2) 
+-> a cada 25% de dano no boss transformado ele fica imune a ataques e o player é obrigado a matar 
+-> sistema de esquiva ta estranho como se não funcionase com os sprites
 -> fazer o jogo ser um executável
-
-a cada 25% de dano no boss transformado ele fica imune a ataques e o player é obrigado a matar 
-
-
-
-
-
-

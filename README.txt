@@ -190,3 +190,4 @@
 [21/06]
     (12:54) animações de pulo e minotauro ajustado
     (16:40) fase 2 arrumada
+    (21:35) jogo otimizado

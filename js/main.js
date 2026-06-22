@@ -200,7 +200,6 @@ let meioOffsetY = 0;
 let frenteOffsetY = -440;
 let nuvensOffsetY = 170;
 let margemMapaResize = 300;
-console.log("JS FUNCIONANDO");
 
 // ========================================================================
 // VARIÁVEIS GLOBAIS DA CENA DA CUTSCENE
@@ -916,10 +915,6 @@ const bibliotecaVersiculos = [
     this.load.audio("piano_final", "../assets/sounds/piano.mp3");
 }
 
-function loadingCreate() {
-    // Estrutura de criação mantida limpa
-}
-
 // ========================================================================
 // ATUALIZAÇÃO DINÂMICA DA BARRA (VELOCIDADE REDUZIDA PARA LEITURA)
 // ========================================================================
@@ -1252,10 +1247,7 @@ function create() {
     // ── ENTRE HORDA 1 E HORDA 2 — Minotauro padrão ──────────────
     // (inimigo existente, saveId mantido para não quebrar saves)
     if (!SaveManager.inimigoMorto("minotauro_teste_01")) {
-        let m1 = createMinotauro(this, 2850, 548, 2700, 3000, "minotauro_teste_01");
-        console.log("[MINOTAURO] #1 Criado em", m1?.x, m1?.y, "| Body:", m1?.body?.width, "x", m1?.body?.height, "| BodyY:", m1?.body?.y?.toFixed(1), "| BodyBottom:", (m1?.body?.y + m1?.body?.height)?.toFixed(1));
-    } else {
-        console.log("[MINOTAURO] #1 BLOQUEADO pelo SaveManager (minotauro_teste_01 morto)");
+        createMinotauro(this, 2850, 548, 2700, 3000, "minotauro_teste_01");
     }
 
     // ── HORDA 2 — x=4500 ────────────────────────────────────────
@@ -1603,18 +1595,6 @@ function create() {
                         } catch (e) {}
                         return;
                     }
-
-                    try {
-                        console.log("[LOUCURA] HUD setLoucuraPercent chamado:", {
-                            percent,
-                            hudExists: !!hudFrame,
-                            hasContentWindow: !!(hudFrame && hudFrame.contentWindow),
-                            hasAtualizarLoucura:
-                                !!(hudFrame &&
-                                   hudFrame.contentWindow &&
-                                   hudFrame.contentWindow.atualizarLoucura)
-                        });
-                    } catch (e) {}
 
                     if (
                         hudFrame &&

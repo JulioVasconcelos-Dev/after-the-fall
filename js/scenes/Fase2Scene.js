@@ -719,22 +719,18 @@ try {
         let intervaloPasso = running ? PASSO_INTERVALO_CORRENDO : PASSO_INTERVALO_ANDANDO;
         atualizarSomDePasso(this, estaAndandoNoChao, intervaloPasso, delta);
 
-
-        // Atualiza a HUD
         try {
             let hudFrame = document.getElementById("hud-jogo");
             if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStamina) {
                 hudFrame.contentWindow.atualizarStamina(stamina);
             }
         } catch(e) {}
-    
-        // Permite trocar direção durante ataque
+
         if (playerIsAttacking) {
             if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
             else if (movingRight) { player.setFlipX(false); playerDirection = 1; }
         }
 
-        // Fúria
         verificarFuria(this);
 
         if (!playerIsAttacking && !isMoving) {
@@ -753,7 +749,6 @@ try {
             }
         }
 
-        // Animação de pulo — sobrescreve idle/walk/run quando player está no ar
         if (!playerIsAttacking && !isDodging && !player.body.blocked.down) {
             const velY = player.body.velocity.y;
             if (jumpCount === 2) {
@@ -770,7 +765,7 @@ try {
                 }
             }
         }
-    
+
         if (player.body.blocked.down) {
             jumpCount = 0;
         }
@@ -787,21 +782,18 @@ try {
                 stamina = Math.max(0, stamina - 20);
                 if (stamina === 0) isExhausted = true;
             }
-
         }
-    
+
         if (typeof atualizarFilmGrain === "function") atualizarFilmGrain();
         if (typeof atualizarMotionBlurPlayer === "function") atualizarMotionBlurPlayer();
 
-        // O fundo continua se movendo em Parallax (efeito de profundidade bem leve)
         if (this.fundo) this.fundo.tilePositionX = this.cameras.main.scrollX * 0.15;
 
-// ── Update do Boss ──────────────────────────────────────────
+        // ── Update do Boss ──────────────────────────────────────────
         if (this.boss && !this.boss.isDead) {
             this.boss.update();
         } else if (this.boss && this.boss.isDead && !this._phase3Started) {
             this._phase3Started = true;
-            console.log("[Fase2Scene] boss.isDead detectado, iniciando transição para CenaFinal...");
 
             // Fade out de todos os sons antes do cutscene sem usar Sound como target de tween.
             this._fadeSceneSounds(0, 700, true);

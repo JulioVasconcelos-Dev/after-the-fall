@@ -252,10 +252,51 @@ function getEnemyAttackWait(enemy) {
     return Phaser.Math.Between(enemy.attackDelayMin, enemy.attackDelayMax);
 }
 
+var _enemyLastHP = new WeakMap();
+
+function atualizarBarraHPOtimizado(enemy) {
+    var larguraBase = enemy.hpBarWidth || 54;
+    var offsetY = enemy.hpBarOffsetY !== undefined ? enemy.hpBarOffsetY : -70;
+
+    if (enemy.hpBarBg) {
+        enemy.hpBarBg.setPosition(enemy.x, enemy.y + offsetY);
+    }
+
+    if (enemy.hpBar) {
+        var barraLargura = larguraBase * (enemy.health / enemy.maxHealth);
+        enemy.hpBar.setPosition(
+            enemy.x - larguraBase / 2 + barraLargura / 2,
+            enemy.y + offsetY
+        );
+    }
+
+    var currentHP = enemy.health;
+    var lastHP = _enemyLastHP.get(enemy);
+    if (lastHP === currentHP) return;
+    _enemyLastHP.set(enemy, currentHP);
+    atualizarBarraHP(enemy);
+}
+
 //=========================
 // Atualiza movimento e barra de HP de todos os inimigos
 //=========================
 function updateEnemies() {
+    if (!player || !player.active) return;
+
+    var camScrollX = 0;
+    var viewWidth = 0;
+    try {
+        var cam = player.scene && player.scene.cameras && player.scene.cameras.main;
+        if (cam) {
+            camScrollX = cam.scrollX;
+            viewWidth = cam.width;
+        }
+    } catch(e) {}
+
+    var cullMargin = 400;
+    var minX = camScrollX - cullMargin;
+    var maxX = camScrollX + viewWidth + cullMargin;
+
     enemies.children.iterate(function(enemy) {
         if (!enemy || !enemy.active) return;
 
@@ -266,32 +307,43 @@ function updateEnemies() {
             }
             return;
         }
-        
+
+        var enemyVisible = enemy.x >= minX && enemy.x <= maxX;
+
+        if (!enemyVisible) {
+            if (!enemy.useGravity && enemy.body) {
+                enemy.body.setVelocityX(0);
+            }
+            if (enemy.hpBar) enemy.hpBar.setVisible(false);
+            if (enemy.hpBarBg) enemy.hpBarBg.setVisible(false);
+            return;
+        } else {
+            if (enemy.hpBar) enemy.hpBar.setVisible(true);
+            if (enemy.hpBarBg) enemy.hpBarBg.setVisible(true);
+        }
+
         if (enemy.isKnockedBack) {
             enemy.setPosition(enemy.x, enemy.spawnY);
-            atualizarBarraHP(enemy);
+            atualizarBarraHPOtimizado(enemy);
             return;
         }
 
-        // Congelado pela água benta — para tudo
         if (enemy.frozen) {
             enemy.body.setVelocityX(0);
             if (!enemy.useGravity) {
                 enemy.body.setVelocityY(0);
                 enemy.setPosition(enemy.x, enemy.spawnY);
             }
-            atualizarBarraHP(enemy);
+            atualizarBarraHPOtimizado(enemy);
             return;
         }
 
-        // Calcula distância até o jogador
-        let distX = player.x - enemy.x;
-        let distAbs = Math.abs(distX);
-        let distY = Math.abs(player.y - enemy.y);
+        var distX = player.x - enemy.x;
+        var distAbs = Math.abs(distX);
+        var distY = Math.abs(player.y - enemy.y);
 
-        // Detecta o jogador perto o suficiente
-        let jogadorProximo = distAbs < enemy.detectRange && distY < 220;
-        let jogadorNoAlcanceDeAtaque = distAbs < enemy.attackRange && distY < (enemy.attackRangeY || 120);
+        var jogadorProximo = distAbs < enemy.detectRange && distY < 220;
+        var jogadorNoAlcanceDeAtaque = distAbs < enemy.attackRange && distY < (enemy.attackRangeY || 120);
 
         //=========================
         // MÁQUINA DE ESTADOS DA IA
@@ -359,7 +411,7 @@ function updateEnemies() {
 
             if (enemy.isAttacking) {
                 if (!enemy.useGravity) enemy.setPosition(enemy.x, enemy.spawnY);
-                atualizarBarraHP(enemy);
+                atualizarBarraHPOtimizado(enemy);
                 return;
             }
 
@@ -371,7 +423,7 @@ function updateEnemies() {
                 if (enemy.scene.time.now < enemy.attackReadyAt) {
                     playEnemyAnimation(enemy, enemy.animIdle || enemy.animWalk || "fantasma_andar");
                     if (!enemy.useGravity) enemy.setPosition(enemy.x, enemy.spawnY);
-                    atualizarBarraHP(enemy);
+                    atualizarBarraHPOtimizado(enemy);
                     return;
                 }
             }
@@ -427,8 +479,8 @@ function updateEnemies() {
             enemy.setPosition(enemy.x, enemy.spawnY);
         }
 
-        // Atualiza barra de HP
-        atualizarBarraHP(enemy);
+        // Atualiza barra de HP (só quando o dano mudou)
+        atualizarBarraHPOtimizado(enemy);
     });
 }
 
@@ -522,44 +574,14 @@ function aplicarDropInimigo() {
         inventory.push(itemDropado);
     }
 
-    if (typeof updateSelectedItemText === "function") {
-        updateSelectedItemText();
-    }
-
-    if (
-        typeof renderizarSlots === "function" &&
-        typeof inventoryOpen !== "undefined" &&
-        inventoryOpen
-    ) {
-        renderizarSlots();
-    }
-
-    if (typeof SaveManager !== "undefined" && SaveManager.salvarAuto) {
-        SaveManager.salvarAuto();
-    }
-}
-
-function aplicarDropInimigo() {
-    let itemDropado = sortearDropInimigo();
-
-    if (!itemDropado) return;
-
-    // Adiciona no inventário novo
-    if (typeof inventory !== "undefined" && Array.isArray(inventory)) {
-        inventory.push(itemDropado);
-    }
-
-    // Adiciona também no InventarioManager, se ele estiver sendo usado
     if (typeof InventarioManager !== "undefined" && InventarioManager.adicionar) {
         InventarioManager.adicionar(itemDropado);
     }
 
-    // Atualiza o texto/slot que aparece no HUD
     if (typeof updateSelectedItemText === "function") {
         updateSelectedItemText();
     }
 
-    // Atualiza o inventário aberto, se estiver aberto
     if (
         typeof renderizarSlots === "function" &&
         typeof inventoryOpen !== "undefined" &&
@@ -568,62 +590,23 @@ function aplicarDropInimigo() {
         renderizarSlots();
     }
 
-    // Salva sem travar caso o SaveManager não exista
     if (typeof SaveManager !== "undefined" && SaveManager.salvarAuto) {
         SaveManager.salvarAuto();
     }
 }
 
 function finalizarMorteInimigo(enemy, scene) {
-    // =========================
-    // LOUCURA: ao matar inimigo
-    // =========================
     try {
         if (
             typeof window !== "undefined" &&
             window.loucuraSystem &&
             typeof window.loucuraSystem.add === "function"
         ) {
-            let before = 0;
-            try {
-                before =
-                    typeof window.loucuraSystem.getPercent === "function"
-                        ? window.loucuraSystem.getPercent()
-                        : 0;
-            } catch (e) {}
-
-            console.log("[LOUCURA] kill enemy -> add(2). Antes:", before, {
-                enemySaveId: enemy.saveId
-            });
-
             try {
                 window.loucuraSystem.add(2);
-            } catch (e) {
-                console.warn("[LOUCURA] erro em loucuraSystem.add(2):", e);
-            }
-
-            let after = 0;
-            try {
-                after =
-                    typeof window.loucuraSystem.getPercent === "function"
-                        ? window.loucuraSystem.getPercent()
-                        : 0;
             } catch (e) {}
-
-            console.log("[LOUCURA] kill enemy -> add(2). Depois:", after, {
-                enemySaveId: enemy.saveId
-            });
-        } else {
-            console.warn("[LOUCURA] window.loucuraSystem não disponível no kill.", {
-                hasWindow: typeof window !== "undefined",
-                hasLoucurasystem: !!(typeof window !== "undefined" && window.loucuraSystem),
-                hasAdd: !!(typeof window !== "undefined" && window.loucuraSystem && typeof window.loucuraSystem.add === "function"),
-                enemySaveId: enemy.saveId
-            });
         }
-    } catch (e) {
-        console.warn("[LOUCURA] erro ao chamar loucuraSystem.add no kill:", e);
-    }
+    } catch (e) {}
 
     let soulsMin = (enemy.soulsMin !== undefined) ? enemy.soulsMin : 40;
     let soulsMax = (enemy.soulsMax !== undefined) ? enemy.soulsMax : 80;
@@ -834,7 +817,7 @@ function useAguaBenta(scene) {
 
     // Verifica colisão manualmente por distância — necessário pois hitbox dos inimigos é 0
     let checagem = scene.time.addEvent({
-        delay: 16,
+        delay: 32,
         loop: true,
         callback: function() {
             if (!projectile || !projectile.active) {

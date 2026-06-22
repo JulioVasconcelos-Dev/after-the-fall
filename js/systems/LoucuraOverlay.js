@@ -268,8 +268,11 @@
     // ─── ESTÁTICO NAS BORDAS ─────────────────────────────────────────────────
     function _redimensionarCanvas() {
         if (!_canvasEst) return;
-        _canvasEst.width  = window.innerWidth;
-        _canvasEst.height = window.innerHeight;
+        var scale = 0.5;
+        _canvasEst.width  = Math.floor(window.innerWidth * scale);
+        _canvasEst.height = Math.floor(window.innerHeight * scale);
+        _canvasEst.style.width = '100%';
+        _canvasEst.style.height = '100%';
     }
 
     function _desenharEstatico() {
@@ -381,7 +384,6 @@
         _timers.push(t1, t2);
 
         _tickIntensidade();
-        console.log('[LoucuraOverlay] Ativado.');
     }
 
     function desativar() {
@@ -405,8 +407,6 @@
                 _canvasEst = _ctxEst = null;
             }, 1600);
         }
-
-        console.log('[LoucuraOverlay] Desativado.');
     }
 
     window.addEventListener('resize', () => {

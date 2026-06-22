@@ -260,9 +260,7 @@ class LoucuraSystem {
             // --- ALTERADO: volume mais baixo (era 0.25, agora 0.12) ---
             a.volume = 0.12;
 
-            a.play().catch((err) => {
-                console.warn('[LOUCURA] Áudio bloqueado:', err);
-            });
+            a.play().catch((err) => {});
 
             // Para o áudio exatamente quando o tremor acabar
             setTimeout(() => {
@@ -284,9 +282,7 @@ class LoucuraSystem {
                 }
             }, burstDurationMs - 500);
 
-        } catch (e) {
-            console.warn('[LOUCURA] Erro ao tocar som:', e);
-        }
+        } catch (e) {}
     }
 
     _applyCameraShake(intensity01) {
