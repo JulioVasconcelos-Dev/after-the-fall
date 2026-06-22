@@ -47,7 +47,7 @@ class Boss {
         this.telegraphMs = 700;
         this._attackScheduled = false;   // previne double-scheduling
         this._attackHitDealt = false;    // previne dano duplo por ciclo de ataque
-        this._attackImpactFrame = 2;     // frame de impacto visual (0-based) — ajuste conforme sprite
+        this._attackImpactFrame = 3;     // frame de impacto visual (0-based) — último frame = visual strike
 
         // ── ATAQUE SECUNDÁRIO (BOLA ROXA / VENENO NO PLAYER) ─────────
         this._purpleBallDecisionCooldownMs = 3000; // decide a cada 3s
@@ -61,6 +61,15 @@ class Boss {
         this._bossPoisonDamagePerTick = 7;
         this._bossPoisonPlayerToken = 0; // invalida timers antigos após novos hits/respawn
         this._bossPoisonTimer = null;
+
+        // ── FASE DE IMUNIDADE (50% HP na forma transtornada) ──────────
+        this._immunityPhaseTriggered = false; // garante ativação única por sessão
+        this._immunityActive = false;          // imunidade ativa no momento
+        this._immunityPhaseCompleted = false;  // checkpoint: servos já foram eliminados
+        this._immunityEnemies = [];            // sprites dos inimigos invocados
+        this._immunityEnemiesTotal = 4;        // 1 minotauro + 3 fantasmas
+        this._immunityEnemiesDead = 0;         // contador de mortes nesta fase
+        this._immunityText = null;             // UI de instrução exibida durante imunidade
 
         // ── DETECÇÃO ──────────────────────────────────────────
         this.detectRange = 1100;
@@ -114,7 +123,15 @@ class Boss {
 
             const dX = Math.abs(player.x - this.sprite.x);
             const dY = Math.abs(player.y - this.sprite.y);
-            if (dX < this.attackRange && dY < 130) {
+
+            // Forgiveness: amplia alcance durante janela de esquiva perfeita.
+            // Movido aqui do estado ATTACK onde era dead code (nunca alcançava o check real).
+            let alcanceEfetivo = this.attackRange;
+            if (typeof perfectDodgeWindowAtiva !== "undefined" && perfectDodgeWindowAtiva) {
+                alcanceEfetivo += 160;
+            }
+
+            if (dX < alcanceEfetivo && dY < 130) {
                 hitPlayer(player, this.sprite);
             }
         });
@@ -398,19 +415,11 @@ class Boss {
                 }
                 break;
 
-            case "ATTACK":
-                this._swapBossAnim(this._animAtaqueCurto);
-
-                // =========================================================
-                // COMPENSAÇÃO DE ESQUIVA (Hitbox Forgiveness)
-                // Se o jogador estiver na janela de esquiva, esticamos o alcance
-                // do Boss para garantir que a colisão ocorra e dispare o parry.
-                let alcanceEfetivoX = this.attackRange;
-                if (typeof perfectDodgeWindowAtiva !== "undefined" && perfectDodgeWindowAtiva) {
-                    alcanceEfetivoX += 160; 
-                }
-                // =========================================================
-                
+             case "ATTACK":
+                // O dano já foi resolvido pelo animationupdate durante TELEGRAPHING.
+                // Não chama _swapBossAnim(attack) aqui: a animação parou em ~666ms
+                // (repeat:0) e play(key,true) a reiniciaria desnecessariamente por
+                // 1 frame antes de ser sobrescrita — causando flash visual.
                 this.state = "COOLDOWN";
                 this._swapBossAnim(this._animResp);
                 break;
@@ -426,6 +435,15 @@ class Boss {
                     this.state = "IDLE";
                 }
                 break;
+
+            case "IMMUNE":
+                // Boss imóvel e intocável durante a fase de invocação de servos.
+                // A IA retoma automaticamente em _endImmunityPhase().
+                if (this.sprite && this.sprite.body) {
+                    this.sprite.body.setVelocityX(0);
+                }
+                this._swapBossAnim(this._animResp);
+                break;
         }
     }
 
@@ -436,6 +454,9 @@ class Boss {
     takeDamage(dano = null, knockbackDir = null, isAguaBenta = false) {
         if (!this.sprite || !this.sprite.active || this.isDead) return;
 
+        // ── FASE DE IMUNIDADE: bloqueia TUDO (dano, freeze, knockback) ──
+        if (this._immunityActive) return;
+
         // Corrige posição se atravessou o chão
         if (this.sprite.y > this._fallbackY) {
             this.sprite.y = this._fallbackY;
@@ -444,7 +465,30 @@ class Boss {
 
         let danoFinal = dano !== null ? dano : weaponDamage;
 
-        // Cinemático do golpe fatal (apenas fase 2)
+        // ── INTERCEPTAÇÃO DO TRIGGER DE IMUNIDADE (fase 2, 50% HP) ──────
+        // Deve vir ANTES do check cinematico para ter prioridade sobre a morte.
+        if (
+            this.phase === 2 &&
+            !this._immunityPhaseTriggered &&
+            (this.health - danoFinal) <= Math.ceil(this.maxHealth * 0.5)
+        ) {
+            // Aplica flash e knockback, mas trava HP exatamente em 50%
+            this.health = Math.ceil(this.maxHealth * 0.5);
+            this.sprite.setTint(0xffffff);
+            this.scene.time.delayedCall(120, () => {
+                if (this.sprite && this.sprite.active) this.sprite.clearTint();
+            });
+            if (!isAguaBenta) {
+                const dir = knockbackDir !== null ? knockbackDir : (this.direction * -1);
+                this._applyKnockback(dir);
+            }
+            this._updateHealthBar();
+            this._animateHealthBar();
+            this._triggerImmunityPhase();
+            return; // imunidade tem prioridade sobre morte
+        }
+
+        // Cinemático do golpe fatal (apenas fase 2 — após imunidade concluída)
         if (this.phase === 2 && !this._cinematicActive && (this.health - danoFinal) <= 0) {
             this._cinematicGolpeFinal(danoFinal);
             return;
@@ -461,12 +505,10 @@ class Boss {
         if (isAguaBenta) {
             this.applyFreeze();
         } else {
-            // ── KNOCKBACK ────────────────────────────────────
             let dir = knockbackDir !== null ? knockbackDir : (this.direction * -1);
             this._applyKnockback(dir);
         }
 
-        // Atualiza barra (barra de dano segue mais suave)
         this._updateHealthBar();
         this._animateHealthBar();
 
@@ -664,7 +706,22 @@ class Boss {
             }
         }
 
-        this.health = this.maxHealth;
+        // ── CHECKPOINT DE IMUNIDADE ────────────────────────────────────
+        if (this._immunityPhaseCompleted) {
+            // Jogador já eliminou os servos nesta sessão: boss retorna com 50% HP.
+            // _immunityPhaseTriggered mantém-se true — a mecânica não se repete.
+            this.health = Math.ceil(this.maxHealth * 0.5);
+        } else if (this._immunityActive) {
+            // Jogador morreu DURANTE a fase de imunidade: limpa servos e reseta tudo.
+            // Boss volta com HP cheio na próxima tentativa.
+            this._cleanupImmunityEnemies(); // seta _immunityActive = false internamente
+            this._immunityPhaseTriggered = false;
+            this._immunityEnemiesDead = 0;
+            this.health = this.maxHealth;
+        } else {
+            // Morte antes de acionar a imunidade: boss com HP cheio.
+            this.health = this.maxHealth;
+        }
         this.isDead = false;
         this.state = "IDLE";
         this.direction = 1;
@@ -1086,7 +1143,161 @@ class Boss {
         setTimeout(() => { box.style.opacity = "1"; }, 1200);
     }
 
+    // ============================================================
+    // FASE DE IMUNIDADE — ativada ao atingir 50% HP na fase 2
+    // ============================================================
+    _triggerImmunityPhase() {
+        if (this._immunityPhaseTriggered || this.isDead || this.isTransforming) return;
+        this._immunityPhaseTriggered = true;
+        this._immunityActive = true;
+        this._immunityEnemiesDead = 0;
+        this._immunityEnemies = [];
+
+        // Para o boss no lugar e cancela ataque em andamento
+        this.state = "IMMUNE";
+        this._attackScheduled = false;
+        this._attackHitDealt = false;
+        if (this.sprite && this.sprite.body) {
+            this.sprite.body.setVelocityX(0);
+        }
+
+        // Tint azul sinaliza imunidade ao player
+        if (this.sprite) this.sprite.setTint(0x4488ff);
+
+        this._showImmunityUI();
+        this._spawnImmunityEnemies();
+
+        console.log("[Boss] Fase de imunidade iniciada: 1 minotauro + 3 fantasmas.");
+    }
+
+    _spawnImmunityEnemies() {
+        const scene = this.scene;
+
+        // Posição de plataforma1 (armazenada em Fase2Scene.create())
+        const p1X = (scene.plataforma1) ? scene.plataforma1.x : 120;
+        const p1Y = (scene.plataforma1) ? scene.plataforma1.y : 405;
+
+        // ── 1 MINOTAURO — cai com gravidade sobre plataforma1 ───────────
+        const minotauro = createMinotauro(
+            scene,
+            p1X,
+            p1Y - 200,  // acima da plataforma; a gravidade o posiciona corretamente
+            p1X - 80,
+            p1X + 80,
+            null        // saveId null — não persiste no save
+        );
+
+        // Collider individual: enemies group só tem collider com o ground global
+        if (scene.plataforma1 && scene.plataforma1.body) {
+            scene.physics.add.collider(minotauro, scene.plataforma1);
+        }
+
+        // Listener de morte via evento Phaser — sem modificar Enemy.js
+        minotauro.once("destroy", () => {
+            this._onImmunityEnemyDied();
+        });
+        this._immunityEnemies.push(minotauro);
+
+        // ── 3 FANTASMAS — flutuam na base do arena ──────────────────────
+        // Fantasmas têm allowGravity=false: não precisam de collider de chão
+        [380, 850, 1280].forEach((fx) => {
+            const f = createEnemy(scene, fx, 530, fx - 120, fx + 120, 12);
+            f.saveId = null; // não persiste
+            f.once("destroy", () => {
+                this._onImmunityEnemyDied();
+            });
+            this._immunityEnemies.push(f);
+        });
+    }
+
+    _onImmunityEnemyDied() {
+        // Guard: _cleanupImmunityEnemies seta _immunityActive = false antes de
+        // destruir sprites, então chamadas de destroy() no cleanup são ignoradas aqui.
+        if (!this._immunityActive) return;
+
+        this._immunityEnemiesDead++;
+        console.log(`[Boss] Servo eliminado: ${this._immunityEnemiesDead}/${this._immunityEnemiesTotal}`);
+
+        if (this._immunityEnemiesDead >= this._immunityEnemiesTotal) {
+            this._endImmunityPhase();
+        }
+    }
+
+    _endImmunityPhase() {
+        this._immunityActive = false;
+        this._immunityPhaseCompleted = true;
+        this._immunityEnemies = [];
+
+        if (this.sprite && this.sprite.active) this.sprite.clearTint();
+        this._hideImmunityUI();
+
+        // Retoma IA do boss
+        this.state = "IDLE";
+
+        // Clarão vermelho: boss retorna ao combate
+        if (this.scene) {
+            this.scene.cameras.main.flash(350, 220, 30, 30, true);
+        }
+
+        console.log("[Boss] Imunidade encerrada. Boss retoma combate com 50% HP.");
+    }
+
+    _cleanupImmunityEnemies() {
+        // Desativa a flag ANTES de destruir sprites para silenciar _onImmunityEnemyDied
+        this._immunityActive = false;
+        this._hideImmunityUI();
+        if (this.sprite && this.sprite.active) this.sprite.clearTint();
+
+        this._immunityEnemies.forEach(enemy => {
+            if (!enemy) return;
+            if (!enemy.active) return;   // já destruído
+            if (enemy.isDying) return;   // em animação de morte — finalizarMorteInimigo cuida
+            try { if (enemy.hpBar) { enemy.hpBar.destroy(); enemy.hpBar = null; } } catch(e) {}
+            try { if (enemy.hpBarBg) { enemy.hpBarBg.destroy(); enemy.hpBarBg = null; } } catch(e) {}
+            try { enemy.destroy(); } catch(e) {}
+        });
+        this._immunityEnemies = [];
+        this._immunityEnemiesDead = 0;
+    }
+
+    _showImmunityUI() {
+        if (this._immunityText) return;
+        const scene = this.scene;
+        if (!scene || !scene.scale) return;
+
+        this._immunityText = scene.add.text(
+            scene.scale.width / 2,
+            80,
+            "✦ ELIMINE OS SERVOS ✦",
+            {
+                fontSize: "18px",
+                fill: "#5599ff",
+                fontFamily: "Courier New",
+                fontStyle: "bold",
+                stroke: "#000000",
+                strokeThickness: 4
+            }
+        );
+        this._immunityText.setOrigin(0.5).setDepth(1002).setScrollFactor(0);
+
+        scene.tweens.add({
+            targets: this._immunityText,
+            alpha: 0.3,
+            duration: 700,
+            yoyo: true,
+            repeat: -1
+        });
+    }
+
+    _hideImmunityUI() {
+        if (this._immunityText) {
+            try { this._immunityText.destroy(); } catch(e) {}
+            this._immunityText = null;
+        }
+    }
+
     _destroy() {
+        if (this._immunityText) { try { this._immunityText.destroy(); } catch(e) {} this._immunityText = null; }
         if (this.hpBar) { this.hpBar.destroy(); this.hpBar = null; }
         if (this.hpBarDamage) { this.hpBarDamage.destroy(); this.hpBarDamage = null; }
         if (this.hpBarBg) { this.hpBarBg.destroy(); this.hpBarBg = null; }
