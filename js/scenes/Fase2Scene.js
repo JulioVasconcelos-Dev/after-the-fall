@@ -17,6 +17,8 @@ class Fase2Scene extends Phaser.Scene {
         this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_morte", "../assets/sprites/player/morte.png", { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet("player_defesa", "../assets/sprites/player/defesa.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("player_jogando_agua_benta", "../assets/sprites/player/player_jogando_agua_benta.png", { frameWidth: 80, frameHeight: 80 });
+        this.load.spritesheet("aguabentajogada", "../assets/sprites/player/aguabentajogada.png", { frameWidth: 80, frameHeight: 80 });
 
         // ── SPRITE DO BOSS ─────────────────────────────────────────
         this.load.image("boss_1", "../assets/sprites/primeiroboss/boss_1.png");
@@ -195,6 +197,24 @@ class Fase2Scene extends Phaser.Scene {
             frameRate: 10,
             repeat: 0
         });
+
+        if (!this.anims.exists("jogar_agua_benta")) {
+            this.anims.create({
+                key: "jogar_agua_benta",
+                frames: this.anims.generateFrameNumbers("player_jogando_agua_benta", { start: 0, end: 5 }),
+                frameRate: 12,
+                repeat: 0
+            });
+        }
+
+        if (!this.anims.exists("agua_benta_voo")) {
+            this.anims.create({
+                key: "agua_benta_voo",
+                frames: this.anims.generateFrameNumbers("aguabentajogada", { start: 0, end: 7 }),
+                frameRate: 14,
+                repeat: -1
+            });
+        }
 
         // ===============================================================
         // PLATAFORMAS (4) - colisão com Player e Boss
@@ -835,13 +855,13 @@ try {
 
         verificarFuria(this);
 
-        if (!playerIsAttacking && !isMoving && !isDefending && !isDefesaRelease) {
+        if (!playerIsAttacking && !isMoving && !isDefending && !isDefesaRelease && player.anims.currentAnim?.key !== "jogar_agua_benta") {
             if (player.body.blocked.down) {
                 if (player.anims.currentAnim?.key !== "idle") {
                     player.play("idle", true);
                 }
             }
-        } else if (!playerIsAttacking && !isDefending && !isDefesaRelease) {
+        } else if (!playerIsAttacking && !isDefending && !isDefesaRelease && player.anims.currentAnim?.key !== "jogar_agua_benta") {
             if (player.body.blocked.down) {
                 if (running) {
                     if (player.anims.currentAnim?.key !== "run") player.play("run", true);

@@ -920,6 +920,8 @@ const bibliotecaVersiculos = [
     // ============================================================
     this.load.image("cruz", "../assets/cruz.png");
     this.load.image("agua_benta", "../assets/agua_benta.png");
+    this.load.spritesheet("player_jogando_agua_benta", "../assets/sprites/player/player_jogando_agua_benta.png", { frameWidth: 80, frameHeight: 80 });
+    this.load.spritesheet("aguabentajogada", "../assets/sprites/player/aguabentajogada.png", { frameWidth: 80, frameHeight: 80 });
     this.load.image("mapa_fundo", "../assets/maps/cidade_fundo.png?v=10");
     this.load.image("mapa_meio", "../assets/maps/cidade_meio.png?v=10");
     this.load.image("mapa_frente", "../assets/maps/cidade_frente.png?v=10");
@@ -1181,6 +1183,24 @@ function create() {
         frameRate: 10,
         repeat: 0
     });
+
+    if (!this.anims.exists("jogar_agua_benta")) {
+        this.anims.create({
+            key: "jogar_agua_benta",
+            frames: this.anims.generateFrameNumbers("player_jogando_agua_benta", { start: 0, end: 5 }),
+            frameRate: 12,
+            repeat: 0
+        });
+    }
+
+    if (!this.anims.exists("agua_benta_voo")) {
+        this.anims.create({
+            key: "agua_benta_voo",
+            frames: this.anims.generateFrameNumbers("aguabentajogada", { start: 0, end: 7 }),
+            frameRate: 14,
+            repeat: -1
+        });
+    }
 
     // ── Animações dos inimigos ───────────────────────────────
 
@@ -2158,7 +2178,7 @@ if (!isDodging) player.body.setVelocityX(0);
         }
     } else {
         if (player.body.blocked.down) {
-            if (player.anims.currentAnim?.key !== "idle") player.play("idle", true);
+            if (player.anims.currentAnim?.key !== "idle" && player.anims.currentAnim?.key !== "jogar_agua_benta") player.play("idle", true);
         }
     }
 
@@ -3884,6 +3904,7 @@ function registrarListenersDeAtaque(scene) {
     player.on("animationupdate", function(anim, frame) {
         if (!playerIsAttacking) return;
         let dadosGolpe = COMBO_DATA[comboStep];
+        if (!dadosGolpe) return;
         if (anim.key === dadosGolpe.animKey && dadosGolpe.impactFrames.includes(frame.index)) {
             aplicarDanoCombo(scene, dadosGolpe, frame.index);
         }

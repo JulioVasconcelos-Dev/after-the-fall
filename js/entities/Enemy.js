@@ -807,14 +807,55 @@ function hitPlayer(playerObject, enemy) {
 // Água benta — paralisa e envenena o inimigo
 //=========================
 function useAguaBenta(scene) {
-    removeInventoryItem("agua_benta");
+    if (!player || !player.active || !scene) return;
+    if (!removeInventoryItem("agua_benta")) return;
 
-    let projectile = scene.add.circle(
-        player.x + playerDirection * 40,
-        player.y,
-        8,
-        0x66ccff
-    );
+    playerIsAttacking = true;
+    comboStep = 0;
+    player.body.setVelocityX(0);
+
+    let animDone = false;
+    let unlockPlayer = () => {
+        if (animDone) return;
+        animDone = true;
+        playerIsAttacking = false;
+        comboStep = 0;
+        if (player && player.active) {
+            try { player.play("idle", true); } catch (e) {}
+        }
+    };
+
+    try {
+        if (scene.anims.exists("jogar_agua_benta")) {
+            player.play("jogar_agua_benta");
+            player.once("animationcomplete", (anim) => {
+                if (anim.key === "jogar_agua_benta") unlockPlayer();
+            });
+        }
+    } catch (e) {
+        console.warn("[AguaBenta] Erro ao tocar animação do player:", e);
+    }
+
+    scene.time.delayedCall(600, unlockPlayer);
+
+    let px = player.x + playerDirection * 40;
+    let py = player.y;
+    let projectile = null;
+
+    try {
+        if (scene.textures.exists("aguabentajogada") && scene.anims.exists("agua_benta_voo")) {
+            projectile = scene.add.sprite(px, py, "aguabentajogada");
+            projectile.setDisplaySize(120, 120);
+            projectile.play("agua_benta_voo");
+        } else {
+            projectile = scene.add.circle(px, py, 10, 0x66ccff);
+        }
+    } catch (e) {
+        console.warn("[AguaBenta] Erro ao criar projétil, usando fallback:", e);
+        projectile = scene.add.circle(px, py, 10, 0x66ccff);
+    }
+
+    if (!projectile) return;
 
     projectile.setDepth(25);
     scene.physics.add.existing(projectile);
@@ -822,7 +863,6 @@ function useAguaBenta(scene) {
     projectile.body.setVelocityX(playerDirection * 550);
     projectile.body.setVelocityY(-40);
 
-    // Verifica colisão manualmente por distância — necessário pois hitbox dos inimigos é 0
     let checagem = scene.time.addEvent({
         delay: 32,
         loop: true,
