@@ -27,7 +27,7 @@
 
         .particula {
             position: absolute;
-            background: rgba(225, 6, 6, 0.12);
+            background: rgba(204, 153, 68, 0.12);
             border-radius: 50%;
             filter: blur(55px);
             animation: flutuarNevoas 16s infinite alternate ease-in-out;
@@ -72,11 +72,11 @@
 
         .titulo-controles {
             margin: 0;
-            color: #e10606;
+            color: #cc9944;
             font-size: 42px;
             letter-spacing: 6px;
             text-align: center;
-            text-shadow: 0 0 15px rgba(225, 6, 6, 0.5);
+            text-shadow: 0 0 15px rgba(204, 153, 68, 0.5);
         }
 
         .subtitulo-controles {
@@ -106,7 +106,7 @@
         }
 
         .controle:hover {
-            border-left-color: #e10606;
+            border-left-color: #cc9944;
             transform: translateX(6px);
             background: rgba(18, 23, 31, 0.95);
             box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
@@ -155,7 +155,7 @@
         }
 
         .estilo-botao-voltar {
-            color: #d1d1d1;
+            color: #cc9944;
             font-size: 22px;
             letter-spacing: 3px;
             text-decoration: none;
@@ -163,12 +163,12 @@
             display: inline-block;
             padding: 10px 25px 10px 40px;
             background-color: rgba(15, 18, 24, 0.9);
-            border-left: 4px solid rgba(114, 123, 140, 0.4);
+            border-left: 4px solid #cc9944;
         }
 
         .estilo-botao-voltar:hover {
             color: #ffffff;
-            border-left-color: #e10606;
+            border-left-color: #cc9944;
             transform: translateX(8px);
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
         }
@@ -253,10 +253,34 @@
             </div>
 
             <div class="controle">
-                <div class="tecla tecla-longa">CLIQUE ESQ. / K</div>
+                <div class="tecla tecla-longa">SHIFT</div>
                 <div class="acao">
-                    <div class="nome-acao">Atacar</div>
+                    <div class="nome-acao">Correr</div>
+                    <div class="descricao-acao">Segure para aumentar a velocidade de deslocamento.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla tecla-longa">CLIQUE DIR. / K</div>
+                <div class="acao">
+                    <div class="nome-acao">Atacar / Usar Item</div>
                     <div class="descricao-acao">Usa a arma ou item selecionado contra os inimigos.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla">Q</div>
+                <div class="acao">
+                    <div class="nome-acao">Esquiva</div>
+                    <div class="descricao-acao">Realiza uma esquiva rápida para desviar de ataques.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla tecla-longa">L / CLIQ. DIR.</div>
+                <div class="acao">
+                    <div class="nome-acao">Defender</div>
+                    <div class="descricao-acao">Segura o escudo para bloquear ataques inimigos.</div>
                 </div>
             </div>
 
@@ -264,7 +288,7 @@
                 <div class="tecla">F</div>
                 <div class="acao">
                     <div class="nome-acao">Interagir</div>
-                    <div class="descricao-acao">Abre baús e interage com o ambiente.</div>
+                    <div class="descricao-acao">Abre baús, checkpoints e interage com o ambiente.</div>
                 </div>
             </div>
 
@@ -273,6 +297,22 @@
                 <div class="acao">
                     <div class="nome-acao">Inventário</div>
                     <div class="descricao-acao">Abre ou fecha a bolsa de itens.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla tecla-longa">1 / 2 / 3</div>
+                <div class="acao">
+                    <div class="nome-acao">Selecionar Item</div>
+                    <div class="descricao-acao">Troca entre Espada, Água Benta e Cruz.</div>
+                </div>
+            </div>
+
+            <div class="controle">
+                <div class="tecla tecla-longa">SCROLL MOUSE</div>
+                <div class="acao">
+                    <div class="nome-acao">Trocar Item</div>
+                    <div class="descricao-acao">Alterna entre os itens da mão usando a roda do mouse.</div>
                 </div>
             </div>
 

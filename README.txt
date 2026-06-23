@@ -200,3 +200,4 @@
     (18:30) debug melhorado e mobs ajustados
     (18:35) bug idle boss ajustado
     (19:00) animação de defesa adicionada na fase 2
+    (19:11) tela de creditos e tela de controles ajustadas
