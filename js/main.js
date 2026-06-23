@@ -440,6 +440,22 @@ function finalCreate() {
     var larg = this.cameras.main.width;
     var alt = this.cameras.main.height;
 
+    // Botão de pular (mesmo padrão da cutscene inicial)
+    var btnPularFinal = this.add.text(larg - 40, 40, 'PULAR [ESC]', {
+        fontFamily: 'Courier New, monospace',
+        fontSize: '12px',
+        color: '#ffffff'
+    });
+    btnPularFinal.setOrigin(1, 0.5).setAlpha(0.4).setDepth(10).setScrollFactor(0).setInteractive({ useHandCursor: true });
+
+    btnPularFinal.on('pointerover', function() { btnPularFinal.setColor('#cc9944').setAlpha(1); });
+    btnPularFinal.on('pointerout', function() { btnPularFinal.setColor('#ffffff').setAlpha(0.4); });
+    btnPularFinal.on('pointerdown', () => { pularEncerramento(this); });
+
+    this.time.delayedCall(500, () => {
+        this.input.keyboard.on('keydown-ESC', () => { pularEncerramento(this); });
+    });
+
     // Elemento visual do plano de fundo
     bgFinalRef = this.add.image(larg / 2, alt / 2, '');
     bgFinalRef.setVisible(false);
@@ -486,6 +502,16 @@ function finalCreate() {
 
 function finalUpdate() {
     // Mantido para compatibilidade de ciclo do Phaser
+}
+
+function pularEncerramento(cena) {
+    if (mudandoDeCenaFinal) return;
+    mudandoDeCenaFinal = true;
+
+    cena.cameras.main.fadeOut(600, 0, 0, 0);
+    cena.cameras.main.once('camerafadeoutcomplete', function() {
+        window.location.href = "Pg_inicial.html";
+    });
 }
 
 function mostrarProximaFraseFinal() {
