@@ -835,13 +835,13 @@ try {
 
         verificarFuria(this);
 
-        if (!playerIsAttacking && !isMoving) {
+        if (!playerIsAttacking && !isMoving && !isDefending && !isDefesaRelease) {
             if (player.body.blocked.down) {
                 if (player.anims.currentAnim?.key !== "idle") {
                     player.play("idle", true);
                 }
             }
-        } else if (!playerIsAttacking) {
+        } else if (!playerIsAttacking && !isDefending && !isDefesaRelease) {
             if (player.body.blocked.down) {
                 if (running) {
                     if (player.anims.currentAnim?.key !== "run") player.play("run", true);

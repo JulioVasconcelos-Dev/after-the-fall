@@ -199,3 +199,4 @@
     (18:05) ajuste mobs da fase 2 não caem mais
     (18:30) debug melhorado e mobs ajustados
     (18:35) bug idle boss ajustado
+    (19:00) animação de defesa adicionada na fase 2
