@@ -67,9 +67,10 @@ class Boss {
         this._immunityActive = false;          // imunidade ativa no momento
         this._immunityPhaseCompleted = false;  // checkpoint: servos já foram eliminados
         this._immunityEnemies = [];            // sprites dos inimigos invocados
-        this._immunityEnemiesTotal = 4;        // 1 minotauro + 3 fantasmas
+        this._immunityEnemiesTotal = 5;        // 2 minotauros + 3 fantasmas
         this._immunityEnemiesDead = 0;         // contador de mortes nesta fase
         this._immunityText = null;             // UI de instrução exibida durante imunidade
+        this._immunityEnemyClampFns = [];      // preupdate listeners de clamp de X por inimigo
 
         // ── DETECÇÃO ──────────────────────────────────────────
         this.detectRange = 1100;
@@ -408,6 +409,7 @@ class Boss {
                     this._attackHitDealt = false; // reset: novo ciclo de ataque
                     this.scene.time.delayedCall(this.telegraphMs, () => {
                         if (this.isDead) return;
+                        if (this._immunityActive) return; // ← timer não pode sobrescrever imunidade
                         this.sprite.clearTint();
                         this._attackScheduled = false;
                         this.state = "ATTACK";
@@ -748,12 +750,18 @@ class Boss {
         let forceX = this.knockbackForce * dir;
         this.sprite.body.setVelocityX(forceX);
 
-        // Après que a velocidade baixar, termina stun
-        this.scene.time.delayedCall(this.stunDuration, () => {
+        if (this._knockbackTimer) {
+            try { this._knockbackTimer.remove(false); } catch (e) {}
+        }
+
+        this._knockbackTimer = this.scene.time.delayedCall(this.stunDuration, () => {
+            this._knockbackTimer = null;
             if (!this.isDead && !this.isTransforming && this.sprite && this.sprite.active) {
                 this.sprite.body.setVelocityX(0);
                 this._isStunned = false;
-                this.state = "IDLE";
+                if (!this._immunityActive) {
+                    this.state = "IDLE";
+                }
             }
         });
     }
@@ -1153,59 +1161,120 @@ class Boss {
         this._immunityEnemiesDead = 0;
         this._immunityEnemies = [];
 
-        // Para o boss no lugar e cancela ataque em andamento
         this.state = "IMMUNE";
         this._attackScheduled = false;
         this._attackHitDealt = false;
+        this._isStunned = false;
+
+        if (this._knockbackTimer) {
+            try { this._knockbackTimer.remove(false); } catch (e) {}
+            this._knockbackTimer = null;
+        }
+
         if (this.sprite && this.sprite.body) {
             this.sprite.body.setVelocityX(0);
         }
 
-        // Tint azul sinaliza imunidade ao player
-        if (this.sprite) this.sprite.setTint(0x4488ff);
+        // Limpa tint de telegrafagem (vermelho) antes de aplicar o azul de imunidade
+        if (this.sprite) {
+            this.sprite.clearTint();
+            this.sprite.setTint(0x4488ff);
+        }
+
+        this._swapBossAnim(this._animResp);
 
         this._showImmunityUI();
         this._spawnImmunityEnemies();
 
-        console.log("[Boss] Fase de imunidade iniciada: 1 minotauro + 3 fantasmas.");
+        console.log("[Boss] Fase de imunidade iniciada.");
     }
 
     _spawnImmunityEnemies() {
         const scene = this.scene;
 
-        // Posição de plataforma1 (armazenada em Fase2Scene.create())
-        const p1X = (scene.plataforma1) ? scene.plataforma1.x : 120;
-        const p1Y = (scene.plataforma1) ? scene.plataforma1.y : 405;
+        const p1   = scene.plataforma1;
+        const p1X  = p1 ? p1.x      : 120;
+        const p1Y  = p1 ? p1.y      : 405;
+        const p1H  = p1 ? p1.height : 24;
 
-        // ── 1 MINOTAURO — cai com gravidade sobre plataforma1 ───────────
-        const minotauro = createMinotauro(
-            scene,
-            p1X,
-            p1Y - 200,  // acima da plataforma; a gravidade o posiciona corretamente
-            p1X - 80,
-            p1X + 80,
-            null        // saveId null — não persiste no save
+        const p2   = scene.plataforma2;
+        const p2X  = p2 ? p2.x      : 1610;
+        const p2Y  = p2 ? p2.y      : 405;
+        const p2H  = p2 ? p2.height : 24;
+
+        const platTop1 = p1Y - p1H / 2;
+        const platTop2 = p2Y - p2H / 2;
+
+        const minoY1 = platTop1 - 93;
+        const minoY2 = platTop2 - 93;
+
+        const minoXMin1 = p1X - 90;
+        const minoXMax1 = p1X + 90;
+        const minoXMin2 = p2X - 100;
+        const minoXMax2 = p2X + 100;
+
+        // ── MINOTAURO 1 — plataforma 1 ──────────────────────────────────────
+        const minotauro1 = createMinotauro(
+            scene, p1X, minoY1,
+            minoXMin1 + 10, minoXMax1 - 10, null
         );
+        minotauro1.spawnY = minoY1;
 
-        // Collider individual: enemies group só tem collider com o ground global
-        if (scene.plataforma1 && scene.plataforma1.body) {
-            scene.physics.add.collider(minotauro, scene.plataforma1);
-        }
+        const clampFn1 = () => {
+            if (!minotauro1 || !minotauro1.active || minotauro1.isDying) {
+                scene.events.off('preupdate', clampFn1);
+                return;
+            }
+            if (minotauro1.x < minoXMin1) {
+                minotauro1.x = minoXMin1;
+                if (minotauro1.body) minotauro1.body.velocity.x = 0;
+            } else if (minotauro1.x > minoXMax1) {
+                minotauro1.x = minoXMax1;
+                if (minotauro1.body) minotauro1.body.velocity.x = 0;
+            }
+        };
+        scene.events.on('preupdate', clampFn1);
+        this._immunityEnemyClampFns.push(clampFn1);
 
-        // Listener de morte via evento Phaser — sem modificar Enemy.js
-        minotauro.once("destroy", () => {
-            this._onImmunityEnemyDied();
-        });
-        this._immunityEnemies.push(minotauro);
+        minotauro1.once("destroy", () => { this._onImmunityEnemyDied(); });
+        this._immunityEnemies.push(minotauro1);
 
-        // ── 3 FANTASMAS — flutuam na base do arena ──────────────────────
-        // Fantasmas têm allowGravity=false: não precisam de collider de chão
+        // ── MINOTAURO 2 — plataforma 2 ──────────────────────────────────────
+        const minotauro2 = createMinotauro(
+            scene, p2X, minoY2,
+            minoXMin2 + 10, minoXMax2 - 10, null
+        );
+        minotauro2.spawnY = minoY2;
+
+        const clampFn2 = () => {
+            if (!minotauro2 || !minotauro2.active || minotauro2.isDying) {
+                scene.events.off('preupdate', clampFn2);
+                return;
+            }
+            if (minotauro2.x < minoXMin2) {
+                minotauro2.x = minoXMin2;
+                if (minotauro2.body) minotauro2.body.velocity.x = 0;
+            } else if (minotauro2.x > minoXMax2) {
+                minotauro2.x = minoXMax2;
+                if (minotauro2.body) minotauro2.body.velocity.x = 0;
+            }
+        };
+        scene.events.on('preupdate', clampFn2);
+        this._immunityEnemyClampFns.push(clampFn2);
+
+        minotauro2.once("destroy", () => { this._onImmunityEnemyDied(); });
+        this._immunityEnemies.push(minotauro2);
+
+        // ── 3 FANTASMAS — flutuam na base do arena ──────────────────────────
         [380, 850, 1280].forEach((fx) => {
             const f = createEnemy(scene, fx, 530, fx - 120, fx + 120, 12);
-            f.saveId = null; // não persiste
-            f.once("destroy", () => {
-                this._onImmunityEnemyDied();
-            });
+            f.saveId = null;
+
+            f.body.setSize(50, 60);
+            f.body.setOffset(37, 30);
+            f.body.checkCollision.none = false;
+
+            f.once("destroy", () => { this._onImmunityEnemyDied(); });
             this._immunityEnemies.push(f);
         });
     }
@@ -1228,13 +1297,13 @@ class Boss {
         this._immunityPhaseCompleted = true;
         this._immunityEnemies = [];
 
+        this._clearEnemyClamps(); // ← linha adicionada
+
         if (this.sprite && this.sprite.active) this.sprite.clearTint();
         this._hideImmunityUI();
 
-        // Retoma IA do boss
         this.state = "IDLE";
 
-        // Clarão vermelho: boss retorna ao combate
         if (this.scene) {
             this.scene.cameras.main.flash(350, 220, 30, 30, true);
         }
@@ -1243,23 +1312,42 @@ class Boss {
     }
 
     _cleanupImmunityEnemies() {
-        // Desativa a flag ANTES de destruir sprites para silenciar _onImmunityEnemyDied
         this._immunityActive = false;
         this._hideImmunityUI();
         if (this.sprite && this.sprite.active) this.sprite.clearTint();
+        this._clearEnemyClamps();
 
         this._immunityEnemies.forEach(enemy => {
             if (!enemy) return;
-            if (!enemy.active) return;   // já destruído
-            if (enemy.isDying) return;   // em animação de morte — finalizarMorteInimigo cuida
-            try { if (enemy.hpBar) { enemy.hpBar.destroy(); enemy.hpBar = null; } } catch(e) {}
-            try { if (enemy.hpBarBg) { enemy.hpBarBg.destroy(); enemy.hpBarBg = null; } } catch(e) {}
+
+            // HP bars: limpa SEMPRE, independente do estado do inimigo.
+            // iniciarMorteInimigo já pode ter destruído (hpBar = null), então
+            // a checagem .active evita double-destroy.
+            try {
+                if (enemy.hpBar && enemy.hpBar.active) {
+                    enemy.hpBar.setVisible(false);
+                    enemy.hpBar.destroy();
+                }
+            } catch(e) {}
+            enemy.hpBar = null;
+
+            try {
+                if (enemy.hpBarBg && enemy.hpBarBg.active) {
+                    enemy.hpBarBg.setVisible(false);
+                    enemy.hpBarBg.destroy();
+                }
+            } catch(e) {}
+            enemy.hpBarBg = null;
+
+            if (!enemy.active) return;   // sprite já destruído
+            if (enemy.isDying) return;   // animação de morte em andamento — finalizarMorteInimigo cuida
+
             try { enemy.destroy(); } catch(e) {}
         });
+
         this._immunityEnemies = [];
         this._immunityEnemiesDead = 0;
     }
-
     _showImmunityUI() {
         if (this._immunityText) return;
         const scene = this.scene;
@@ -1296,7 +1384,20 @@ class Boss {
         }
     }
 
+    _clearEnemyClamps() {
+        if (!this._immunityEnemyClampFns) return;
+        this._immunityEnemyClampFns.forEach(fn => {
+            try {
+                if (this.scene && this.scene.events) {
+                    this.scene.events.off('preupdate', fn);
+                }
+            } catch(e) {}
+        });
+        this._immunityEnemyClampFns = [];
+    }
+
     _destroy() {
+        this._clearEnemyClamps(); // ← linha adicionada
         if (this._immunityText) { try { this._immunityText.destroy(); } catch(e) {} this._immunityText = null; }
         if (this.hpBar) { this.hpBar.destroy(); this.hpBar = null; }
         if (this.hpBarDamage) { this.hpBarDamage.destroy(); this.hpBarDamage = null; }

@@ -299,6 +299,7 @@ function updateEnemies() {
 
     enemies.children.iterate(function(enemy) {
         if (!enemy || !enemy.active) return;
+        if (enemy.bossInstance) return;
 
         if (enemy.isDying) {
             if (enemy.body) {

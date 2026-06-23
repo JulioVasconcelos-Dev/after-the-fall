@@ -218,6 +218,7 @@ class Fase2Scene extends Phaser.Scene {
             0
         );
         this.physics.add.existing(plataforma1, true);
+        this.plataforma1 = plataforma1;
 
         this.playerSpawnX = plataforma1.x;
         this.playerSpawnY = plataforma1.y - 102; // topo da plataforma 1 + ajuste de 50px
@@ -232,6 +233,7 @@ class Fase2Scene extends Phaser.Scene {
             0
         );
         this.physics.add.existing(plataforma2, true);
+        this.plataforma2 = plataforma2;
 
         // Plataforma vertical 1
         plataformaVertical1 = this.add.rectangle(
@@ -332,6 +334,12 @@ class Fase2Scene extends Phaser.Scene {
         chestsGroup = this.physics.add.staticGroup();
 
         this.physics.add.collider(enemies, ground);
+        this.physics.add.collider(enemies, plataforma1);
+        this.physics.add.collider(enemies, plataforma2);
+        this.physics.add.collider(enemies, plataformaVertical1);
+        this.physics.add.collider(enemies, plataformaVertical2);
+        rampDiagonal1Steps.forEach(step => this.physics.add.collider(enemies, step));
+        rampDiagonal2Steps.forEach(step => this.physics.add.collider(enemies, step));
 
         this.cameras.main.startFollow(player, true);
         this.cameras.main.setDeadzone(300, 200);
@@ -739,6 +747,10 @@ try {
         }
         if (Phaser.Input.Keyboard.JustDown(slotKeys.cruz)) {
             selectHandItem("cruz");
+        }
+
+        if (!gamePaused) {
+            updateEnemies();
         }
 
         // ── Verificação de existência do player ────────────────

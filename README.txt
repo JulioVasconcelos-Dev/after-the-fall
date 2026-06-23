@@ -194,3 +194,8 @@
 [22/06]
     (18:50) animaçao de morte
     (19:40) animaçao de defesa e mecanica adicionada
+
+[23/06]
+    (18:05) ajuste mobs da fase 2 não caem mais
+    (18:30) debug melhorado e mobs ajustados
+    (18:35) bug idle boss ajustado

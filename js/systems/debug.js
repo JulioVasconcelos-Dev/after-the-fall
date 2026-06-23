@@ -45,6 +45,7 @@ function criarDebug(scene) {
         align-items: center;
         justify-content: center;
         font-family: 'Courier New', monospace;
+        overflow-y: auto;
     `;
 
     debugDOM.innerHTML = `
@@ -53,7 +54,10 @@ function criarDebug(scene) {
             border: 1px solid #e10606;
             border-radius: 12px;
             width: 520px;
-            overflow: hidden;
+            max-height: 90vh;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
             box-shadow: 0 0 40px #e1060622;
         ">
             <!-- Cabeçalho -->
@@ -121,6 +125,27 @@ function criarDebug(scene) {
                     </div>
                 </div>
 
+                <!-- COMBATE (DEBUG) -->
+                <div style="
+                    background:#111318;
+                    border:1px solid #2a2d35;
+                    border-radius:8px;
+                    padding:14px;
+                ">
+                    <p style="color:#ff8844; font-size:10px; letter-spacing:2px; margin:0 0 10px;">
+                        ⚔ COMBATE (DEBUG)
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button onclick="debugAddDano(200)"
+                            style="${estiloBtn('#ff8844')}">+200 Dano</button>
+                        <button onclick="debugAddVida(1000)"
+                            style="${estiloBtn('#44dd44')}">+1000 Vida</button>
+                    </div>
+                    <p id="debug-combat-info" style="
+                        color:#555; font-size:10px; margin:8px 0 0;
+                    ">Dano: ${weaponDamage} | Vida: ${playerHealth}/${playerMaxHealth}</p>
+                </div>
+
                 <!-- ITENS -->
                 <div style="
                     background:#111318;
@@ -136,6 +161,10 @@ function criarDebug(scene) {
                             style="${estiloBtn('#c89733')}">Cruz</button>
                         <button onclick="debugDarItem('agua_benta')"
                             style="${estiloBtn('#6ab4f5')}">Água Benta</button>
+                        <button onclick="debugDarItemQtd('cruz', 20)"
+                            style="${estiloBtn('#c89733')}">+20 Cruz</button>
+                        <button onclick="debugDarItemQtd('agua_benta', 20)"
+                            style="${estiloBtn('#6ab4f5')}">+20 Água Benta</button>
                         <button onclick="debugLimparInventario()"
                             style="${estiloBtn('#e10606')}">Limpar tudo</button>
                     </div>
@@ -400,6 +429,8 @@ function fecharDebug() {
 function atualizarInfoDebug() {
     let elAlmas = document.getElementById("debug-almas-info");
     if (elAlmas) elAlmas.textContent = "Almas atuais: " + souls;
+    let elCombat = document.getElementById("debug-combat-info");
+    if (elCombat) elCombat.textContent = "Dano: " + weaponDamage + " | Vida: " + playerHealth + "/" + playerMaxHealth;
 }
 
 // ============================================================
@@ -640,5 +671,36 @@ function debugRemoverLoucura(valor) {
     } catch (e) {
         debugLog("Erro ao remover loucura: " + (e && e.message ? e.message : e));
     }
+}
+
+// ============================================================
+// COMBATE — Dano e Vida extra
+// ============================================================
+
+function debugAddDano(quantidade) {
+    weaponDamage += quantidade;
+    debugLog("Dano aumentado em +" + quantidade + ". Total: " + weaponDamage);
+    let el = document.getElementById("debug-combat-info");
+    if (el) el.textContent = "Dano: " + weaponDamage + " | Vida: " + playerHealth + "/" + playerMaxHealth;
+}
+
+function debugAddVida(quantidade) {
+    playerMaxHealth += quantidade;
+    playerHealth += quantidade;
+    let hudFrame = document.getElementById("hud-jogo");
+    if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
+        hudFrame.contentWindow.atualizarVida(playerHealth);
+    }
+    debugLog("Vida aumentada em +" + quantidade + ". Total: " + playerHealth + "/" + playerMaxHealth);
+    let el = document.getElementById("debug-combat-info");
+    if (el) el.textContent = "Dano: " + weaponDamage + " | Vida: " + playerHealth + "/" + playerMaxHealth;
+}
+
+function debugDarItemQtd(itemKey, quantidade) {
+    for (let i = 0; i < quantidade; i++) {
+        inventory.push(itemKey);
+    }
+    updateSelectedItemText();
+    debugLog("+" + quantidade + " " + itemKey + " adicionados ao inventário.");
 }
 
