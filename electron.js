@@ -8,7 +8,8 @@ function createWindow() {
     const win = new BrowserWindow({
         width: 1280,
         height: 720,
-        autoHideMenuBar: true
+        autoHideMenuBar: true,
+        icon: path.join(__dirname, "assets", "icon.ico")
     });
 
     win.loadFile(path.join(__dirname, "html", "Pg_inicial.html"));

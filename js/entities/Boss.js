@@ -67,7 +67,7 @@ class Boss {
         this._immunityActive = false;          // imunidade ativa no momento
         this._immunityPhaseCompleted = false;  // checkpoint: servos já foram eliminados
         this._immunityEnemies = [];            // sprites dos inimigos invocados
-        this._immunityEnemiesTotal = 5;        // 2 minotauros + 3 fantasmas
+        this._immunityEnemiesTotal = 4;        // 1 minotauro + 3 fantasmas
         this._immunityEnemiesDead = 0;         // contador de mortes nesta fase
         this._immunityText = null;             // UI de instrução exibida durante imunidade
         this._immunityEnemyClampFns = [];      // preupdate listeners de clamp de X por inimigo
@@ -1210,12 +1210,9 @@ class Boss {
         const platTop2 = p2Y - p2H / 2;
 
         const minoY1 = platTop1 - 93;
-        const minoY2 = platTop2 - 93;
 
         const minoXMin1 = p1X - 90;
         const minoXMax1 = p1X + 90;
-        const minoXMin2 = p2X - 100;
-        const minoXMax2 = p2X + 100;
 
         // ── MINOTAURO 1 — plataforma 1 ──────────────────────────────────────
         const minotauro1 = createMinotauro(
@@ -1242,32 +1239,6 @@ class Boss {
 
         minotauro1.once("destroy", () => { this._onImmunityEnemyDied(); });
         this._immunityEnemies.push(minotauro1);
-
-        // ── MINOTAURO 2 — plataforma 2 ──────────────────────────────────────
-        const minotauro2 = createMinotauro(
-            scene, p2X, minoY2,
-            minoXMin2 + 10, minoXMax2 - 10, null
-        );
-        minotauro2.spawnY = minoY2;
-
-        const clampFn2 = () => {
-            if (!minotauro2 || !minotauro2.active || minotauro2.isDying) {
-                scene.events.off('preupdate', clampFn2);
-                return;
-            }
-            if (minotauro2.x < minoXMin2) {
-                minotauro2.x = minoXMin2;
-                if (minotauro2.body) minotauro2.body.velocity.x = 0;
-            } else if (minotauro2.x > minoXMax2) {
-                minotauro2.x = minoXMax2;
-                if (minotauro2.body) minotauro2.body.velocity.x = 0;
-            }
-        };
-        scene.events.on('preupdate', clampFn2);
-        this._immunityEnemyClampFns.push(clampFn2);
-
-        minotauro2.once("destroy", () => { this._onImmunityEnemyDied(); });
-        this._immunityEnemies.push(minotauro2);
 
         // ── 3 FANTASMAS — flutuam na base do arena ──────────────────────────
         [380, 850, 1280].forEach((fx) => {

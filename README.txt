@@ -201,4 +201,9 @@
     (18:35) bug idle boss ajustado
     (19:00) animação de defesa adicionada na fase 2
     (19:11) tela de creditos e tela de controles ajustadas
-    (21:00) Ultimos ajustes de sprite adicionados e bugs solucionados 
+    (21:00) Ultimos ajustes de sprite adicionados e bugs solucionados
+    (22:30) Jogo executável
+
+[24/06]
+    (11:18) bug da tela de menu do executavel resolvido
+    (11:50) icone adicionado

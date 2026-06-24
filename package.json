@@ -4,7 +4,7 @@
   "description": "After The Fall - Jogo de terror 2D",
   "main": "electron.js",
   "scripts": {
-    "start": "electron .",
+    "start": ".\\node_modules\\.bin\\electron.cmd .",
     "build": "electron-builder"
   },
   "repository": {
@@ -34,7 +34,8 @@
       "!node_modules/**/*"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": false,
