@@ -532,7 +532,7 @@ function mostrarProximaFraseFinal() {
         this.tweens.add({
             targets: bgFinalRef,
             alpha: 0.7,
-            duration: 2000,
+            duration: 1500,
             ease: 'Linear'
         });
     } else {
@@ -554,18 +554,18 @@ function mostrarProximaFraseFinal() {
     this.tweens.add({
         targets: textoFinalRef,
         alpha: 1,
-        duration: 2000,
+        duration: 1500,
         ease: 'Linear',
         callbackScope: this,
         onComplete: function() {
-            this.time.delayedCall(5000, function() {
+            this.time.delayedCall(2500, function() {
                 var componentesAvanco = [textoFinalRef];
                 if (bgFinalRef.visible) componentesAvanco.push(bgFinalRef);
 
                 this.tweens.add({
                     targets: componentesAvanco,
                     alpha: 0,
-                    duration: 1500,
+                    duration: 1000,
                     ease: 'Linear',
                     callbackScope: this,
                     onComplete: function() {
@@ -3328,7 +3328,7 @@ function createPauseMenu(scene) {
         scene.physics.resume();
         scene.cameras.main.fadeOut(500, 0, 0, 0);
         scene.cameras.main.once('camerafadeoutcomplete', () => {
-            window.location.href = "../html/pg_inicial.html";
+            window.location.href = "Pg_inicial.html";
         });
     });
 
@@ -3681,6 +3681,19 @@ function executarLogicaDeRespawnReal() {
                     window.__bossFase2.resetToSpawn(sp.x, sp.y);
                 } else {
                     window.__bossFase2.resetToSpawn();
+                }
+
+                let snapshotFase = "fase1";
+                if (window.__bossFase2._immunityPhaseCompleted) {
+                    snapshotFase = "fase3";
+                } else if (window.__bossFase2.phase === 2) {
+                    snapshotFase = "fase2";
+                }
+                if (typeof SaveManager !== "undefined") {
+                    SaveManager.restaurarSnapshotBoss(snapshotFase);
+                    if (typeof updateSelectedItemText === "function") {
+                        updateSelectedItemText();
+                    }
                 }
             }
         }
@@ -4406,7 +4419,7 @@ function iniciarTransicaoFase(scene) {
             eBtn.style.color         = "#cc9944";
         };
         eBtn.onclick = function () {
-            window.location.href = "../html/pg_inicial.html";
+            window.location.href = "Pg_inicial.html";
         };
 
         // ── ADICIONA TUDO NO DOM COM OPACITY 0 ───────────────────────────────

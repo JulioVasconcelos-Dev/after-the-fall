@@ -490,6 +490,7 @@ class Fase2Scene extends Phaser.Scene {
 
         if (typeof SaveManager !== "undefined") {
             SaveManager.aplicarEstadoPendente();
+            SaveManager.salvarSnapshotBoss("fase1");
         }
 
         this.scale.on("resize", function(gameSize) {

@@ -7,6 +7,7 @@ const SaveManager = {
         checkpoint: null
     },
     estadoPendente: null,
+    _bossPhaseSnapshots: {},
 
     criarEstadoBase() {
         return {
@@ -252,5 +253,19 @@ const SaveManager = {
         localStorage.removeItem(this.slotPrefix + "1");
         localStorage.removeItem(this.slotPrefix + "2");
         localStorage.removeItem(this.slotPrefix + "3");
+        this._bossPhaseSnapshots = {};
+    },
+
+    salvarSnapshotBoss(fase) {
+        if (typeof inventory === "undefined") return;
+        this._bossPhaseSnapshots[fase] = inventory.slice();
+    },
+
+    restaurarSnapshotBoss(fase) {
+        let snapshot = this._bossPhaseSnapshots[fase];
+        if (!snapshot) return false;
+        inventory.length = 0;
+        snapshot.forEach(item => inventory.push(item));
+        return true;
     }
 };

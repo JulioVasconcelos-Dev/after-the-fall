@@ -1035,6 +1035,10 @@ class Boss {
         // Libera novamente o jogo após a transformação
         gamePaused = false;
 
+        if (typeof SaveManager !== "undefined") {
+            SaveManager.salvarSnapshotBoss("fase2");
+        }
+
         if (typeof escKey !== "undefined" && escKey) {
             escKey.enabled = true;
         }
@@ -1309,6 +1313,10 @@ class Boss {
         }
 
         console.log("[Boss] Imunidade encerrada. Boss retoma combate com 50% HP.");
+
+        if (typeof SaveManager !== "undefined") {
+            SaveManager.salvarSnapshotBoss("fase3");
+        }
     }
 
     _cleanupImmunityEnemies() {

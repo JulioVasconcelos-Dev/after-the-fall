@@ -217,9 +217,6 @@ Adições atuais:
     -> finalização do jogo
 
 adições imediatas
--> jogo pesado
--> sincronizar ataque do boss final pois parece estar dessincronizado dificultando a esquiva
--> a cada 25% de dano no boss transformado ele fica imune a ataques e o player é obrigado a matar 
--> sistema de esquiva ta estranho como se não funcionase com os sprites
-ajustar boss <--------------
--> fazer o jogo ser um executável
+-> ao entrar no menu no meio do jogo e apertar pra ir para tela inicial o jogo fica com a tela branca (no executável (electron))
+-> reduzir o tempo de troca de imagens da cena final depois de matar o boss (deixar um pouco mais rápida)
+-> quando o player morrer na boss fight ele recupera os itens que perdeu
