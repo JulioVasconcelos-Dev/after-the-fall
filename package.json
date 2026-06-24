@@ -1,0 +1,48 @@
+{
+  "name": "after-the-fall",
+  "version": "1.0.0",
+  "description": "After The Fall - Jogo de terror 2D",
+  "main": "electron.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JulioVasconcelos-Dev/after-the-fall.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/JulioVasconcelos-Dev/after-the-fall/issues"
+  },
+  "homepage": "https://github.com/JulioVasconcelos-Dev/after-the-fall#readme",
+  "build": {
+    "appId": "com.afterthefall.game",
+    "productName": "After The Fall",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron.js",
+      "html/**/*",
+      "css/**/*",
+      "js/**/*",
+      "assets/**/*",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^42.5.0",
+    "electron-builder": "^25.1.8"
+  }
+}
