@@ -1933,7 +1933,7 @@ function create() {
     this.imagemControles.setDepth(100000).setScrollFactor(0);
     
     // ── MUDANÇA AQUI: Reduz o tamanho da imagem para 50% do tamanho original ──
-    this.imagemControles.setScale(0.5); 
+    this.imagemControles.setScale(0.8); 
 
     // ── NOVO: Adiciona o texto piscando abaixo da imagem dos controles ──
     // O 'alt / 2 + 180' joga o texto um pouco para baixo da imagem centralizada

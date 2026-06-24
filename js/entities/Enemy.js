@@ -859,9 +859,9 @@ function useAguaBenta(scene) {
 
     projectile.setDepth(25);
     scene.physics.add.existing(projectile);
-    projectile.body.setAllowGravity(false);
-    projectile.body.setVelocityX(playerDirection * 550);
-    projectile.body.setVelocityY(-40);
+    projectile.body.setAllowGravity(true);
+    projectile.body.setVelocityX(playerDirection * 800);
+    projectile.body.setVelocityY(-350);
 
     let checagem = scene.time.addEvent({
         delay: 32,
