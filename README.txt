@@ -207,3 +207,11 @@
 [24/06]
     (11:18) bug da tela de menu do executavel resolvido
     (11:50) icone adicionado
+
+[27/06]
+    (12:00) Problema de resize resolvido em todas as cenas
+    Phaser Scale passou de RESIZE para FIT com resolução fixa 1280x720
+    Janela Electron trava em tela cheia e suporta F11 para alternar fullscreen
+    Todos os resize handlers atualizados para usar resolução lógica do jogo
+    Fallback de window.innerWidth/innerHeight removido do redimensionarTelaDoJogo
+    Partículas de poeira ajustadas para a resolução correta

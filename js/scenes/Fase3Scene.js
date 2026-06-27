@@ -230,8 +230,8 @@ class Fase3Scene extends Phaser.Scene {
             SaveManager.aplicarEstadoPendente();
         }
 
-        this.scale.on("resize", function (gameSize) {
-            this.redimensionar(gameSize.width, gameSize.height);
+        this.scale.on("resize", function () {
+            this.redimensionar(this.scale.width, this.scale.height);
         }, this);
 
         try {

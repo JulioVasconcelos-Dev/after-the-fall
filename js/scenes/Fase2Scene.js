@@ -493,8 +493,8 @@ class Fase2Scene extends Phaser.Scene {
             SaveManager.salvarSnapshotBoss("fase1");
         }
 
-        this.scale.on("resize", function(gameSize) {
-            this.redimensionar(gameSize.width, gameSize.height);
+        this.scale.on("resize", function() {
+            this.redimensionar(this.scale.width, this.scale.height);
         }, this);
 
         try {

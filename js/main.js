@@ -743,12 +743,14 @@ function mostrarTelaDeMorte(cena) {
 // ========================================================================
 const config = {  //Configurações do jogo
     type: Phaser.AUTO,
+    width: 1280,
+    height: 720,
 
     pixelArt: true,
     roundPixels: true,
 
     scale: {
-        mode: Phaser.Scale.RESIZE,
+        mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
     backgroundColor: "#0b0d11",
@@ -806,7 +808,7 @@ let carregamentoConcluido = false;
 
 // Referências globais para o update modificar dinamicamente
 let subTextoRef, textoPorcentagemRef, barraProgressoRef;
-let larguraJogo = 1024, alturaJogo = 768;
+let larguraJogo = 1280, alturaJogo = 720;
 
 function loadingPreload() {
     // Limpeza de possíveis elementos HTML sobrepostos
@@ -955,9 +957,6 @@ const bibliotecaVersiculos = [
 // ATUALIZAÇÃO DINÂMICA DA BARRA (VELOCIDADE REDUZIDA PARA LEITURA)
 // ========================================================================
 function loadingUpdate() {
-    larguraJogo = this.cameras.main.width;
-    alturaJogo = this.cameras.main.height;
-
     // Diminuído de 0.012 para 0.003 (Ficou 4 vezes mais lento e suave!)
     if (progressoSuave < progressoReal) {
         progressoSuave += 0.003; 
@@ -1277,9 +1276,9 @@ function create() {
     mapaFrente.setOrigin(0, 0).setScrollFactor(0).setDepth(60);
     mapaFrente.setTileScale(frenteEscala, frenteEscala).setTint(0x664422);
 
-    // Resize — só via Phaser, sem window.addEventListener
-    this.scale.on("resize", function(gameSize) {
-        redimensionarTelaDoJogo(this, gameSize.width, gameSize.height);
+    // Resize — usa a resolução lógica do jogo (sempre 1280x720 com FIT)
+    this.scale.on("resize", function() {
+        redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
     }, this);
 
     redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
@@ -1410,6 +1409,19 @@ function create() {
     escKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     // Libera o F9 para o debug.js conseguir capturar
     this.input.keyboard.removeCapture(Phaser.Input.Keyboard.KeyCodes.F9);
+
+    this.input.keyboard.on("keydown-F11", function (event) {
+        event.preventDefault();
+        try {
+            if (typeof require !== "undefined") {
+                require("electron").ipcRenderer.send("toggle-fullscreen");
+            } else if (document.fullscreenElement) {
+                document.exitFullscreen();
+            } else {
+                document.documentElement.requestFullscreen();
+            }
+        } catch (e) {}
+    });
 
     slotKeys = this.input.keyboard.addKeys({
         espada:    Phaser.Input.Keyboard.KeyCodes.ONE,
@@ -3209,8 +3221,8 @@ function criarParticulasPoeira(scene) {
     }
 
     let emitter = scene.add.particles(0, 0, "particula_poeira", {
-        x: { min: 0, max: 1920 },
-        y: { min: 0, max: 1080 },
+        x: { min: 0, max: 1280 },
+        y: { min: 0, max: 720 },
         lifespan: 9000,
         speedX: { min: -8, max: 8 },
         speedY: { min: -6, max: -1 },
@@ -3232,8 +3244,8 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
         return;
     }
 
-    let larguraFinal = largura || window.innerWidth;
-    let alturaFinal = altura || window.innerHeight;
+    let larguraFinal = largura || 1280;
+    let alturaFinal = altura || 720;
 
     cameraMaxX = 8300;
     scene.cameras.main.setViewport(0, 0, larguraFinal, alturaFinal);

@@ -158,5 +158,21 @@
             });
         });
     </script>
+    <script>
+        document.addEventListener("keydown", function(e) {
+            if (e.key === "F11") {
+                e.preventDefault();
+                try {
+                    if (typeof require !== "undefined") {
+                        require("electron").ipcRenderer.send("toggle-fullscreen");
+                    } else if (document.fullscreenElement) {
+                        document.exitFullscreen();
+                    } else {
+                        document.documentElement.requestFullscreen();
+                    }
+                } catch (err) {}
+            }
+        });
+    </script>
 </body>
 </html>
