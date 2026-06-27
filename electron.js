@@ -13,7 +13,11 @@ function createWindow() {
         minWidth: 640,
         minHeight: 360,
         autoHideMenuBar: true,
-        icon: path.join(__dirname, "assets", "icon.ico")
+        icon: path.join(__dirname, "assets", "icon.ico"),
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false
+        }
     });
 
     mainWindow.setFullScreen(true);
@@ -38,6 +42,12 @@ function createWindow() {
 ipcMain.on("toggle-fullscreen", () => {
     if (mainWindow) {
         mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    }
+});
+
+ipcMain.on("set-fullscreen", (event, enabled) => {
+    if (mainWindow) {
+        mainWindow.setFullScreen(!!enabled);
     }
 });
 

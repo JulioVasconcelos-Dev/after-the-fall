@@ -798,6 +798,10 @@ const config = {  //Configurações do jogo
 
 const game = new Phaser.Game(config);
 
+game.events.once('ready', function() {
+    SettingsManager.applyAll();
+});
+
 //========================================================================
 // VERSÃO CORRIGIDA: FUNÇÕES DA TELA DE LOADING (100% CENTRALIZADO)
 //========================================================================
@@ -3287,28 +3291,33 @@ function createPauseMenu(scene) {
     updatePauseMenuPosition(scene);
     pauseMenu.setVisible(false);
 
-    // 1. FUNDO E BORDAS EM ALTA DEFINIÇÃO
+    let _txtRes = Math.max(2, window.devicePixelRatio || 1) * 2;
+    function txt(x, y, str, style) {
+        let t = scene.add.text(x, y, str, Object.assign({ resolution: _txtRes }, style));
+        return t;
+    }
+
     let background = scene.add.graphics();
-    background.fillStyle(0x080808, 0.98); // Tom escuro ligeiramente mais profundo
-    background.fillRoundedRect(-300, -220, 600, 440, 28);
+    background.fillStyle(0x080808, 0.98);
+    background.fillRoundedRect(-300, -240, 600, 480, 28);
 
     background.lineStyle(4, 0xffcc66, 1);
-    background.strokeRoundedRect(-300, -220, 600, 440, 28);
+    background.strokeRoundedRect(-300, -240, 600, 480, 28);
 
     let innerLine = scene.add.graphics();
-    innerLine.lineStyle(1, 0xffffff, 0.15); // Linha interna mais sutil para um visual elegante
-    innerLine.strokeRoundedRect(-275, -195, 550, 390, 22);
+    innerLine.lineStyle(1, 0xffffff, 0.15);
+    innerLine.strokeRoundedRect(-275, -215, 550, 430, 22);
 
     pauseMenu.add(background);
     pauseMenu.add(innerLine);
 
     // ========================================================================
-    // ABA 1: MENU PRINCIPAL DE PAUSE (DESIGN EQUILIBRADO)
+    // ABA 1: MENU PRINCIPAL DE PAUSE
     // ========================================================================
     let abaMenuPrincipal = scene.add.container(0, 0);
     pauseMenu.add(abaMenuPrincipal);
 
-    pauseTitle = scene.add.text(0, -145, "PAUSADO", { 
+    pauseTitle = txt(0, -165, "PAUSADO", { 
         fontSize: "42px", 
         fill: "#ffcc66",
         fontFamily: "Courier New",
@@ -3318,25 +3327,33 @@ function createPauseMenu(scene) {
     pauseTitle.setOrigin(0.5);
     abaMenuPrincipal.add(pauseTitle);
 
-    let subtitle = scene.add.text(0, -100, "After The Fall", { 
+    let subtitle = txt(0, -122, "After The Fall", { 
         fontSize: "18px", 
-        fill: "#888888", // Tom cinza mais elegante para o subtítulo
+        fill: "#888888",
         fontFamily: "Courier New"
     });
     subtitle.setOrigin(0.5);
     abaMenuPrincipal.add(subtitle);
 
-    // Botões espaçados de forma simétrica e harmônica
-    continueButton = createMenuButton(scene, 0, -20, "Continuar", function() {
+    continueButton = createMenuButton(scene, 0, -50, "Continuar", function() {
         closePauseMenu();
     });
 
-    let controlesButton = createMenuButton(scene, 0, 45, "Controles", function() {
+    let controlesButton = createMenuButton(scene, 0, 10, "Controles", function() {
         abaMenuPrincipal.setVisible(false);
         abaControles.setVisible(true);
+        if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
     });
 
-    mainMenuButton = createMenuButton(scene, 0, 110, "Menu Principal", function() {
+    let configButton = createMenuButton(scene, 0, 70, "Configurações", function() {
+        abaMenuPrincipal.setVisible(false);
+        abaConfiguracoes.setVisible(true);
+        atualizarVisualFS_Pause();
+        atualizarSliderVolume_Pause();
+        if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
+    });
+
+    mainMenuButton = createMenuButton(scene, 0, 130, "Menu Principal", function() {
         scene.physics.resume();
         scene.cameras.main.fadeOut(500, 0, 0, 0);
         scene.cameras.main.once('camerafadeoutcomplete', () => {
@@ -3346,18 +3363,19 @@ function createPauseMenu(scene) {
 
     continueButton.setScale(0.85);
     controlesButton.setScale(0.85);
+    configButton.setScale(0.85);
     mainMenuButton.setScale(0.85);
 
-    abaMenuPrincipal.add([continueButton, controlesButton, mainMenuButton]);
+    abaMenuPrincipal.add([continueButton, controlesButton, configButton, mainMenuButton]);
 
     // ========================================================================
-    // ABA 2: TELA DE CONTROLES (CORREÇÃO ESTÉTICA DE ALINHAMENTO)
+    // ABA 2: TELA DE CONTROLES
     // ========================================================================
     let abaControles = scene.add.container(0, 0);
     abaControles.setVisible(false);
     pauseMenu.add(abaControles);
 
-    let tituloControles = scene.add.text(0, -145, "CONTROLES", { 
+    let tituloControles = txt(0, -165, "CONTROLES", { 
         fontSize: "38px", 
         fill: "#ffcc66", 
         fontFamily: "Courier New", 
@@ -3366,7 +3384,6 @@ function createPauseMenu(scene) {
     tituloControles.setOrigin(0.5);
     abaControles.add(tituloControles);
 
-    // Configuração da lista: Fonte limpa e espaçamento vertical perfeito
     let estiloLista = { 
         fontSize: "14px", 
         fill: "#ffffff", 
@@ -3374,29 +3391,205 @@ function createPauseMenu(scene) {
         fontStyle: "bold" 
     };
     
-    // Mudamos o X para -210 e a origem para (0, 0.5). Isso faz os textos iniciarem 
-    // exatamente na mesma linha invisível à esquerda, endireitando os traços (-)
-    let txtMovimento = scene.add.text(-210, -90, "W, A, S, D OU SETAS  - Movimentar Personagem", estiloLista).setOrigin(0, 0.5);
-    let txtPulo      = scene.add.text(-210, -62, "ESPAÇO OU SETA PARA CIMA  - Pular (Pulo duplo gasta Stamina)", estiloLista).setOrigin(0, 0.5);
-    let txtCorrida   = scene.add.text(-210, -34, "SHIFT      - Correr (Consome Stamina)", estiloLista).setOrigin(0, 0.5);
-    let txtAtaque    = scene.add.text(-210, -6,  "CLIQUE ESQ - Atacar com o item equipado", estiloLista).setOrigin(0, 0.5);
-    let txtInteragir = scene.add.text(-210, 22,  "F          - Coletar / Interagir com itens", estiloLista).setOrigin(0, 0.5);
-    let txtSlots     = scene.add.text(-210, 50,  "1, 2, 3    - Selecionar item equipado", estiloLista).setOrigin(0, 0.5);
-    let txtSair      = scene.add.text(-210, 78,  "ESC        - Fechar Menu / Abrir Menu", estiloLista).setOrigin(0, 0.5);
+    let txtMovimento = txt(-210, -110, "W, A, S, D OU SETAS  - Movimentar Personagem", estiloLista).setOrigin(0, 0.5);
+    let txtPulo      = txt(-210, -82, "ESPAÇO OU SETA PARA CIMA  - Pular (Pulo duplo gasta Stamina)", estiloLista).setOrigin(0, 0.5);
+    let txtCorrida   = txt(-210, -54, "SHIFT      - Correr (Consome Stamina)", estiloLista).setOrigin(0, 0.5);
+    let txtAtaque    = txt(-210, -26, "CLIQUE ESQ - Atacar com o item equipado", estiloLista).setOrigin(0, 0.5);
+    let txtInteragir = txt(-210, 2,   "F          - Coletar / Interagir com itens", estiloLista).setOrigin(0, 0.5);
+    let txtSlots     = txt(-210, 30,  "1, 2, 3    - Selecionar item equipado", estiloLista).setOrigin(0, 0.5);
+    let txtSair      = txt(-210, 58,  "ESC        - Fechar Menu / Abrir Menu", estiloLista).setOrigin(0, 0.5);
 
-    // Aplicando uma opacidade leve nas descrições para destacar os comandos
     abaControles.add([txtMovimento, txtPulo, txtCorrida, txtAtaque, txtInteragir, txtSlots, txtSair]);
 
-    // Botão Voltar posicionado perfeitamente na base inferior do painel gráfico
-    let volverButton = createMenuButton(scene, 0, 130, "Voltar", function() {
+    let volverButton = createMenuButton(scene, 0, 150, "Voltar", function() {
         abaControles.setVisible(false);
         abaMenuPrincipal.setVisible(true);
     });
     volverButton.setScale(0.85);
     abaControles.add(volverButton);
 
+    // ========================================================================
+    // ABA 3: CONFIGURAÇÕES
+    // ========================================================================
+    let abaConfiguracoes = scene.add.container(0, 0);
+    abaConfiguracoes.setVisible(false);
+    pauseMenu.add(abaConfiguracoes);
+
+    let tituloConfig = txt(0, -165, "CONFIGURAÇÕES", { 
+        fontSize: "36px", 
+        fill: "#ffcc66", 
+        fontFamily: "Courier New", 
+        fontStyle: "bold" 
+    });
+    tituloConfig.setOrigin(0.5);
+    abaConfiguracoes.add(tituloConfig);
+
+    // --- Modo de Tela ---
+    let labelTela = txt(-210, -105, "MODO DE TELA", { 
+        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(labelTela);
+
+    let toggleTrack = scene.add.graphics();
+    let toggleThumb = scene.add.graphics();
+    let toggleLabel = txt(130, -105, "Tela Cheia", { 
+        fontSize: "13px", fill: "#66bb6a", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add([toggleTrack, toggleThumb, toggleLabel]);
+
+    function desenharToggleFS() {
+        let ativo = SettingsManager.get('fullscreen');
+        toggleTrack.clear();
+        toggleTrack.fillStyle(ativo ? 0x1a2a1a : 0x1a1f2c, 1);
+        toggleTrack.lineStyle(1, ativo ? 0x4a7a4a : 0x3f4756, 1);
+        toggleTrack.fillRoundedRect(70, -117, 44, 22, 11);
+        toggleTrack.strokeRoundedRect(70, -117, 44, 22, 11);
+
+        toggleThumb.clear();
+        toggleThumb.fillStyle(ativo ? 0x66bb6a : 0x727b8c, 1);
+        toggleThumb.fillCircle(ativo ? 103 : 81, -106, 8);
+
+        toggleLabel.setText(ativo ? "Tela Cheia" : "Modo Janela");
+        toggleLabel.setColor(ativo ? "#66bb6a" : "#727b8c");
+    }
+
+    desenharToggleFS();
+
+    let toggleHitArea = scene.add.rectangle(92, -106, 80, 30, 0x000000, 0.01);
+    toggleHitArea.setInteractive({ useHandCursor: true });
+    toggleHitArea.on('pointerdown', function() {
+        let atual = SettingsManager.get('fullscreen');
+        SettingsManager.applyFullscreen(!atual);
+        desenharToggleFS();
+    });
+    abaConfiguracoes.add(toggleHitArea);
+
+    window.atualizarVisualFS_Pause = desenharToggleFS;
+
+    // --- Volume ---
+    let labelVolume = txt(-210, -55, "VOLUME GERAL", { 
+        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(labelVolume);
+
+    let sliderX = 50;
+    let sliderW = 200;
+    let sliderY = -55;
+
+    let sliderTrack = scene.add.graphics();
+    sliderTrack.fillStyle(0x1a1f2c, 1);
+    sliderTrack.lineStyle(1, 0x3f4756, 1);
+    sliderTrack.fillRoundedRect(sliderX, sliderY - 5, sliderW, 10, 3);
+    sliderTrack.strokeRoundedRect(sliderX, sliderY - 5, sliderW, 10, 3);
+    abaConfiguracoes.add(sliderTrack);
+
+    let sliderFill = scene.add.graphics();
+    abaConfiguracoes.add(sliderFill);
+
+    let sliderThumb = scene.add.graphics();
+    abaConfiguracoes.add(sliderThumb);
+
+    let volumeTexto = txt(sliderX + sliderW + 15, sliderY, "70%", { 
+        fontSize: "14px", fill: "#ffcc66", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(volumeTexto);
+
+    function desenharSliderVolume() {
+        let vol = SettingsManager.get('volume');
+        let pct = Math.max(0, Math.min(1, vol));
+        let fillW = Math.max(0, (sliderW - 6) * pct);
+
+        sliderFill.clear();
+        if (fillW > 0) {
+            sliderFill.fillStyle(0xcc9944, 1);
+            sliderFill.fillRoundedRect(sliderX + 3, sliderY - 3, fillW, 6, 2);
+        }
+
+        let thumbX = sliderX + 3 + fillW;
+        sliderThumb.clear();
+        sliderThumb.fillStyle(0xcc9944, 1);
+        sliderThumb.fillCircle(thumbX, sliderY, 8);
+        sliderThumb.lineStyle(2, 0x080808, 1);
+        sliderThumb.strokeCircle(thumbX, sliderY, 8);
+
+        volumeTexto.setText(Math.round(pct * 100) + '%');
+    }
+
+    desenharSliderVolume();
+
+    window.atualizarSliderVolume_Pause = desenharSliderVolume;
+
+    let canvasEl = scene.game.canvas;
+    let rangeEl = document.createElement('input');
+    rangeEl.type = 'range';
+    rangeEl.min = '0';
+    rangeEl.max = '100';
+    rangeEl.value = String(Math.round(SettingsManager.get('volume') * 100));
+    rangeEl.style.cssText = 'position:fixed;z-index:99999;opacity:0;cursor:pointer;width:200px;height:30px;margin:0;padding:0;';
+    rangeEl.style.pointerEvents = 'auto';
+    document.body.appendChild(rangeEl);
+
+    function posicionarRange() {
+        let rect = canvasEl.getBoundingClientRect();
+        let scaleX = rect.width / scene.cameras.main.width;
+        let scaleY = rect.height / scene.cameras.main.height;
+        let centerX = rect.left + rect.width / 2;
+        let centerY = rect.top + rect.height / 2;
+        rangeEl.style.left = (centerX + sliderX * scaleX - 10) + 'px';
+        rangeEl.style.top = (centerY + sliderY * scaleY - 15) + 'px';
+        rangeEl.style.width = (sliderW * scaleX + 20) + 'px';
+        rangeEl.style.height = '30px';
+    }
+
+    function aplicarRangeVisivel() {
+        if (pauseMenu.visible && abaConfiguracoes.visible) {
+            posicionarRange();
+            rangeEl.style.display = 'block';
+            rangeEl.value = String(Math.round(SettingsManager.get('volume') * 100));
+        } else {
+            rangeEl.style.display = 'none';
+        }
+    }
+
+    rangeEl.addEventListener('input', function() {
+        let vol = Number(this.value) / 100;
+        SettingsManager.setVolume(vol);
+        desenharSliderVolume();
+    });
+
+    let onResizeRepos = function() { if (rangeEl.parentNode) posicionarRange(); };
+    window.addEventListener('resize', onResizeRepos);
+
+    window.atualizarSliderRange_Pause = aplicarRangeVisivel;
+
+    scene.events.once('shutdown', function() {
+        window.removeEventListener('resize', onResizeRepos);
+        if (rangeEl.parentNode) rangeEl.parentNode.removeChild(rangeEl);
+    });
+
+    // --- Itens futuros (em breve) ---
+    let estiloFuturo = { fontSize: "13px", fill: "#566175", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
+    let estiloBadge = { fontSize: "10px", fill: "#cc9944", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
+
+    let futuros = ["Efeitos Sonoros", "Música", "Brilho", "Mostrar FPS", "Screen Shake"];
+    futuros.forEach((nome, i) => {
+        let fy = -10 + (i * 28);
+        let lbl = txt(-210, fy, nome, estiloFuturo).setOrigin(0, 0.5).setAlpha(0.5);
+        let badge = txt(210, fy, "Em breve", estiloBadge).setOrigin(1, 0.5).setAlpha(0.5);
+        abaConfiguracoes.add([lbl, badge]);
+    });
+
+    let volverConfig = createMenuButton(scene, 0, 150, "Voltar", function() {
+        abaConfiguracoes.setVisible(false);
+        abaMenuPrincipal.setVisible(true);
+        if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
+    });
+    volverConfig.setScale(0.85);
+    abaConfiguracoes.add(volverConfig);
+
     pauseMenu.setData('resetMenu', function() {
         abaControles.setVisible(false);
+        abaConfiguracoes.setVisible(false);
         abaMenuPrincipal.setVisible(true);
     });
 }
@@ -3440,7 +3633,8 @@ function createMenuButton(scene, x, y, text, callback) {
         text,
         {
             fontSize: "26px",
-            fill: "#ffffff"
+            fill: "#ffffff",
+            resolution: Math.max(2, window.devicePixelRatio || 1) * 2
         }
     );
 
@@ -3493,6 +3687,11 @@ function togglePauseMenu() {
 }
 
 function getCenaGameplayAtiva() {
+    let fase3 = game.scene.getScene("Fase3Scene");
+    if (fase3 && fase3.sys && fase3.sys.isActive()) {
+        return fase3;
+    }
+
     let fase2 = game.scene.getScene("Fase2Scene");
     if (fase2 && fase2.sys && fase2.sys.isActive()) {
         return fase2;
@@ -3529,8 +3728,14 @@ function closePauseMenu() {
     gamePaused = false;
 
     if (pauseMenu) {
+        if (typeof pauseMenu.getData === 'function') {
+            let reset = pauseMenu.getData('resetMenu');
+            if (typeof reset === 'function') reset();
+        }
         pauseMenu.setVisible(false);
     }
+
+    if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
 
     let scene = getCenaGameplayAtiva();
 

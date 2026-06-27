@@ -103,3 +103,202 @@ z-index: 99;
     padding-left: 21px;
     transform: translateX(10px);
 }
+
+/* ==========================================
+            OVERLAY DE CONFIGURAÇÕES
+   ========================================== */
+
+.config-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+.config-painel {
+    background: #0d0f12;
+    border: 2px solid #2d333f;
+    border-left: 6px solid #cc9944;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), inset 0 0 15px rgba(0, 0, 0, 0.6);
+    padding: 35px 40px;
+    width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+.config-titulo {
+    color: #cc9944;
+    font-size: 32px;
+    letter-spacing: 5px;
+    text-align: center;
+    margin: 0 0 5px 0;
+    text-shadow: 0 0 15px rgba(204, 153, 68, 0.4);
+}
+
+.config-subtitulo {
+    color: #566175;
+    font-size: 11px;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 4px;
+    margin: 0 0 30px 0;
+}
+
+.config-opcao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    background: rgba(8, 11, 16, 0.85);
+    border: 1px solid rgba(114, 123, 140, 0.15);
+    border-left: 4px solid rgba(114, 123, 140, 0.3);
+    transition: 0.25s;
+}
+
+.config-opcao:hover:not(.config-em-breve) {
+    border-left-color: #cc9944;
+    background: rgba(18, 23, 31, 0.95);
+}
+
+.config-em-breve {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.config-label {
+    color: #d1d5db;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.config-badge {
+    color: #cc9944;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 1px solid #cc9944;
+    padding: 3px 8px;
+}
+
+/* Toggle */
+.config-toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.config-toggle-track {
+    width: 44px;
+    height: 22px;
+    background: #1a1f2c;
+    border: 1px solid #3f4756;
+    border-radius: 11px;
+    position: relative;
+    transition: 0.3s;
+}
+
+.config-toggle-thumb {
+    width: 16px;
+    height: 16px;
+    background: #727b8c;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    transition: 0.3s;
+}
+
+.config-toggle-ativo .config-toggle-track {
+    background: #1a2a1a;
+    border-color: #4a7a4a;
+}
+
+.config-toggle-ativo .config-toggle-thumb {
+    background: #66bb6a;
+    left: 23px;
+}
+
+.config-toggle-texto {
+    color: #a3aed0;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.config-toggle-ativo .config-toggle-texto {
+    color: #66bb6a;
+}
+
+/* Slider */
+.config-slider-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.config-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 160px;
+    height: 6px;
+    background: #1a1f2c;
+    border: 1px solid #3f4756;
+    outline: none;
+    cursor: pointer;
+}
+
+.config-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background: #cc9944;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #0d0f12;
+}
+
+.config-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: #cc9944;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #0d0f12;
+}
+
+.config-slider-valor {
+    color: #cc9944;
+    font-size: 13px;
+    font-weight: bold;
+    min-width: 36px;
+    text-align: right;
+    letter-spacing: 1px;
+}
+
+.config-botao-voltar {
+    display: block;
+    margin: 25px auto 0;
+    padding: 10px 30px;
+    background: transparent;
+    border: 2px solid #cc9944;
+    color: #cc9944;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.config-botao-voltar:hover {
+    background: #cc9944;
+    color: #0d0f12;
+}

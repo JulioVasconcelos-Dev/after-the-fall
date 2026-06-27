@@ -51,6 +51,64 @@
         <a href="saves.html" class="botao-menu">Novo Jogo / Saves</a>
         <a href="controles.html" class="botao-menu">Controles</a>
         <a href="creditos.html" class="botao-menu">Créditos</a>
+        <a href="#" class="botao-menu" id="btn-config">Configurações</a>
+    </div>
+
+    <div id="config-overlay" class="config-overlay" style="display:none;">
+        <div class="config-painel">
+            <h2 class="config-titulo">CONFIGURAÇÕES</h2>
+            <p class="config-subtitulo">After The Fall</p>
+
+            <div class="config-opcao">
+                <span class="config-label">Modo de Tela</span>
+                <div class="config-toggle" id="toggle-fullscreen">
+                    <div class="config-toggle-track">
+                        <div class="config-toggle-thumb"></div>
+                    </div>
+                    <span class="config-toggle-texto">Tela Cheia</span>
+                </div>
+            </div>
+
+            <div class="config-opcao">
+                <span class="config-label">Volume Geral</span>
+                <div class="config-slider-container">
+                    <input type="range" min="0" max="100" value="70" class="config-slider" id="slider-volume">
+                    <span class="config-slider-valor" id="valor-volume">70%</span>
+                </div>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Efeitos Sonoros</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Música</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Brilho</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Mostrar FPS</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Idioma</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Screen Shake</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
+            <button class="config-botao-voltar" id="btn-config-voltar">Voltar</button>
+        </div>
     </div>
 
     <script>
@@ -135,25 +193,16 @@
         } catch(e) {}
     </script>
 
+    <script src="../js/systems/SettingsManager.js"></script>
     <script>
-        // 1. Instancia o áudio usando o caminho que você passou
         const somHover = new Audio('../assets/sounds/swip.mp3');
-        
-        // Opcional: Ajuste o volume se o som for muito alto (0.0 a 1.0)
-        somHover.volume = 0.1; 
+        somHover.id = 'som-hover-menu';
+        somHover.volume = 0.1;
 
-        // 2. Seleciona todos os elementos que têm a classe 'botao-menu'
         const botoes = document.querySelectorAll('.botao-menu');
-
-        // 3. Adiciona o evento de tocar o som quando o mouse entra no elemento
         botoes.forEach(botao => {
             botao.addEventListener('mouseenter', () => {
-                // Zera o tempo do áudio para permitir que ele toque em sequência rápida 
-                // caso o jogador passe o mouse rapidamente de cima para baixo
-                somHover.currentTime = 0; 
-                
-                // Toca o som (o .catch previne erros no console caso o navegador 
-                // bloqueie áudios antes do usuário clicar na tela pela primeira vez)
+                somHover.currentTime = 0;
                 somHover.play().catch(erro => console.warn("Áudio bloqueado pelo navegador até a primeira interação."));
             });
         });
@@ -162,17 +211,62 @@
         document.addEventListener("keydown", function(e) {
             if (e.key === "F11") {
                 e.preventDefault();
-                try {
-                    if (typeof require !== "undefined") {
-                        require("electron").ipcRenderer.send("toggle-fullscreen");
-                    } else if (document.fullscreenElement) {
-                        document.exitFullscreen();
-                    } else {
-                        document.documentElement.requestFullscreen();
-                    }
-                } catch (err) {}
+                SettingsManager.applyFullscreen(!SettingsManager.get('fullscreen'));
             }
         });
+    </script>
+    <script>
+        const overlayConfig = document.getElementById('config-overlay');
+        const btnConfig = document.getElementById('btn-config');
+        const btnConfigVoltar = document.getElementById('btn-config-voltar');
+        const toggleFS = document.getElementById('toggle-fullscreen');
+        const sliderVolume = document.getElementById('slider-volume');
+        const valorVolume = document.getElementById('valor-volume');
+
+        function aplicarVisualFS() {
+            const ativo = SettingsManager.get('fullscreen');
+            toggleFS.classList.toggle('config-toggle-ativo', ativo);
+            toggleFS.querySelector('.config-toggle-texto').textContent = ativo ? 'Tela Cheia' : 'Modo Janela';
+        }
+
+        function abrirConfig() {
+            aplicarVisualFS();
+            sliderVolume.value = Math.round(SettingsManager.get('volume') * 100);
+            valorVolume.textContent = sliderVolume.value + '%';
+            overlayConfig.style.display = 'flex';
+        }
+
+        function fecharConfig() {
+            overlayConfig.style.display = 'none';
+        }
+
+        btnConfig.addEventListener('click', function(e) {
+            e.preventDefault();
+            abrirConfig();
+        });
+
+        btnConfigVoltar.addEventListener('click', fecharConfig);
+
+        toggleFS.addEventListener('click', function() {
+            const atual = SettingsManager.get('fullscreen');
+            SettingsManager.applyFullscreen(!atual);
+            aplicarVisualFS();
+        });
+
+        sliderVolume.addEventListener('input', function() {
+            const vol = Number(this.value) / 100;
+            SettingsManager.setVolume(vol);
+            valorVolume.textContent = this.value + '%';
+        });
+
+        document.addEventListener("keydown", function(e) {
+            if (e.key === "Escape" && overlayConfig.style.display === 'flex') {
+                fecharConfig();
+            }
+        });
+
+        SettingsManager.applyAll();
+        aplicarVisualFS();
     </script>
 </body>
 </html>
