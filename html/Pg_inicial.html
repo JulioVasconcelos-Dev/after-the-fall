@@ -77,6 +77,26 @@
                 </div>
             </div>
 
+            <div class="config-opcao">
+                <span class="config-label">Modo Pixel Art</span>
+                <div class="config-toggle" id="toggle-pixelart">
+                    <div class="config-toggle-track">
+                        <div class="config-toggle-thumb"></div>
+                    </div>
+                    <span class="config-toggle-texto">Ativado</span>
+                </div>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Vinheta</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
+            <div class="config-opcao config-em-breve">
+                <span class="config-label">Grão de Filme</span>
+                <span class="config-badge">Em breve</span>
+            </div>
+
             <div class="config-opcao config-em-breve">
                 <span class="config-label">Efeitos Sonoros</span>
                 <span class="config-badge">Em breve</span>
@@ -216,10 +236,18 @@
         });
     </script>
     <script>
+        function aplicarPixelArtGlobal(pixelArtAtivo) {
+            document.querySelectorAll('canvas').forEach(function(c) {
+                c.style.imageRendering = pixelArtAtivo ? 'pixelated' : 'auto';
+            });
+        }
+    </script>
+    <script>
         const overlayConfig = document.getElementById('config-overlay');
         const btnConfig = document.getElementById('btn-config');
         const btnConfigVoltar = document.getElementById('btn-config-voltar');
         const toggleFS = document.getElementById('toggle-fullscreen');
+        const togglePA = document.getElementById('toggle-pixelart');
         const sliderVolume = document.getElementById('slider-volume');
         const valorVolume = document.getElementById('valor-volume');
 
@@ -229,8 +257,15 @@
             toggleFS.querySelector('.config-toggle-texto').textContent = ativo ? 'Tela Cheia' : 'Modo Janela';
         }
 
+        function aplicarVisualPA() {
+            const ativo = SettingsManager.get('pixelArtMode');
+            togglePA.classList.toggle('config-toggle-ativo', ativo);
+            togglePA.querySelector('.config-toggle-texto').textContent = ativo ? 'Ativado' : 'Desativado';
+        }
+
         function abrirConfig() {
             aplicarVisualFS();
+            aplicarVisualPA();
             sliderVolume.value = Math.round(SettingsManager.get('volume') * 100);
             valorVolume.textContent = sliderVolume.value + '%';
             overlayConfig.style.display = 'flex';
@@ -253,6 +288,13 @@
             aplicarVisualFS();
         });
 
+        togglePA.addEventListener('click', function() {
+            const atual = SettingsManager.get('pixelArtMode');
+            SettingsManager.set('pixelArtMode', !atual);
+            aplicarVisualPA();
+            aplicarPixelArtGlobal(!atual);
+        });
+
         sliderVolume.addEventListener('input', function() {
             const vol = Number(this.value) / 100;
             SettingsManager.setVolume(vol);
@@ -267,6 +309,8 @@
 
         SettingsManager.applyAll();
         aplicarVisualFS();
+        aplicarVisualPA();
+        aplicarPixelArtGlobal(SettingsManager.get('pixelArtMode'));
     </script>
 </body>
 </html>

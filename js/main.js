@@ -800,6 +800,11 @@ const game = new Phaser.Game(config);
 
 game.events.once('ready', function() {
     SettingsManager.applyAll();
+    let pixelArtAtivo = SettingsManager.get('pixelArtMode');
+    game.canvas.style.imageRendering = pixelArtAtivo ? 'pixelated' : 'auto';
+    if (vignetteOverlay) vignetteOverlay.setAlpha(SettingsManager.get('vignetteIntensity') / 100);
+    filmGrainIntensidade = SettingsManager.get('filmGrainIntensity') / 100;
+    if (filmGrainOverlay) filmGrainOverlay.setAlpha(filmGrainIntensidade);
 });
 
 //========================================================================
@@ -3425,14 +3430,14 @@ function createPauseMenu(scene) {
     abaConfiguracoes.add(tituloConfig);
 
     // --- Modo de Tela ---
-    let labelTela = txt(-210, -105, "MODO DE TELA", { 
+    let labelTela = txt(-210, -125, "MODO DE TELA", { 
         fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
     }).setOrigin(0, 0.5);
     abaConfiguracoes.add(labelTela);
 
     let toggleTrack = scene.add.graphics();
     let toggleThumb = scene.add.graphics();
-    let toggleLabel = txt(130, -105, "Tela Cheia", { 
+    let toggleLabel = txt(130, -125, "Tela Cheia", { 
         fontSize: "13px", fill: "#66bb6a", fontFamily: "Courier New", fontStyle: "bold" 
     }).setOrigin(0, 0.5);
     abaConfiguracoes.add([toggleTrack, toggleThumb, toggleLabel]);
@@ -3442,12 +3447,12 @@ function createPauseMenu(scene) {
         toggleTrack.clear();
         toggleTrack.fillStyle(ativo ? 0x1a2a1a : 0x1a1f2c, 1);
         toggleTrack.lineStyle(1, ativo ? 0x4a7a4a : 0x3f4756, 1);
-        toggleTrack.fillRoundedRect(70, -117, 44, 22, 11);
-        toggleTrack.strokeRoundedRect(70, -117, 44, 22, 11);
+        toggleTrack.fillRoundedRect(70, -137, 44, 22, 11);
+        toggleTrack.strokeRoundedRect(70, -137, 44, 22, 11);
 
         toggleThumb.clear();
         toggleThumb.fillStyle(ativo ? 0x66bb6a : 0x727b8c, 1);
-        toggleThumb.fillCircle(ativo ? 103 : 81, -106, 8);
+        toggleThumb.fillCircle(ativo ? 103 : 81, -126, 8);
 
         toggleLabel.setText(ativo ? "Tela Cheia" : "Modo Janela");
         toggleLabel.setColor(ativo ? "#66bb6a" : "#727b8c");
@@ -3455,7 +3460,7 @@ function createPauseMenu(scene) {
 
     desenharToggleFS();
 
-    let toggleHitArea = scene.add.rectangle(92, -106, 80, 30, 0x000000, 0.01);
+    let toggleHitArea = scene.add.rectangle(92, -126, 80, 30, 0x000000, 0.01);
     toggleHitArea.setInteractive({ useHandCursor: true });
     toggleHitArea.on('pointerdown', function() {
         let atual = SettingsManager.get('fullscreen');
@@ -3466,15 +3471,57 @@ function createPauseMenu(scene) {
 
     window.atualizarVisualFS_Pause = desenharToggleFS;
 
+    // --- Modo Pixel Art ---
+    let labelPA = txt(-210, -85, "MODO PIXEL ART", { 
+        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(labelPA);
+
+    let togglePATrack = scene.add.graphics();
+    let togglePAThumb = scene.add.graphics();
+    let togglePALabel = txt(130, -85, "Ativado", { 
+        fontSize: "13px", fill: "#66bb6a", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add([togglePATrack, togglePAThumb, togglePALabel]);
+
+    function desenharTogglePA() {
+        let ativo = SettingsManager.get('pixelArtMode');
+        togglePATrack.clear();
+        togglePATrack.fillStyle(ativo ? 0x1a2a1a : 0x1a1f2c, 1);
+        togglePATrack.lineStyle(1, ativo ? 0x4a7a4a : 0x3f4756, 1);
+        togglePATrack.fillRoundedRect(70, -97, 44, 22, 11);
+        togglePATrack.strokeRoundedRect(70, -97, 44, 22, 11);
+
+        togglePAThumb.clear();
+        togglePAThumb.fillStyle(ativo ? 0x66bb6a : 0x727b8c, 1);
+        togglePAThumb.fillCircle(ativo ? 103 : 81, -86, 8);
+
+        togglePALabel.setText(ativo ? "Ativado" : "Desativado");
+        togglePALabel.setColor(ativo ? "#66bb6a" : "#727b8c");
+    }
+
+    desenharTogglePA();
+
+    let togglePAHitArea = scene.add.rectangle(92, -86, 80, 30, 0x000000, 0.01);
+    togglePAHitArea.setInteractive({ useHandCursor: true });
+    togglePAHitArea.on('pointerdown', function() {
+        let atual = SettingsManager.get('pixelArtMode');
+        SettingsManager.set('pixelArtMode', !atual);
+        desenharTogglePA();
+        let canvasEl2 = scene.game.canvas;
+        canvasEl2.style.imageRendering = !atual ? 'pixelated' : 'auto';
+    });
+    abaConfiguracoes.add(togglePAHitArea);
+
     // --- Volume ---
-    let labelVolume = txt(-210, -55, "VOLUME GERAL", { 
+    let labelVolume = txt(-210, -45, "VOLUME GERAL", { 
         fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
     }).setOrigin(0, 0.5);
     abaConfiguracoes.add(labelVolume);
 
     let sliderX = 50;
     let sliderW = 200;
-    let sliderY = -55;
+    let sliderY = -45;
 
     let sliderTrack = scene.add.graphics();
     sliderTrack.fillStyle(0x1a1f2c, 1);
@@ -3541,13 +3588,164 @@ function createPauseMenu(scene) {
         rangeEl.style.height = '30px';
     }
 
+    // --- Vinheta ---
+    let labelVinheta = txt(-210, 5, "VINHETA", { 
+        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(labelVinheta);
+
+    let vinhetaX = 50, vinhetaW = 200, vinhetaY = 5;
+
+    let vinhetaTrackGfx = scene.add.graphics();
+    vinhetaTrackGfx.fillStyle(0x1a1f2c, 1);
+    vinhetaTrackGfx.lineStyle(1, 0x3f4756, 1);
+    vinhetaTrackGfx.fillRoundedRect(vinhetaX, vinhetaY - 5, vinhetaW, 10, 3);
+    vinhetaTrackGfx.strokeRoundedRect(vinhetaX, vinhetaY - 5, vinhetaW, 10, 3);
+    abaConfiguracoes.add(vinhetaTrackGfx);
+
+    let vinhetaFillGfx = scene.add.graphics();
+    abaConfiguracoes.add(vinhetaFillGfx);
+
+    let vinhetaThumbGfx = scene.add.graphics();
+    abaConfiguracoes.add(vinhetaThumbGfx);
+
+    let vinhetaTexto = txt(vinhetaX + vinhetaW + 15, vinhetaY, "45%", { 
+        fontSize: "14px", fill: "#ffcc66", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(vinhetaTexto);
+
+    function desenharSliderVinheta() {
+        let val = SettingsManager.get('vignetteIntensity');
+        let pct = Math.max(0, Math.min(100, val)) / 100;
+        let fillW = Math.max(0, (vinhetaW - 6) * pct);
+        vinhetaFillGfx.clear();
+        if (fillW > 0) {
+            vinhetaFillGfx.fillStyle(0xcc9944, 1);
+            vinhetaFillGfx.fillRoundedRect(vinhetaX + 3, vinhetaY - 3, fillW, 6, 2);
+        }
+        let thumbX = vinhetaX + 3 + fillW;
+        vinhetaThumbGfx.clear();
+        vinhetaThumbGfx.fillStyle(0xcc9944, 1);
+        vinhetaThumbGfx.fillCircle(thumbX, vinhetaY, 8);
+        vinhetaThumbGfx.lineStyle(2, 0x080808, 1);
+        vinhetaThumbGfx.strokeCircle(thumbX, vinhetaY, 8);
+        vinhetaTexto.setText(Math.round(pct * 100) + '%');
+    }
+    desenharSliderVinheta();
+
+    let vinhetaRangeEl = document.createElement('input');
+    vinhetaRangeEl.type = 'range';
+    vinhetaRangeEl.min = '0';
+    vinhetaRangeEl.max = '100';
+    vinhetaRangeEl.value = String(SettingsManager.get('vignetteIntensity'));
+    vinhetaRangeEl.style.cssText = 'position:fixed;z-index:99999;opacity:0;cursor:pointer;width:200px;height:30px;margin:0;padding:0;pointer-events:auto;';
+    document.body.appendChild(vinhetaRangeEl);
+
+    vinhetaRangeEl.addEventListener('input', function() {
+        SettingsManager.set('vignetteIntensity', Number(this.value));
+        desenharSliderVinheta();
+        if (vignetteOverlay) vignetteOverlay.setAlpha(Number(this.value) / 100);
+    });
+
+    function posicionarVinhetaRange() {
+        let rect = canvasEl.getBoundingClientRect();
+        let scX = rect.width / scene.cameras.main.width;
+        let scY = rect.height / scene.cameras.main.height;
+        let cX = rect.left + rect.width / 2;
+        let cY = rect.top + rect.height / 2;
+        vinhetaRangeEl.style.left = (cX + vinhetaX * scX - 10) + 'px';
+        vinhetaRangeEl.style.top = (cY + vinhetaY * scY - 15) + 'px';
+        vinhetaRangeEl.style.width = (vinhetaW * scX + 20) + 'px';
+        vinhetaRangeEl.style.height = '30px';
+    }
+
+    // --- Grão de Filme ---
+    let labelGrain = txt(-210, 45, "GRÃO DE FILME", { 
+        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(labelGrain);
+
+    let grainX = 50, grainW = 200, grainY = 45;
+
+    let grainTrackGfx = scene.add.graphics();
+    grainTrackGfx.fillStyle(0x1a1f2c, 1);
+    grainTrackGfx.lineStyle(1, 0x3f4756, 1);
+    grainTrackGfx.fillRoundedRect(grainX, grainY - 5, grainW, 10, 3);
+    grainTrackGfx.strokeRoundedRect(grainX, grainY - 5, grainW, 10, 3);
+    abaConfiguracoes.add(grainTrackGfx);
+
+    let grainFillGfx = scene.add.graphics();
+    abaConfiguracoes.add(grainFillGfx);
+
+    let grainThumbGfx = scene.add.graphics();
+    abaConfiguracoes.add(grainThumbGfx);
+
+    let grainTexto = txt(grainX + grainW + 15, grainY, "3%", { 
+        fontSize: "14px", fill: "#ffcc66", fontFamily: "Courier New", fontStyle: "bold" 
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(grainTexto);
+
+    function desenharSliderGrain() {
+        let val = SettingsManager.get('filmGrainIntensity');
+        let pct = Math.max(0, Math.min(20, val)) / 20;
+        let fillW = Math.max(0, (grainW - 6) * pct);
+        grainFillGfx.clear();
+        if (fillW > 0) {
+            grainFillGfx.fillStyle(0xcc9944, 1);
+            grainFillGfx.fillRoundedRect(grainX + 3, grainY - 3, fillW, 6, 2);
+        }
+        let thumbX = grainX + 3 + fillW;
+        grainThumbGfx.clear();
+        grainThumbGfx.fillStyle(0xcc9944, 1);
+        grainThumbGfx.fillCircle(thumbX, grainY, 8);
+        grainThumbGfx.lineStyle(2, 0x080808, 1);
+        grainThumbGfx.strokeCircle(thumbX, grainY, 8);
+        grainTexto.setText(Math.round(val) + '%');
+    }
+    desenharSliderGrain();
+
+    let grainRangeEl = document.createElement('input');
+    grainRangeEl.type = 'range';
+    grainRangeEl.min = '0';
+    grainRangeEl.max = '20';
+    grainRangeEl.value = String(SettingsManager.get('filmGrainIntensity'));
+    grainRangeEl.style.cssText = 'position:fixed;z-index:99999;opacity:0;cursor:pointer;width:200px;height:30px;margin:0;padding:0;pointer-events:auto;';
+    document.body.appendChild(grainRangeEl);
+
+    grainRangeEl.addEventListener('input', function() {
+        SettingsManager.set('filmGrainIntensity', Number(this.value));
+        filmGrainIntensidade = Number(this.value) / 100;
+        desenharSliderGrain();
+        if (filmGrainOverlay) filmGrainOverlay.setAlpha(filmGrainIntensidade);
+    });
+
+    function posicionarGrainRange() {
+        let rect = canvasEl.getBoundingClientRect();
+        let scX = rect.width / scene.cameras.main.width;
+        let scY = rect.height / scene.cameras.main.height;
+        let cX = rect.left + rect.width / 2;
+        let cY = rect.top + rect.height / 2;
+        grainRangeEl.style.left = (cX + grainX * scX - 10) + 'px';
+        grainRangeEl.style.top = (cY + grainY * scY - 15) + 'px';
+        grainRangeEl.style.width = (grainW * scX + 20) + 'px';
+        grainRangeEl.style.height = '30px';
+    }
+
     function aplicarRangeVisivel() {
         if (pauseMenu.visible && abaConfiguracoes.visible) {
             posicionarRange();
             rangeEl.style.display = 'block';
             rangeEl.value = String(Math.round(SettingsManager.get('volume') * 100));
+            posicionarVinhetaRange();
+            vinhetaRangeEl.style.display = 'block';
+            vinhetaRangeEl.value = String(SettingsManager.get('vignetteIntensity'));
+            posicionarGrainRange();
+            grainRangeEl.style.display = 'block';
+            grainRangeEl.value = String(SettingsManager.get('filmGrainIntensity'));
         } else {
             rangeEl.style.display = 'none';
+            vinhetaRangeEl.style.display = 'none';
+            grainRangeEl.style.display = 'none';
         }
     }
 
@@ -3557,7 +3755,11 @@ function createPauseMenu(scene) {
         desenharSliderVolume();
     });
 
-    let onResizeRepos = function() { if (rangeEl.parentNode) posicionarRange(); };
+    let onResizeRepos = function() {
+        if (rangeEl.parentNode) posicionarRange();
+        if (vinhetaRangeEl.parentNode) posicionarVinhetaRange();
+        if (grainRangeEl.parentNode) posicionarGrainRange();
+    };
     window.addEventListener('resize', onResizeRepos);
 
     window.atualizarSliderRange_Pause = aplicarRangeVisivel;
@@ -3565,15 +3767,17 @@ function createPauseMenu(scene) {
     scene.events.once('shutdown', function() {
         window.removeEventListener('resize', onResizeRepos);
         if (rangeEl.parentNode) rangeEl.parentNode.removeChild(rangeEl);
+        if (vinhetaRangeEl.parentNode) vinhetaRangeEl.parentNode.removeChild(vinhetaRangeEl);
+        if (grainRangeEl.parentNode) grainRangeEl.parentNode.removeChild(grainRangeEl);
     });
 
     // --- Itens futuros (em breve) ---
     let estiloFuturo = { fontSize: "13px", fill: "#566175", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
     let estiloBadge = { fontSize: "10px", fill: "#cc9944", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
 
-    let futuros = ["Efeitos Sonoros", "Música", "Brilho", "Mostrar FPS", "Screen Shake"];
+    let futuros = ["Efeitos Sonoros", "Música", "Brilho", "Mostrar FPS", "Idioma"];
     futuros.forEach((nome, i) => {
-        let fy = -10 + (i * 28);
+        let fy = 85 + (i * 25);
         let lbl = txt(-210, fy, nome, estiloFuturo).setOrigin(0, 0.5).setAlpha(0.5);
         let badge = txt(210, fy, "Em breve", estiloBadge).setOrigin(1, 0.5).setAlpha(0.5);
         abaConfiguracoes.add([lbl, badge]);

@@ -10,8 +10,3 @@ html, body {
     justify-content: center;
     align-items: center;
 }
-
-canvas {
-    image-rendering: auto !important;
-    image-rendering: -webkit-optimize-contrast !important;
-}

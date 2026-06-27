@@ -4,6 +4,9 @@ const SettingsManager = {
     _defaults: {
         volume: 0.7,
         fullscreen: true,
+        pixelArtMode: true,
+        vignetteIntensity: 45,
+        filmGrainIntensity: 3,
     },
 
     _listeners: [],

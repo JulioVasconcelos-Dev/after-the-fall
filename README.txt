@@ -215,8 +215,6 @@
     Todos os resize handlers atualizados para usar resolução lógica do jogo
     Fallback de window.innerWidth/innerHeight removido do redimensionarTelaDoJogo
     Partículas de poeira ajustadas para a resolução correta
-
-[27/06]
     (14:00) Menu de configurações adicionado
     SettingsManager.js criado para gerenciar configurações com persistência em localStorage
     Toggle de tela cheia / modo janela funcional (Electron IPC + fallback browser API)
