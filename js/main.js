@@ -3515,14 +3515,14 @@ function createPauseMenu(scene) {
     window.atualizarVisualFS_Pause = desenharToggleFS;
 
     // --- Volume ---
-    let labelVolume = txt(-210, -45, "VOLUME GERAL", { 
-        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
+    let labelVolume = txt(-210, -85, "VOLUME GERAL", {
+        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold"
     }).setOrigin(0, 0.5);
     abaConfiguracoes.add(labelVolume);
 
     let sliderX = 50;
     let sliderW = 200;
-    let sliderY = -45;
+    let sliderY = -85;
 
     let sliderTrack = scene.add.graphics();
     sliderTrack.fillStyle(0x1a1f2c, 1);
@@ -3595,21 +3595,21 @@ function createPauseMenu(scene) {
 
     let futuros = ["Efeitos Sonoros", "Música", "Brilho", "Idioma", "Screen Shake"];
     futuros.forEach((nome, i) => {
-        let fy = 85 + (i * 25);
+        let fy = -35 + (i * 22);
         let lbl = txt(-210, fy, nome, estiloFuturo).setOrigin(0, 0.5).setAlpha(0.5);
         let badge = txt(210, fy, "Em breve", estiloBadge).setOrigin(1, 0.5).setAlpha(0.5);
         abaConfiguracoes.add([lbl, badge]);
     });
 
     // --- Mostrar FPS (funcional) ---
-    let labelFps = txt(-210, -10 + futuros.length * 28, "Mostrar FPS", {
+    let fpsY = -35 + futuros.length * 22 + 15;
+    let labelFps = txt(-210, fpsY, "Mostrar FPS", {
         fontSize: "13px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold"
     }).setOrigin(0, 0.5);
     abaConfiguracoes.add(labelFps);
 
     let fpsTrack = scene.add.graphics();
     let fpsThumb = scene.add.graphics();
-    let fpsY = -10 + futuros.length * 28;
     let fpsLabel = txt(210, fpsY, "Desligado", {
         fontSize: "10px", fill: "#727b8c", fontFamily: "Courier New", fontStyle: "bold"
     }).setOrigin(1, 0.5);
@@ -3642,7 +3642,7 @@ function createPauseMenu(scene) {
     });
     abaConfiguracoes.add(fpsHitArea);
 
-    let volverConfig = createMenuButton(scene, 0, 150, "Voltar", function() {
+    let volverConfig = createMenuButton(scene, 0, fpsY + 50, "Voltar", function() {
         abaConfiguracoes.setVisible(false);
         abaMenuPrincipal.setVisible(true);
         if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
