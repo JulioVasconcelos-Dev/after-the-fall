@@ -150,18 +150,11 @@ function updateSoulOrbs(scene, delta) {
         if (orb.state === 'hover') {
             orb.stateTimer += delta;
 
-            if (distToPlayer < SOUL_ORB_CONFIG.attractStartDistance) {
+            if (orb.stateTimer > 1200) {
                 orb.state = 'attracting';
                 orb.stateTimer = 0;
-
                 scene.tweens.killTweensOf(orb);
             }
-        }
-
-        if (orb.state === 'hover' && orb.stateTimer > 5000) {
-            orb.state = 'attracting';
-            orb.stateTimer = 0;
-            scene.tweens.killTweensOf(orb);
         }
 
         if (orb.state === 'attracting') {
@@ -199,14 +192,20 @@ function spawnOrbTrails(scene) {
         let orb = _soulOrbs[i];
         if (!orb || !orb.active || orb.collected) continue;
 
-        if (Math.random() > 0.4) continue;
+        let isAttracting = orb.state === 'attracting';
+        let chance = isAttracting ? 0.8 : 0.35;
+        if (Math.random() > chance) continue;
+
+        let trailSize = isAttracting ? (4 + Math.random() * 4) : (2 + Math.random() * 2);
+        let trailAlpha = isAttracting ? 0.9 : 0.6;
+        let trailLife = isAttracting ? 500 : SOUL_ORB_CONFIG.trailLifetime;
 
         let trail = scene.add.circle(
-            orb.x + (Math.random() - 0.5) * 6,
-            orb.y + (Math.random() - 0.5) * 6,
-            2 + Math.random() * 2,
+            orb.x + (Math.random() - 0.5) * (isAttracting ? 10 : 6),
+            orb.y + (Math.random() - 0.5) * (isAttracting ? 10 : 6),
+            trailSize,
             SOUL_ORB_CONFIG.orbGlowColor,
-            0.7
+            trailAlpha
         );
         trail.setDepth(14);
         trail.setBlendMode(Phaser.BlendModes.ADD);
@@ -216,7 +215,7 @@ function spawnOrbTrails(scene) {
             alpha: 0,
             scaleX: 0.1,
             scaleY: 0.1,
-            duration: SOUL_ORB_CONFIG.trailLifetime,
+            duration: trailLife,
             ease: 'Power2',
             onComplete: () => {
                 if (trail && trail.active) trail.destroy();

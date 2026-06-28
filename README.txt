@@ -237,3 +237,4 @@
 
 [28/06]
     (20:04) Orbes de almas adicionadas
+    (20:08) Orbes melhoradas
