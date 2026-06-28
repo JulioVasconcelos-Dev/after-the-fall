@@ -226,3 +226,12 @@
     Resolução de texto aumentada (mínimo 4x) para nitidez em qualquer display
     Itens futuros listados: Efeitos Sonoros, Música, Brilho, FPS, Idioma, Screen Shake
     getCenaGameplayAtiva atualizado para incluir Fase3Scene
+
+[27/06]
+    (16:00) Otimização de performance geral
+    HUD updates condicionais (vida/stamina/loucura só atualizam quando o valor muda)
+    DevTools removido do Electron
+    Early-returns adicionados no updateEnemies, filmGrain e motionBlur
+    Partículas de poeira reduzidas (350ms -> 600ms)
+    FPS counter adicionado (canto inferior direito, toggle nas configurações)
+    Toggle "Mostrar FPS" funcional no menu inicial e no pause menu

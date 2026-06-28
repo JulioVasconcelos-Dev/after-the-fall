@@ -24,8 +24,6 @@ function createWindow() {
 
     mainWindow.loadFile(path.join(__dirname, "html", "Pg_inicial.html"));
 
-    mainWindow.webContents.openDevTools();
-
     mainWindow.webContents.on("did-fail-load", (event, code, desc) => {
         console.log("Erro ao carregar:", code, desc);
     });

@@ -4,6 +4,7 @@ const SettingsManager = {
     _defaults: {
         volume: 0.7,
         fullscreen: true,
+        showFps: false,
         pixelArtMode: true,
         vignetteIntensity: 45,
         filmGrainIntensity: 3,
@@ -87,6 +88,15 @@ const SettingsManager = {
         const menuAudio = document.getElementById('som-hover-menu');
         if (menuAudio) {
             menuAudio.volume = 0.1 * vol;
+        }
+
+        this.applyShowFps(this.get('showFps'));
+    },
+
+    applyShowFps(enabled) {
+        this.set('showFps', !!enabled);
+        if (typeof window !== 'undefined' && typeof window.toggleFpsDisplay === 'function') {
+            window.toggleFpsDisplay(!!enabled);
         }
     }
 };

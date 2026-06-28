@@ -338,6 +338,7 @@ class Fase2Scene extends Phaser.Scene {
         player.play("idle");
         criarAnimacoesAtaque(this);
         registrarListenersDeAtaque(this);
+        criarFpsCounter(this);
 
         this.physics.add.collider(player, ground);
         this.physics.add.collider(player, plataforma1);
@@ -657,8 +658,8 @@ try {
     }
 
     update() {
-        // ── Verificação se o jogo está pausado ─────────────────────
-        // Exatamente como na Fase 1 (main.js linhas 688-692)
+        if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
+
         if (gamePaused) {
             if (typeof updatePauseMenuPosition === "function" && pauseMenu) {
                 updatePauseMenuPosition(this);
@@ -733,12 +734,16 @@ try {
     } catch (e) {}
 
 
-    // ── Loucura: sync HUD ────────────────────────────────────
     try {
         if (window.loucuraSystem && typeof window.loucuraSystem.getPercent === "function") {
-            const hudFrame = document.getElementById("hud-jogo");
-            if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
-                hudFrame.contentWindow.atualizarLoucura(window.loucuraSystem.getPercent());
+            if (typeof Fase2Scene._lastLoucuraSync === 'undefined') Fase2Scene._lastLoucuraSync = -1;
+            const lp = window.loucuraSystem.getPercent();
+            if (Math.round(lp) !== Fase2Scene._lastLoucuraSync) {
+                Fase2Scene._lastLoucuraSync = Math.round(lp);
+                const hudFrame = document.getElementById("hud-jogo");
+                if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
+                    hudFrame.contentWindow.atualizarLoucura(lp);
+                }
             }
         }
     } catch (e) {}
@@ -845,7 +850,11 @@ try {
         try {
             let hudFrame = document.getElementById("hud-jogo");
             if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStamina) {
-                hudFrame.contentWindow.atualizarStamina(stamina);
+                if (typeof Fase2Scene._lastHudStamina === 'undefined') Fase2Scene._lastHudStamina = -1;
+                if (Math.round(stamina) !== Fase2Scene._lastHudStamina) {
+                    Fase2Scene._lastHudStamina = Math.round(stamina);
+                    hudFrame.contentWindow.atualizarStamina(stamina);
+                }
             }
         } catch(e) {}
 

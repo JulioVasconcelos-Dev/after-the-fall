@@ -112,9 +112,14 @@
                 <span class="config-badge">Em breve</span>
             </div>
 
-            <div class="config-opcao config-em-breve">
+            <div class="config-opcao">
                 <span class="config-label">Mostrar FPS</span>
-                <span class="config-badge">Em breve</span>
+                <div class="config-toggle" id="toggle-fps">
+                    <div class="config-toggle-track">
+                        <div class="config-toggle-thumb"></div>
+                    </div>
+                    <span class="config-toggle-texto">Desligado</span>
+                </div>
             </div>
 
             <div class="config-opcao config-em-breve">
@@ -248,6 +253,7 @@
         const btnConfigVoltar = document.getElementById('btn-config-voltar');
         const toggleFS = document.getElementById('toggle-fullscreen');
         const togglePA = document.getElementById('toggle-pixelart');
+        const toggleFps = document.getElementById('toggle-fps');
         const sliderVolume = document.getElementById('slider-volume');
         const valorVolume = document.getElementById('valor-volume');
 
@@ -263,9 +269,16 @@
             togglePA.querySelector('.config-toggle-texto').textContent = ativo ? 'Ativado' : 'Desativado';
         }
 
+        function aplicarVisualFps() {
+            const ativo = SettingsManager.get('showFps');
+            toggleFps.classList.toggle('config-toggle-ativo', ativo);
+            toggleFps.querySelector('.config-toggle-texto').textContent = ativo ? 'Ligado' : 'Desligado';
+        }
+
         function abrirConfig() {
             aplicarVisualFS();
             aplicarVisualPA();
+            aplicarVisualFps();
             sliderVolume.value = Math.round(SettingsManager.get('volume') * 100);
             valorVolume.textContent = sliderVolume.value + '%';
             overlayConfig.style.display = 'flex';
@@ -295,6 +308,12 @@
             aplicarPixelArtGlobal(!atual);
         });
 
+        toggleFps.addEventListener('click', function() {
+            const atual = SettingsManager.get('showFps');
+            SettingsManager.applyShowFps(!atual);
+            aplicarVisualFps();
+        });
+
         sliderVolume.addEventListener('input', function() {
             const vol = Number(this.value) / 100;
             SettingsManager.setVolume(vol);
@@ -310,6 +329,7 @@
         SettingsManager.applyAll();
         aplicarVisualFS();
         aplicarVisualPA();
+        aplicarVisualFps();
         aplicarPixelArtGlobal(SettingsManager.get('pixelArtMode'));
     </script>
 </body>

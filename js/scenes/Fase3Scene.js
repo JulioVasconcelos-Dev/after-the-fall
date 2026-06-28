@@ -89,6 +89,7 @@ class Fase3Scene extends Phaser.Scene {
 
         playerDirection = 1;
         player.play("idle");
+        if (typeof criarFpsCounter === 'function') criarFpsCounter(this);
 
         this.physics.add.collider(player, ground);
 
@@ -252,6 +253,7 @@ class Fase3Scene extends Phaser.Scene {
     }
 
     update() {
+        if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
         if (gamePaused) {
             if (typeof updatePauseMenuPosition === "function" && pauseMenu) {
                 updatePauseMenuPosition(this);

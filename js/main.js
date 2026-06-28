@@ -137,7 +137,50 @@ let filmGrainOverlay;
 let filmGrainIntensidade = 0.03; // 0 = desligado. Valores leves: 0.03–0.08
 
 let playerMotionBlur = null;
-let motionBlurAtivo = false; // true/false pra ligar/desligar rapidamente
+let motionBlurAtivo = false;
+
+// =========================
+// FPS COUNTER
+// =========================
+let fpsText = null;
+let fpsFrameTimes = [];
+const FPS_UPDATE_INTERVAL = 500;
+
+function criarFpsCounter(scene) {
+    fpsText = scene.add.text(scene.cameras.main.width - 12, scene.cameras.main.height - 12, '', {
+        fontSize: '13px',
+        fill: '#00ff88',
+        fontFamily: 'Courier New',
+        fontStyle: 'bold',
+        stroke: '#000000',
+        strokeThickness: 3
+    }).setOrigin(1, 1).setDepth(9999).setScrollFactor(0).setVisible(false);
+}
+
+function atualizarFpsCounter() {
+    if (!fpsText) return;
+    const showFps = (typeof SettingsManager !== 'undefined') ? SettingsManager.get('showFps') : false;
+    if (!showFps) {
+        if (fpsText.visible) fpsText.setVisible(false);
+        return;
+    }
+    if (!fpsText.visible) fpsText.setVisible(true);
+
+    const now = performance.now();
+    fpsFrameTimes.push(now);
+    while (fpsFrameTimes.length > 0 && fpsFrameTimes[0] < now - 1000) {
+        fpsFrameTimes.shift();
+    }
+    const fps = fpsFrameTimes.length;
+    fpsText.setText('FPS: ' + fps);
+    if (fps >= 55) fpsText.setColor('#00ff88');
+    else if (fps >= 30) fpsText.setColor('#ffcc00');
+    else fpsText.setColor('#ff3333');
+}
+
+window.toggleFpsDisplay = function(enabled) {
+    if (fpsText) fpsText.setVisible(!!enabled);
+};
 
 
 // Bloqueios impostos pela Loucura (45%): flags globais
@@ -1321,6 +1364,7 @@ function create() {
     player.play("idle");
     criarAnimacoesAtaque(this);
     registrarListenersDeAtaque(this);
+    criarFpsCounter(this);
 
     // ── Plataformas ──────────────────────────────────────────
     // Primeira fase: sem plataformas flutuantes no início do mapa.
@@ -1996,7 +2040,8 @@ function create() {
 // roda 60fps, movimento, ia, controles
 //=========================
 function update() {
-    // Ativa HUD ao entrar na cena principal vindo da casa
+    atualizarFpsCounter();
+
     if (!InventarioManager.hudVisivel) {
         InventarioManager.hudVisivel = true;
         let hud = document.getElementById("hud-jogo");
@@ -2065,27 +2110,22 @@ function update() {
     atualizarMotionBlurPlayer();
     verificarFuria(this);
 
-    //=========================
-    // PARALAXE DO MAPA
-    //=========================
-    let camX = this.cameras.main.scrollX;
-    let camY = this.cameras.main.scrollY;
+    let camX = Math.round(this.cameras.main.scrollX);
+    let camY = Math.round(this.cameras.main.scrollY);
 
     if (nuvens) {
-        nuvens.tilePositionX = Math.round(
-            camX * nuvensParalaxeX + this.time.now * ventoNuvens * 0.005
-        );
-        nuvens.tilePositionY = Math.round(camY * nuvensParalaxeY + nuvensOffsetY);
+        nuvens.tilePositionX = camX * nuvensParalaxeX + (this.time.now * ventoNuvens * 0.005 | 0);
+        nuvens.tilePositionY = camY * nuvensParalaxeY + nuvensOffsetY;
     }
 
     if (mapaFundo) {
-        mapaFundo.tilePositionX = Math.round(camX * fundoParalaxeX);
-        mapaFundo.tilePositionY = Math.round(camY * fundoParalaxeY + fundoOffsetY);
+        mapaFundo.tilePositionX = camX * fundoParalaxeX;
+        mapaFundo.tilePositionY = camY * fundoParalaxeY + fundoOffsetY;
     }
 
     if (mapaFrente) {
-        mapaFrente.tilePositionX = Math.round(camX * frenteParalaxeX);
-        mapaFrente.tilePositionY = Math.round(camY * frenteParalaxeY + frenteOffsetY);
+        mapaFrente.tilePositionX = camX * frenteParalaxeX;
+        mapaFrente.tilePositionY = camY * frenteParalaxeY + frenteOffsetY;
     }
 
         // botão de menu de pause
@@ -2125,7 +2165,6 @@ function update() {
         }
     } catch (e) {}
 
-    // Sync extra de HUD da Loucura (corrige timing entre cena/iframe)
     try {
         if (
             window.loucuraSystem &&
@@ -2133,10 +2172,14 @@ function update() {
             window.loucuraSystem.opts &&
             window.loucuraSystem.opts.hud
         ) {
-            const hudFrame = document.getElementById("hud-jogo");
-            if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
-                const p = window.loucuraSystem.getPercent();
-                hudFrame.contentWindow.atualizarLoucura(p);
+            if (typeof update._lastLoucuraSync === 'undefined') update._lastLoucuraSync = -1;
+            const p = window.loucuraSystem.getPercent();
+            if (Math.round(p) !== update._lastLoucuraSync) {
+                update._lastLoucuraSync = Math.round(p);
+                const hudFrame = document.getElementById("hud-jogo");
+                if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
+                    hudFrame.contentWindow.atualizarLoucura(p);
+                }
             }
         }
     } catch (e) {}
@@ -2248,13 +2291,14 @@ if (!isDodging) player.body.setVelocityX(0);
 
 
     var hudFrame = document.getElementById("hud-jogo");
-    if (
-        hudFrame &&
-        hudFrame.contentDocument &&
+    if (hudFrame && hudFrame.contentDocument &&
         hudFrame.contentDocument.readyState === "complete" &&
-        hudFrame.contentWindow.atualizarStamina
-    ) {
-        hudFrame.contentWindow.atualizarStamina(stamina);
+        hudFrame.contentWindow.atualizarStamina) {
+        if (typeof update._lastHudStamina === 'undefined') update._lastHudStamina = -1;
+        if (Math.round(stamina) !== update._lastHudStamina) {
+            update._lastHudStamina = Math.round(stamina);
+            hudFrame.contentWindow.atualizarStamina(stamina);
+        }
     }
 
 
@@ -2383,7 +2427,11 @@ if (!isDodging) player.body.setVelocityX(0);
 
     let hudFrameInicial = document.getElementById("hud-jogo");
     if (hudFrameInicial && hudFrameInicial.contentWindow) {
-        hudFrameInicial.contentWindow.atualizarVida(playerHealth);
+        if (typeof update._lastHudHealth === 'undefined') update._lastHudHealth = -1;
+        if (playerHealth !== update._lastHudHealth) {
+            update._lastHudHealth = playerHealth;
+            hudFrameInicial.contentWindow.atualizarVida(playerHealth);
+        }
     }
 }
 
@@ -3190,7 +3238,7 @@ function redimensionarFilmGrain(largura, altura) {
 }
 
 function atualizarFilmGrain() {
-    if (!filmGrainOverlay) return;
+    if (!filmGrainOverlay || filmGrainIntensidade === 0) return;
     filmGrainOverlay.tilePositionX = Math.random() * 128;
     filmGrainOverlay.tilePositionY = Math.random() * 128;
 }
@@ -3206,7 +3254,7 @@ function criarMotionBlurPlayer(scene) {
 }
 
 function atualizarMotionBlurPlayer() {
-    if (!playerMotionBlur) return;
+    if (!motionBlurAtivo || !playerMotionBlur) return;
 
     let velocidadeX = Math.abs(player.body.velocity.x);
 
@@ -3237,7 +3285,7 @@ function criarParticulasPoeira(scene) {
         speedY: { min: -6, max: -1 },
         scale: { start: 0.4, end: 0.9 },
         alpha: { start: 0.25, end: 0 },
-        frequency: 350,
+        frequency: 600,
         quantity: 1
     });
 
@@ -3775,13 +3823,54 @@ function createPauseMenu(scene) {
     let estiloFuturo = { fontSize: "13px", fill: "#566175", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
     let estiloBadge = { fontSize: "10px", fill: "#cc9944", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
 
-    let futuros = ["Efeitos Sonoros", "Música", "Brilho", "Mostrar FPS", "Idioma"];
+    let futuros = ["Efeitos Sonoros", "Música", "Brilho", "Idioma", "Screen Shake"];
     futuros.forEach((nome, i) => {
         let fy = 85 + (i * 25);
         let lbl = txt(-210, fy, nome, estiloFuturo).setOrigin(0, 0.5).setAlpha(0.5);
         let badge = txt(210, fy, "Em breve", estiloBadge).setOrigin(1, 0.5).setAlpha(0.5);
         abaConfiguracoes.add([lbl, badge]);
     });
+
+    // --- Mostrar FPS (funcional) ---
+    let labelFps = txt(-210, -10 + futuros.length * 28, "Mostrar FPS", {
+        fontSize: "13px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold"
+    }).setOrigin(0, 0.5);
+    abaConfiguracoes.add(labelFps);
+
+    let fpsTrack = scene.add.graphics();
+    let fpsThumb = scene.add.graphics();
+    let fpsY = -10 + futuros.length * 28;
+    let fpsLabel = txt(210, fpsY, "Desligado", {
+        fontSize: "10px", fill: "#727b8c", fontFamily: "Courier New", fontStyle: "bold"
+    }).setOrigin(1, 0.5);
+    abaConfiguracoes.add([fpsTrack, fpsThumb, fpsLabel]);
+
+    function desenharToggleFps() {
+        let ativo = SettingsManager.get('showFps');
+        fpsTrack.clear();
+        fpsTrack.fillStyle(ativo ? 0x1a2a1a : 0x1a1f2c, 1);
+        fpsTrack.lineStyle(1, ativo ? 0x4a7a4a : 0x3f4756, 1);
+        fpsTrack.fillRoundedRect(70, fpsY - 12, 44, 22, 11);
+        fpsTrack.strokeRoundedRect(70, fpsY - 12, 44, 22, 11);
+
+        fpsThumb.clear();
+        fpsThumb.fillStyle(ativo ? 0x66bb6a : 0x727b8c, 1);
+        fpsThumb.fillCircle(ativo ? 103 : 81, fpsY - 1, 8);
+
+        fpsLabel.setText(ativo ? "Ligado" : "Desligado");
+        fpsLabel.setColor(ativo ? "#66bb6a" : "#727b8c");
+    }
+
+    desenharToggleFps();
+
+    let fpsHitArea = scene.add.rectangle(92, fpsY - 1, 80, 30, 0x000000, 0.01);
+    fpsHitArea.setInteractive({ useHandCursor: true });
+    fpsHitArea.on('pointerdown', function() {
+        let atual = SettingsManager.get('showFps');
+        SettingsManager.applyShowFps(!atual);
+        desenharToggleFps();
+    });
+    abaConfiguracoes.add(fpsHitArea);
 
     let volverConfig = createMenuButton(scene, 0, 150, "Voltar", function() {
         abaConfiguracoes.setVisible(false);

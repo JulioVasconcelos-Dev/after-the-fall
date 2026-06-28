@@ -78,6 +78,8 @@ class CasaScene extends Phaser.Scene {
         this.physics.world.setBounds(0, 0, W, H);
         this.physics.world.gravity.y = 800;
 
+        if (typeof criarFpsCounter === 'function') criarFpsCounter(this);
+
         this.physics.add.collider(this.player, this.paredes);
 
         this.criarEspada(W, H);
@@ -247,6 +249,7 @@ class CasaScene extends Phaser.Scene {
     }
 
     update() {
+        if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
         if (!this.player || !this.player.body) return;
 
         // Mantém o player parado por padrão (evita “vazamento” de velocidade)

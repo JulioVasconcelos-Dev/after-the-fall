@@ -282,6 +282,7 @@ function atualizarBarraHPOtimizado(enemy) {
 //=========================
 function updateEnemies() {
     if (!player || !player.active) return;
+    if (!enemies || enemies.countActive() === 0) return;
 
     var camScrollX = 0;
     var viewWidth = 0;
