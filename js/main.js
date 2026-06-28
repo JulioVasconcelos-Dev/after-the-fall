@@ -3589,6 +3589,32 @@ function createPauseMenu(scene) {
         rangeEl.style.height = '30px';
     }
 
+    function aplicarRangeVisivel() {
+        if (pauseMenu.visible && abaConfiguracoes.visible) {
+            posicionarRange();
+            rangeEl.style.display = 'block';
+            rangeEl.value = String(Math.round(SettingsManager.get('volume') * 100));
+        } else {
+            rangeEl.style.display = 'none';
+        }
+    }
+
+    rangeEl.addEventListener('input', function() {
+        let vol = Number(this.value) / 100;
+        SettingsManager.setVolume(vol);
+        desenharSliderVolume();
+    });
+
+    let onResizeRepos = function() { if (rangeEl.parentNode) posicionarRange(); };
+    window.addEventListener('resize', onResizeRepos);
+
+    window.atualizarSliderRange_Pause = aplicarRangeVisivel;
+
+    scene.events.once('shutdown', function() {
+        window.removeEventListener('resize', onResizeRepos);
+        if (rangeEl.parentNode) rangeEl.parentNode.removeChild(rangeEl);
+    });
+
     // --- Itens futuros (em breve) ---
     let estiloFuturo = { fontSize: "13px", fill: "#566175", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
     let estiloBadge = { fontSize: "10px", fill: "#cc9944", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
