@@ -1681,6 +1681,7 @@ function create() {
     criarFilmGrain(this);
     criarMotionBlurPlayer(this);
     criarParticulasPoeira(this); // partículas só na Fase 1
+    createSoulOrbTexture(this);
 
     SaveManager.aplicarEstadoPendente();
 
@@ -2138,6 +2139,9 @@ function update() {
 
     if (!gamePaused) {
         updateEnemies();
+        if (typeof updateSoulOrbs === 'function') {
+            updateSoulOrbs(this, game.loop.delta);
+        }
     }
 
     // =========================
@@ -2553,7 +2557,11 @@ function giveChestRewards(chest) {
         rewards.soulsMax
     );
 
-    adicionarAlmas(soulsGained);
+    if (typeof spawnSoulOrbs === 'function' && chest && chest.x !== undefined) {
+        spawnSoulOrbs(game.scene.getScene("CenaJogo"), chest.x, chest.y - 30, soulsGained);
+    } else {
+        adicionarAlmas(soulsGained);
+    }
 
     let cruzGained = Phaser.Math.Between(0, rewards.maxCruz);
     let aguaGained = Phaser.Math.Between(0, rewards.maxAguaBenta);
@@ -3952,6 +3960,10 @@ function executarLogicaDeRespawnReal() {
     }
     if (player.anims) player.anims.stop();
     player.play("idle");
+
+    if (typeof clearAllSoulOrbs === 'function') {
+        clearAllSoulOrbs();
+    }
 
     playerHealth = 100;
 

@@ -227,7 +227,6 @@
     Itens futuros listados: Efeitos Sonoros, Música, Brilho, FPS, Idioma, Screen Shake
     getCenaGameplayAtiva atualizado para incluir Fase3Scene
 
-[27/06]
     (16:00) Otimização de performance geral
     HUD updates condicionais (vida/stamina/loucura só atualizam quando o valor muda)
     DevTools removido do Electron
@@ -235,3 +234,6 @@
     Partículas de poeira reduzidas (350ms -> 600ms)
     FPS counter adicionado (canto inferior direito, toggle nas configurações)
     Toggle "Mostrar FPS" funcional no menu inicial e no pause menu
+
+[28/06]
+    (20:04) Orbes de almas adicionadas

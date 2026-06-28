@@ -154,6 +154,8 @@ itens:
 falas
 personagem ir enlouquecendo e também ir ficando cansado (chega no final e ele se entrega a Deus)
 
+cada alma que o player ganha é uma alma que o demonio aturou e quando o player mata ele as almas vão para o player para ajuda-lo
+
 Adições atuais:
     -> inventário com as fotos dos itens === Adicionado
     -> usar terço pra recuperar vida (coldown de uns 1.5s) === Adicionado
@@ -217,6 +219,4 @@ Adições atuais:
     -> finalização do jogo
 
 adições imediatas
--> ao entrar no menu no meio do jogo e apertar pra ir para tela inicial o jogo fica com a tela branca (no executável (electron))
--> reduzir o tempo de troca de imagens da cena final depois de matar o boss (deixar um pouco mais rápida)
--> quando o player morrer na boss fight ele recupera os itens que perdeu
+-> criar sprites separados para cenário

@@ -613,7 +613,12 @@ function finalizarMorteInimigo(enemy, scene) {
     let soulsMin = (enemy.soulsMin !== undefined) ? enemy.soulsMin : 40;
     let soulsMax = (enemy.soulsMax !== undefined) ? enemy.soulsMax : 80;
     let soulsDropadas = Math.floor(soulsMin + Math.random() * (soulsMax - soulsMin + 1));
-    adicionarAlmas(soulsDropadas);
+
+    if (typeof spawnSoulOrbs === 'function') {
+        spawnSoulOrbs(scene, enemy.x, enemy.y, soulsDropadas);
+    } else {
+        adicionarAlmas(soulsDropadas);
+    }
     aplicarDropInimigo();
 
     if (enemy.saveId) {

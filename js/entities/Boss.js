@@ -1102,7 +1102,9 @@ class Boss {
 
         this._hideHealthBar();
 
-        if (typeof adicionarAlmas === "function") {
+        if (typeof spawnSoulOrbs === "function") {
+            spawnSoulOrbs(this.scene, this.sprite.x, this.sprite.y, 300);
+        } else if (typeof adicionarAlmas === "function") {
             adicionarAlmas(300);
         }
 

@@ -489,6 +489,10 @@ class Fase2Scene extends Phaser.Scene {
             criarDebug(this);
         }
 
+        if (typeof createSoulOrbTexture === 'function') {
+            createSoulOrbTexture(this);
+        }
+
         if (typeof SaveManager !== "undefined") {
             SaveManager.aplicarEstadoPendente();
             SaveManager.salvarSnapshotBoss("fase1");
@@ -777,6 +781,9 @@ try {
 
         if (!gamePaused) {
             updateEnemies();
+            if (typeof updateSoulOrbs === 'function') {
+                updateSoulOrbs(this, game.loop.delta);
+            }
         }
 
         // ── Verificação de existência do player ────────────────
