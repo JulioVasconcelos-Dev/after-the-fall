@@ -77,26 +77,6 @@
                 </div>
             </div>
 
-            <div class="config-opcao">
-                <span class="config-label">Modo Pixel Art</span>
-                <div class="config-toggle" id="toggle-pixelart">
-                    <div class="config-toggle-track">
-                        <div class="config-toggle-thumb"></div>
-                    </div>
-                    <span class="config-toggle-texto">Ativado</span>
-                </div>
-            </div>
-
-            <div class="config-opcao config-em-breve">
-                <span class="config-label">Vinheta</span>
-                <span class="config-badge">Em breve</span>
-            </div>
-
-            <div class="config-opcao config-em-breve">
-                <span class="config-label">Grão de Filme</span>
-                <span class="config-badge">Em breve</span>
-            </div>
-
             <div class="config-opcao config-em-breve">
                 <span class="config-label">Efeitos Sonoros</span>
                 <span class="config-badge">Em breve</span>
@@ -241,18 +221,10 @@
         });
     </script>
     <script>
-        function aplicarPixelArtGlobal(pixelArtAtivo) {
-            document.querySelectorAll('canvas').forEach(function(c) {
-                c.style.imageRendering = pixelArtAtivo ? 'pixelated' : 'auto';
-            });
-        }
-    </script>
-    <script>
         const overlayConfig = document.getElementById('config-overlay');
         const btnConfig = document.getElementById('btn-config');
         const btnConfigVoltar = document.getElementById('btn-config-voltar');
         const toggleFS = document.getElementById('toggle-fullscreen');
-        const togglePA = document.getElementById('toggle-pixelart');
         const toggleFps = document.getElementById('toggle-fps');
         const sliderVolume = document.getElementById('slider-volume');
         const valorVolume = document.getElementById('valor-volume');
@@ -263,12 +235,6 @@
             toggleFS.querySelector('.config-toggle-texto').textContent = ativo ? 'Tela Cheia' : 'Modo Janela';
         }
 
-        function aplicarVisualPA() {
-            const ativo = SettingsManager.get('pixelArtMode');
-            togglePA.classList.toggle('config-toggle-ativo', ativo);
-            togglePA.querySelector('.config-toggle-texto').textContent = ativo ? 'Ativado' : 'Desativado';
-        }
-
         function aplicarVisualFps() {
             const ativo = SettingsManager.get('showFps');
             toggleFps.classList.toggle('config-toggle-ativo', ativo);
@@ -277,7 +243,6 @@
 
         function abrirConfig() {
             aplicarVisualFS();
-            aplicarVisualPA();
             aplicarVisualFps();
             sliderVolume.value = Math.round(SettingsManager.get('volume') * 100);
             valorVolume.textContent = sliderVolume.value + '%';
@@ -301,13 +266,6 @@
             aplicarVisualFS();
         });
 
-        togglePA.addEventListener('click', function() {
-            const atual = SettingsManager.get('pixelArtMode');
-            SettingsManager.set('pixelArtMode', !atual);
-            aplicarVisualPA();
-            aplicarPixelArtGlobal(!atual);
-        });
-
         toggleFps.addEventListener('click', function() {
             const atual = SettingsManager.get('showFps');
             SettingsManager.applyShowFps(!atual);
@@ -328,9 +286,7 @@
 
         SettingsManager.applyAll();
         aplicarVisualFS();
-        aplicarVisualPA();
         aplicarVisualFps();
-        aplicarPixelArtGlobal(SettingsManager.get('pixelArtMode'));
     </script>
 </body>
 </html>

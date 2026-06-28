@@ -5,9 +5,6 @@ const SettingsManager = {
         volume: 0.7,
         fullscreen: true,
         showFps: false,
-        pixelArtMode: true,
-        vignetteIntensity: 45,
-        filmGrainIntensity: 3,
     },
 
     _listeners: [],
