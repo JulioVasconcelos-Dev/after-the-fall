@@ -35,6 +35,10 @@ class Fase2Scene extends Phaser.Scene {
 
         // Novo cenário de fundo (segunda forma do boss)
         this.load.image("boss_pt2", "../assets/maps/boss_pt2.png");
+
+        // ── FX (Blood + Poeira) ─────────────────────────────────
+        this.load.spritesheet("fx_blood", "../assets/sprites/FX/FX blood Roxo.png", { frameWidth: 110, frameHeight: 93 });
+        this.load.spritesheet("fx_poeira", "../assets/sprites/FX/PoeiraCaminhar.png", { frameWidth: 32, frameHeight: 32 });
     }
 
     create() {
@@ -214,6 +218,12 @@ class Fase2Scene extends Phaser.Scene {
                 frameRate: 14,
                 repeat: -1
             });
+        }
+
+        // ── Inicializa o sistema de FX ─────────────────────────
+        if (typeof FXSystem !== 'undefined') {
+            FXSystem.init(this);
+            FXSystem.createDustAnimations(this);
         }
 
         // ===============================================================
@@ -853,6 +863,11 @@ try {
         let estaAndandoNoChao = !playerIsAttacking && (movingLeft || movingRight) && player.body.blocked.down;
         let intervaloPasso = running ? PASSO_INTERVALO_CORRENDO : PASSO_INTERVALO_ANDANDO;
         atualizarSomDePasso(this, estaAndandoNoChao, intervaloPasso, delta);
+
+        // ── FX de poeira ao correr ─────────────────────────────
+        if (typeof FXSystem !== 'undefined' && canRun && estaAndandoNoChao) {
+            FXSystem.updateDust(player, delta, true, true);
+        }
 
         try {
             let hudFrame = document.getElementById("hud-jogo");

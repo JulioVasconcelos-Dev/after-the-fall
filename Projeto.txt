@@ -220,3 +220,5 @@ Adições atuais:
 
 adições imediatas
 -> criar sprites separados para cenário
+-> particulas de ataque
+-> 

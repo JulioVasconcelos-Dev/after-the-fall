@@ -52,8 +52,8 @@ function createEnemy(scene, x, y, patrolMinX, patrolMaxX, damage = 12) {
     enemy.frozen = false;
 
     enemy.isKnockedBack = false;
-    enemy.knockbackForce = 330;
-    enemy.knockbackDuration = 220;
+    enemy.knockbackForce = 200;
+    enemy.knockbackDuration = 180;
 
     // [IA] Novos estados e variáveis
     enemy.iaEstado = "patrulha";     // patrulha | perseguicao | ataque
@@ -634,6 +634,11 @@ function finalizarMorteInimigo(enemy, scene) {
 
 function iniciarMorteInimigo(enemy, scene) {
     if (!enemy || !enemy.active || enemy.isDying) return;
+
+    // Mostra blood FX na morte
+    if (typeof FXSystem !== 'undefined') {
+        FXSystem.showBloodDeath(enemy);
+    }
 
     enemy.isDying = true;
     enemy.iaEstado = "morto";

@@ -503,6 +503,17 @@ class Boss {
             if (this.sprite && this.sprite.active) this.sprite.clearTint();
         });
 
+        // ── Blood FX no boss ao tomar dano ─────────────────────
+        if (typeof FXSystem !== 'undefined') {
+            const bx = this.sprite.x;
+            const by = this.sprite.y;
+            this.scene.time.delayedCall(FXSystem.BLOOD_HIT_DELAY_MS, () => {
+                if (this.sprite && this.sprite.active) {
+                    FXSystem.showBloodHit(this.sprite, 1);
+                }
+            });
+        }
+
         // ── EFEITO: ÁGUA BENTA (freeze) ─────────────────────
         if (isAguaBenta) {
             this.applyFreeze();
@@ -1088,6 +1099,11 @@ class Boss {
         if (this.isDead) return;
         this.isDead = true;
         if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();
+
+        // ── Blood FX na morte do boss ─────────────────────────
+        if (typeof FXSystem !== 'undefined') {
+            FXSystem.showBloodDeath(this.sprite);
+        }
 
         this._destroyPurpleBall();
 

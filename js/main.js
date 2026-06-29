@@ -994,6 +994,8 @@ const bibliotecaVersiculos = [
     this.load.spritesheet("player_ataque3", "../assets/sprites/player/ataque_3.png", { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet("player_jump",  "../assets/sprites/player/player_jump.png",  { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet("player_jump2", "../assets/sprites/player/player_jump2.png", { frameWidth: 80, frameHeight: 80 });
+    this.load.spritesheet("fx_blood", "../assets/sprites/FX/FX blood Roxo.png", { frameWidth: 110, frameHeight: 93 });
+    this.load.spritesheet("fx_poeira", "../assets/sprites/FX/PoeiraCaminhar.png", { frameWidth: 32, frameHeight: 32 });
     this.load.audio("sfx_espada", "../assets/sounds/sword.mp3");
     this.load.audio("sfx_passo", "../assets/sounds/step.mp3");
     this.load.audio("som_vento", "../assets/sounds/vento.mp3");
@@ -1683,6 +1685,12 @@ function create() {
     criarParticulasPoeira(this); // partículas só na Fase 1
     createSoulOrbTexture(this);
 
+    // Inicializa o sistema de FX
+    if (typeof FXSystem !== 'undefined') {
+        FXSystem.init(this);
+        FXSystem.createDustAnimations(this);
+    }
+
     SaveManager.aplicarEstadoPendente();
 
     // =========================
@@ -2286,6 +2294,11 @@ if (!isDodging) player.body.setVelocityX(0);
     let estaAndandoNoChao = !playerIsAttacking && (movingLeft || movingRight) && player.body.blocked.down;
     let intervaloPasso = canRun ? PASSO_INTERVALO_CORRENDO : PASSO_INTERVALO_ANDANDO;
     atualizarSomDePasso(this, estaAndandoNoChao, intervaloPasso, delta);
+
+    // ── FX de poeira ao correr ─────────────────────────────
+    if (typeof FXSystem !== 'undefined' && canRun && estaAndandoNoChao) {
+        FXSystem.updateDust(player, delta, true, true);
+    }
 
 
 
@@ -4134,6 +4147,13 @@ function aplicarDanoCombo(scene, dadosGolpe, frameIndex) {
     if (inimigosAtingidos.length > 0) {
         scene.cameras.main.shake(80, 0.0025);
         aplicarHitStop(scene, inimigosAtingidos, dadosGolpe.hitstop);
+
+        // Mostra blood FX em cada inimigo atingido
+        if (typeof FXSystem !== 'undefined') {
+            inimigosAtingidos.forEach(enemy => {
+                FXSystem.showBloodHit(enemy, comboStep);
+            });
+        }
     }
 }
 
