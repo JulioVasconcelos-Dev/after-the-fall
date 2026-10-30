@@ -1,0 +1,159 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { ROOT } = require('../helpers/sandbox');
+
+function read(relativePath) {
+    return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
+}
+
+function exists(relativePath) {
+    return fs.existsSync(path.join(ROOT, relativePath));
+}
+
+test('Estrutura: package.json define entrada Electron e scripts', () => {
+    const pkg = JSON.parse(read('package.json'));
+    assert.equal(pkg.name, 'after-the-fall');
+    assert.equal(pkg.main, 'electron.js');
+    assert.equal(pkg.scripts.start, '.\\node_modules\\.bin\\electron.cmd .');
+    assert.equal(pkg.scripts.build, 'electron-builder');
+    assert.equal(pkg.scripts.test, 'node --test');
+});
+
+test('Estrutura: electron carrega a pagina inicial', () => {
+    const source = read('electron.js');
+    assert.match(source, /loadFile\(path\.join\(__dirname, "html", "Pg_inicial\.html"\)\)/);
+});
+
+test('Estrutura: electron abre em 1280x720 e tela cheia', () => {
+    const source = read('electron.js');
+    assert.match(source, /width:\s*1280/);
+    assert.match(source, /height:\s*720/);
+    assert.match(source, /setFullScreen\(true\)/);
+});
+
+test('Estrutura: electron habilita integracao necessaria para fullscreen', () => {
+    const source = read('electron.js');
+    assert.match(source, /ipcMain\.on\("set-fullscreen"/);
+    assert.match(source, /ipcMain\.on\("toggle-fullscreen"/);
+    assert.match(source, /nodeIntegration:\s*true/);
+});
+
+test('Estrutura: todas as paginas HTML existem', () => {
+    ['Pg_inicial.html', 'jogo.html', 'HUD.html', 'saves.html', 'controles.html', 'creditos.html'].forEach((file) => {
+        assert.equal(exists(path.join('html', file)), true, file);
+    });
+});
+
+test('Estrutura: todos os CSS existem', () => {
+    ['pg_inicial.css', 'jogo.css', 'hud..css'].forEach((file) => {
+        assert.equal(exists(path.join('css', file)), true, file);
+    });
+});
+
+test('Estrutura: jogo.html carrega Phaser pelo CDN oficial', () => {
+    const html = read('html/jogo.html');
+    assert.match(html, /cdn\.jsdelivr\.net\/npm\/phaser@3\/dist\/phaser\.js/);
+});
+
+test('Estrutura: todos os scripts locais de jogo.html existem', () => {
+    const html = read('html/jogo.html');
+    const refs = Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g))
+        .map((match) => match[1])
+        .filter((ref) => !ref.startsWith('http'));
+    refs.forEach((ref) => {
+        assert.equal(exists(path.join('html', ref)), true, ref);
+    });
+});
+
+test('Estrutura: scripts respeitam ordem de dependencia', () => {
+    const html = read('html/jogo.html');
+    const refs = Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g)).map((match) => match[1]);
+    const index = (name) => refs.indexOf(name);
+    assert.ok(index('../js/systems/SaveManager.js') < index('../js/main.js'));
+    assert.ok(index('../js/entities/Enemy.js') < index('../js/main.js'));
+    assert.ok(index('../js/entities/Boss.js') < index('../js/main.js'));
+    assert.ok(index('../js/systems/LoucuraSystem.js') < index('../js/main.js'));
+    assert.ok(index('../js/main.js') < index('../js/systems/LoucuraOverlay.js'));
+});
+
+test('Estrutura: assets principais do jogador existem', () => {
+    [
+        'assets/cruz.png',
+        'assets/agua_benta.png',
+        'assets/sprites/player/idle.png',
+        'assets/sprites/player/walk.png',
+        'assets/sprites/player/run.png',
+        'assets/sprites/player/morte.png',
+        'assets/sprites/player/defesa.png',
+        'assets/sprites/player/ataque_1.png',
+        'assets/sprites/player/ataque_2.png',
+        'assets/sprites/player/ataque_3.png',
+        'assets/sprites/player/player_jump.png',
+        'assets/sprites/player/player_jump2.png'
+    ].forEach((file) => assert.equal(exists(file), true, file));
+});
+
+test('Estrutura: assets de mapa, inimigos, bau e checkpoint existem', () => {
+    [
+        'assets/maps/cidade_fundo.png',
+        'assets/maps/cidade_meio.png',
+        'assets/maps/cidade_frente.png',
+        'assets/maps/nuvens.png',
+        'assets/sprites/fantasma1.png',
+        'assets/sprites/minotauro/minotauro_idle.png',
+        'assets/sprites/chests/bau_fechado.png',
+        'assets/sprites/checkpoints/estatua_checkpoint.png',
+        'assets/sprites/primeiroboss/boss_1.png'
+    ].forEach((file) => assert.equal(exists(file), true, file));
+});
+
+test('Estrutura: sons principais existem', () => {
+    [
+        'assets/sounds/sword.mp3',
+        'assets/sounds/step.mp3',
+        'assets/sounds/vento.mp3',
+        'assets/sounds/piano.mp3'
+    ].forEach((file) => assert.equal(exists(file), true, file));
+});
+
+test('Estrutura: main.js registra todas as cenas do jogo', () => {
+    const source = read('js/main.js');
+    ['CenaLoading', 'CenaCutscene', 'CasaScene', 'CenaJogo', 'CenaFinal', 'Fase2Scene'].forEach((scene) => {
+        assert.match(source, new RegExp(scene));
+    });
+});
+
+test('Estrutura: configuracao do Phaser usa resolucao fixa e FIT', () => {
+    const source = read('js/main.js');
+    assert.match(source, /width:\s*1280/);
+    assert.match(source, /height:\s*720/);
+    assert.match(source, /mode:\s*Phaser\.Scale\.FIT/);
+    assert.match(source, /autoCenter:\s*Phaser\.Scale\.CENTER_BOTH/);
+});
+
+test('Estrutura: fisica arcade usa gravidade 1000', () => {
+    const source = read('js/main.js');
+    assert.match(source, /default:\s*"arcade"/);
+    assert.match(source, /gravity:\s*\{\s*y:\s*1000\s*\}/);
+});
+
+test('Estrutura: Projeto.txt descreve conceito, fases e sistemas', () => {
+    const source = read('Projeto.txt');
+    assert.match(source, /AFTER THE FALL/);
+    assert.match(source, /Sistema de Loucura/);
+    assert.match(source, /Cidade destruída/);
+    assert.match(source, /Igreja abandonada/);
+    assert.match(source, /Deserto pós-apocalíptico/);
+    assert.match(source, /Gênesis 1:1/);
+});
+
+test('Estrutura: README.txt contem historico de desenvolvimento', () => {
+    const source = read('README.txt');
+    assert.match(source, /\[20\/05\]/);
+    assert.match(source, /\[28\/06\]/);
+    assert.match(source, /Orbes de almas/);
+});

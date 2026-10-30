@@ -5,7 +5,9 @@
   "main": "electron.js",
   "scripts": {
     "start": ".\\node_modules\\.bin\\electron.cmd .",
-    "build": "electron-builder"
+    "build": "electron-builder",
+    "test": "node --test",
+    "test:watch": "node --test --watch"
   },
   "repository": {
     "type": "git",

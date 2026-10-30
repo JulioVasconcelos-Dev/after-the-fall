@@ -13,19 +13,18 @@ const SaveManager = {
         return {
             // Determina a cena com base no contexto atual do jogo.
             // Importante: NÃO use isActive() de forma frágil, pois pode falhar durante transições.
-            scene:
-                typeof game !== "undefined" &&
-                game.scene &&
-                game.scene.getScene &&
-                (() => {
-                    try {
-                        const fase2 = game.scene.getScene("Fase2Scene");
-                        if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
-                            return "Fase2Scene";
-                        }
-                    } catch (e) {}
+            scene: (() => {
+                if (typeof game === "undefined" || !game.scene || !game.scene.getScene) {
                     return "CenaJogo";
-                })(),
+                }
+                try {
+                    const fase2 = game.scene.getScene("Fase2Scene");
+                    if (fase2 && fase2.sys && fase2.sys.isActive && fase2.sys.isActive()) {
+                        return "Fase2Scene";
+                    }
+                } catch (e) {}
+                return "CenaJogo";
+            })(),
             player: {
                 x: typeof player !== "undefined" && player ? player.x : 1000,
                 y: typeof player !== "undefined" && player ? player.y : 560

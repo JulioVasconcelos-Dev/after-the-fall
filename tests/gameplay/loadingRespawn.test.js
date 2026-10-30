@@ -1,0 +1,175 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createGameSandbox } = require('../helpers/gameSandbox');
+const { createFakeScene, createFakeSprite } = require('../helpers/fakePhaser');
+
+function setupLoading() {
+    const sandbox = createGameSandbox();
+    const porcentagem = { valor: '', setText(value) { this.valor = value; } };
+    const subTexto = { valor: '', setText(value) { this.valor = value; } };
+    const barra = {
+        limpou: 0,
+        preencheu: 0,
+        largura: 0,
+        clear() { this.limpou++; },
+        fillStyle() {},
+        fillRect(x, y, width) { this.preencheu++; this.largura = width; }
+    };
+    sandbox.setMany({
+        progressoSuave: 0,
+        progressoReal: 1,
+        carregamentoConcluido: false,
+        textoPorcentagemRef: porcentagem,
+        subTextoRef: subTexto,
+        barraProgressoRef: barra,
+        larguraJogo: 1280,
+        alturaJogo: 720
+    });
+    return { sandbox, porcentagem, subTexto, barra };
+}
+
+test('Loading: progresso avanca suavemente enquanto houver carga real', () => {
+    const { sandbox } = setupLoading();
+    sandbox.evaluate('loadingUpdate.call({})');
+    assert.equal(sandbox.evaluate('progressoSuave'), 0.003);
+});
+
+test('Loading: progresso nao avanca sem carga real', () => {
+    const { sandbox } = setupLoading();
+    sandbox.evaluate('progressoReal = 0; loadingUpdate.call({})');
+    assert.equal(sandbox.evaluate('progressoSuave'), 0);
+});
+
+test('Loading: completo nao forca cem por cento antes de noventa e cinco', () => {
+    const { sandbox } = setupLoading();
+    sandbox.evaluate('progressoSuave = 0.5; carregamentoConcluido = true; loadingUpdate.call({})');
+    assert.equal(sandbox.evaluate('progressoSuave'), 0.503);
+});
+
+test('Loading: completo forca cem por cento apos noventa e cinco', () => {
+    const { sandbox } = setupLoading();
+    sandbox.evaluate('progressoSuave = 0.96; carregamentoConcluido = true; loadingUpdate.call({})');
+    assert.equal(sandbox.evaluate('progressoSuave'), 1);
+});
+
+test('Loading: progresso nunca ultrapassa cem por cento', () => {
+    const { sandbox } = setupLoading();
+    sandbox.evaluate('progressoSuave = 1.5; loadingUpdate.call({})');
+    assert.equal(sandbox.evaluate('progressoSuave'), 1);
+});
+
+test('Loading: porcentagem exibida acompanha progresso', () => {
+    const { sandbox, porcentagem } = setupLoading();
+    sandbox.evaluate('progressoSuave = 0.42; loadingUpdate.call({})');
+    assert.equal(porcentagem.valor, '42%');
+});
+
+test('Loading: mensagem tecnica muda por faixa de progresso', () => {
+    const { sandbox, subTexto } = setupLoading();
+    sandbox.evaluate('progressoSuave = 0.1; loadingUpdate.call({})');
+    assert.equal(subTexto.valor, 'Conectando ao terminal seguro...');
+    sandbox.evaluate('progressoSuave = 0.6; loadingUpdate.call({})');
+    assert.equal(subTexto.valor, 'Sincronizando dados globais e mapas...');
+});
+
+test('Loading: barra preenche largura proporcional', () => {
+    const { sandbox, barra } = setupLoading();
+    sandbox.evaluate('progressoSuave = 0.5; loadingUpdate.call({})');
+    assert.equal(barra.limpou, 1);
+    assert.equal(barra.preencheu, 1);
+    assert.ok(barra.largura > 190 && barra.largura < 200);
+});
+
+test('Loading: sinaliza pronto para mudar de cena ao chegar em cem', () => {
+    const { sandbox } = setupLoading();
+    const scene = {};
+    sandbox.set('__scene', scene);
+    sandbox.evaluate('progressoSuave = 1; carregamentoConcluido = true; loadingUpdate.call(__scene)');
+    assert.equal(scene.prontoParaMudarCena, true);
+});
+
+test('Respawn: cena de gameplay prioriza Fase3, depois Fase2, depois Fase1', () => {
+    const sandbox = createGameSandbox();
+    const fase1 = { sys: { isActive: () => true } };
+    const fase2 = { sys: { isActive: () => true } };
+    const fase3 = { sys: { isActive: () => true } };
+    sandbox.setMany({ __fase1: fase1, __fase2: fase2, __fase3: fase3 });
+    sandbox.run(`
+        game.scene.getScene = (key) => ({ CenaJogo: __fase1, Fase2Scene: __fase2, Fase3Scene: __fase3 })[key];
+    `);
+    assert.equal(sandbox.get('getCenaGameplayAtiva()'), fase3);
+    sandbox.run('__fase3.sys.isActive = () => false');
+    assert.equal(sandbox.get('getCenaGameplayAtiva()'), fase2);
+    sandbox.run('__fase2.sys.isActive = () => false');
+    assert.equal(sandbox.get('getCenaGameplayAtiva()'), fase1);
+});
+
+test('Respawn: cena ativa retorna nulo sem gameplay', () => {
+    const sandbox = createGameSandbox();
+    sandbox.run('game.scene.getScene = () => null');
+    assert.equal(sandbox.evaluate('getCenaGameplayAtiva()'), null);
+});
+
+test('Respawn: logica real restaura vida, posicao e estados', () => {
+    const sandbox = createGameSandbox();
+    const player = createFakeSprite();
+    sandbox.set('player', player);
+    sandbox.evaluate(`
+        playerHealth = 12;
+        comboStep = 3;
+        comboQueued = true;
+        playerIsAttacking = true;
+        isDefending = true;
+        isDefesaRelease = true;
+        playerCanTakeDamage = false;
+        SaveManager.estadoAtual.checkpoint = { x: 123, y: 456 };
+        game.scene.getScene = () => null;
+        executarLogicaDeRespawnReal();
+    `);
+    assert.equal(sandbox.evaluate('playerHealth'), 100);
+    assert.equal(player.x, 123);
+    assert.equal(player.y, 456);
+    assert.equal(sandbox.evaluate('comboStep'), 0);
+    assert.equal(sandbox.evaluate('comboQueued'), false);
+    assert.equal(sandbox.evaluate('playerIsAttacking'), false);
+    assert.equal(sandbox.evaluate('isDefending'), false);
+    assert.equal(sandbox.evaluate('isDefesaRelease'), false);
+    assert.equal(sandbox.evaluate('playerCanTakeDamage'), true);
+});
+
+test('Respawn: sem checkpoint usa posicao padrao', () => {
+    const sandbox = createGameSandbox();
+    const player = createFakeSprite();
+    sandbox.set('player', player);
+    sandbox.evaluate('SaveManager.estadoAtual.checkpoint = null; game.scene.getScene = () => null; executarLogicaDeRespawnReal()');
+    assert.equal(player.x, 1000);
+    assert.equal(player.y, 300);
+});
+
+test('Respawn: na Fase2 usa spawn proprio da cena', () => {
+    const sandbox = createGameSandbox();
+    const player = createFakeSprite();
+    const fase2 = { sys: { isActive: () => true }, playerSpawnX: 222, playerSpawnY: 333 };
+    sandbox.set('player', player);
+    sandbox.set('__fase2', fase2);
+    sandbox.run('game.scene.getScene = (key) => key === "Fase2Scene" ? __fase2 : null');
+    sandbox.evaluate('executarLogicaDeRespawnReal()');
+    assert.equal(player.x, 222);
+    assert.equal(player.y, 333);
+});
+
+test('Respawn: inicio do respawn toca morte e trava dano', () => {
+    const sandbox = createGameSandbox();
+    const player = createFakeSprite();
+    const scene = createFakeScene();
+    scene.sys.settings = { key: 'CenaJogo' };
+    sandbox.set('player', player);
+    sandbox.run('game.scene.getScenes = () => [__scene]');
+    sandbox.set('__scene', scene);
+    sandbox.evaluate('respawnPlayer()');
+    assert.equal(scene.jogadorMorto, true);
+    assert.equal(sandbox.evaluate('playerCanTakeDamage'), false);
+    assert.equal(player.anims.currentAnim.key, 'morte');
+});
