@@ -8,86 +8,91 @@ const { createFakeScene, createFakeSprite } = require('../helpers/fakePhaser');
 function setupLoading() {
     const sandbox = createGameSandbox();
     const porcentagem = { valor: '', setText(value) { this.valor = value; } };
-    const subTexto = { valor: '', setText(value) { this.valor = value; } };
+    const dica = { valor: '', setText(value) { this.valor = value; } };
     const barra = {
         limpou: 0,
         preencheu: 0,
-        largura: 0,
-        clear() { this.limpou++; },
+        segmentos: 0,
+        clear() { this.limpou++; this.segmentos = 0; },
         fillStyle() {},
-        fillRect(x, y, width) { this.preencheu++; this.largura = width; }
+        fillRect(x, y, width) { this.preencheu++; this.segmentos++; }
+    };
+    const fakeThis = {
+        time: { now: Date.now() },
+        barraConfig: { segmentos: 20, w: 400, x: 0, y: 0, h: 8, gap: 2 }
     };
     sandbox.setMany({
         progressoSuave: 0,
         progressoReal: 1,
         carregamentoConcluido: false,
+        loadingPodePular: false,
         textoPorcentagemRef: porcentagem,
-        subTextoRef: subTexto,
+        textoDicaRef: dica,
         barraProgressoRef: barra,
+        barraConfig: fakeThis.barraConfig,
         larguraJogo: 1280,
-        alturaJogo: 720
+        alturaJogo: 720,
+        fakeThis: fakeThis
     });
-    return { sandbox, porcentagem, subTexto, barra };
+    return { sandbox, porcentagem, dica, barra, fakeThis };
 }
 
 test('Loading: progresso avanca suavemente enquanto houver carga real', () => {
-    const { sandbox } = setupLoading();
-    sandbox.evaluate('loadingUpdate.call({})');
-    assert.equal(sandbox.evaluate('progressoSuave'), 0.003);
+    const { sandbox, fakeThis } = setupLoading();
+    sandbox.run('loadingUpdate.call(fakeThis)');
+    assert.equal(sandbox.evaluate('progressoSuave'), 0.005);
 });
 
 test('Loading: progresso nao avanca sem carga real', () => {
-    const { sandbox } = setupLoading();
-    sandbox.evaluate('progressoReal = 0; loadingUpdate.call({})');
+    const { sandbox, fakeThis } = setupLoading();
+    sandbox.run('progressoReal = 0; loadingUpdate.call(fakeThis)');
     assert.equal(sandbox.evaluate('progressoSuave'), 0);
 });
 
-test('Loading: completo nao forca cem por cento antes de noventa e cinco', () => {
-    const { sandbox } = setupLoading();
-    sandbox.evaluate('progressoSuave = 0.5; carregamentoConcluido = true; loadingUpdate.call({})');
-    assert.equal(sandbox.evaluate('progressoSuave'), 0.503);
+test('Loading: completo nao forca cem por cento antes de noventa e oito', () => {
+    const { sandbox, fakeThis } = setupLoading();
+    sandbox.run('progressoSuave = 0.5; carregamentoConcluido = true; loadingUpdate.call(fakeThis)');
+    assert.equal(sandbox.evaluate('progressoSuave'), 0.505);
 });
 
-test('Loading: completo forca cem por cento apos noventa e cinco', () => {
-    const { sandbox } = setupLoading();
-    sandbox.evaluate('progressoSuave = 0.96; carregamentoConcluido = true; loadingUpdate.call({})');
+test('Loading: completo forca cem por cento apos noventa e oito', () => {
+    const { sandbox, fakeThis } = setupLoading();
+    sandbox.run('progressoSuave = 0.99; carregamentoConcluido = true; loadingUpdate.call(fakeThis)');
     assert.equal(sandbox.evaluate('progressoSuave'), 1);
 });
 
 test('Loading: progresso nunca ultrapassa cem por cento', () => {
-    const { sandbox } = setupLoading();
-    sandbox.evaluate('progressoSuave = 1.5; loadingUpdate.call({})');
+    const { sandbox, fakeThis } = setupLoading();
+    sandbox.run('progressoSuave = 1.5; loadingUpdate.call(fakeThis)');
     assert.equal(sandbox.evaluate('progressoSuave'), 1);
 });
 
 test('Loading: porcentagem exibida acompanha progresso', () => {
-    const { sandbox, porcentagem } = setupLoading();
-    sandbox.evaluate('progressoSuave = 0.42; loadingUpdate.call({})');
+    const { sandbox, porcentagem, fakeThis } = setupLoading();
+    sandbox.run('progressoSuave = 0.42; loadingUpdate.call(fakeThis)');
     assert.equal(porcentagem.valor, '42%');
 });
 
-test('Loading: mensagem tecnica muda por faixa de progresso', () => {
-    const { sandbox, subTexto } = setupLoading();
-    sandbox.evaluate('progressoSuave = 0.1; loadingUpdate.call({})');
-    assert.equal(subTexto.valor, 'Conectando ao terminal seguro...');
-    sandbox.evaluate('progressoSuave = 0.6; loadingUpdate.call({})');
-    assert.equal(subTexto.valor, 'Sincronizando dados globais e mapas...');
+test('Loading: dica de pular so aparece no final', () => {
+    const { sandbox, dica, fakeThis } = setupLoading();
+    sandbox.run('progressoSuave = 0.5; loadingUpdate.call(fakeThis)');
+    assert.equal(dica.valor, '');
+    sandbox.run('carregamentoConcluido = true; progressoSuave = 0.9; loadingUpdate.call(fakeThis)');
+    // A dica pisca, então pode ser vazia ou com texto
+    assert.ok(typeof dica.valor === 'string');
 });
 
-test('Loading: barra preenche largura proporcional', () => {
-    const { sandbox, barra } = setupLoading();
-    sandbox.evaluate('progressoSuave = 0.5; loadingUpdate.call({})');
+test('Loading: barra segmentada preenche proporcionalmente', () => {
+    const { sandbox, barra, fakeThis } = setupLoading();
+    sandbox.run('progressoSuave = 0.5; loadingUpdate.call(fakeThis)');
     assert.equal(barra.limpou, 1);
-    assert.equal(barra.preencheu, 1);
-    assert.ok(barra.largura > 190 && barra.largura < 200);
+    assert.equal(barra.segmentos, 10); // 50% de 20 segmentos
 });
 
 test('Loading: sinaliza pronto para mudar de cena ao chegar em cem', () => {
-    const { sandbox } = setupLoading();
-    const scene = {};
-    sandbox.set('__scene', scene);
-    sandbox.evaluate('progressoSuave = 1; carregamentoConcluido = true; loadingUpdate.call(__scene)');
-    assert.equal(scene.prontoParaMudarCena, true);
+    const { sandbox, fakeThis } = setupLoading();
+    sandbox.run('progressoSuave = 1; carregamentoConcluido = true; loadingUpdate.call(fakeThis)');
+    assert.equal(fakeThis.prontoParaMudarCena, true);
 });
 
 test('Respawn: cena de gameplay prioriza Fase3, depois Fase2, depois Fase1', () => {

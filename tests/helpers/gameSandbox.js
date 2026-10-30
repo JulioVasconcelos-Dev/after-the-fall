@@ -9,7 +9,7 @@ function createGameSandbox(options = {}) {
         'js/systems/InventarioManager.js',
         'js/systems/SettingsManager.js'
     ]);
-    sandbox.run('var CasaScene = { key: "CasaScene" }; var Fase2Scene = { key: "Fase2Scene" };');
+    sandbox.run('var Fase2Scene = { key: "Fase2Scene" };');
     sandbox.load('js/main.js');
     return sandbox;
 }

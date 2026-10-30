@@ -81,7 +81,7 @@ AfterTheFall/
 │   ├── entities/
 │   │   ├── Enemy.js         inimigos, minotauro, drops e dano
 │   │   └── Boss.js          classe Boss, fases, imunidade e transformação
-│   ├── scenes/              CasaScene, Fase2Scene, Fase3Scene e cutscenes
+│   ├── scenes/              Fase2Scene, Fase3Scene e cutscenes
 │   └── systems/             SaveManager, SettingsManager, InventarioManager,
 │                            LoucuraSystem, SoulOrbManager, FXSystem,
 │                            TransicaoManager, InteracaoManager, debug e overlay
@@ -104,7 +104,6 @@ Arquivos carregados por `html/jogo.html`:
 - `Boss.js`
 - `FXSystem.js`
 - `SoulOrbManager.js`
-- `CasaScene.js`
 - `Fase2Scene.js`
 - `inventario.js`
 - `debug.js`
@@ -255,6 +254,10 @@ Mapa de responsabilidades:
 - `assets/cutscenes/oceanos.png`, `fim.png`, `escuridao.png` e `principio.png` são referenciados na cutscene inicial, mas não existem no repositório atual. O código usa `textures.exists()` como proteção.
 - `main.js` não carrega mais `fase2_frente`/`fase2_fundo`; a `Fase2Scene` é a única dona dessas texturas e as carrega de `boss_pt1.png`. O teste `assetsReferenciados.test.js` impede que uma chave volte a apontar para caminhos conflitantes.
 - `Preloadscene.js` foi removido por ser órfão e referenciar assets inexistentes.
+- `CasaScene.js` foi removida (era a fase de tutorial/casa inicial); a cutscene agora transiciona direto para `CenaJogo`.
+- HUD em iframe (`HUD.html`) foi removido; HUD é desenhado em canvas via `criarHUD`/`atualizarHUD` em `main.js` (pixel art, sem iframe).
+- Menu de pausa foi reescrito: versão simplificada pixel-art sem abas, com navegação por teclado e mouse.
+- `saves.html` e `controles.html` atualizados: paleta unificada (#c89733), `customName` escapado contra XSS, copy de "Novo Jogo" corrigido.
 - O script `LevelSystem.js` era referenciado em `html/jogo.html`, mas não existia; a referência foi removida.
 - O fallback de cena do `SaveManager` foi corrigido para retornar `CenaJogo` quando não há instância de jogo.
 - `python/tools/generators/scripts/main.py` é uma ferramenta auxiliar simples e não faz parte do runtime do jogo.

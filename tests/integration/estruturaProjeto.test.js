@@ -122,7 +122,7 @@ test('Estrutura: sons principais existem', () => {
 
 test('Estrutura: main.js registra todas as cenas do jogo', () => {
     const source = read('js/main.js');
-    ['CenaLoading', 'CenaCutscene', 'CasaScene', 'CenaJogo', 'CenaFinal', 'Fase2Scene'].forEach((scene) => {
+    ['CenaLoading', 'CenaCutscene', 'CenaJogo', 'CenaFinal', 'Fase2Scene'].forEach((scene) => {
         assert.match(source, new RegExp(scene));
     });
 });

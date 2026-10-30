@@ -12,7 +12,7 @@
             padding: 0;
             min-height: 100vh;
             font-family: 'Courier New', Courier, monospace;
-            color: #e2e8f0;
+            color: #e0e0e0;
             overflow-x: hidden;
             overflow-y: auto;
             user-select: none;
@@ -27,107 +27,91 @@
 
         .particula {
             position: absolute;
-            background: rgba(204, 153, 68, 0.12);
+            background: rgba(200, 151, 51, 0.1);
             border-radius: 50%;
             filter: blur(55px);
             animation: flutuarNevoas 16s infinite alternate ease-in-out;
         }
 
-        .p1 {
-            width: 360px;
-            height: 360px;
-            top: 4%;
-            left: -6%;
-        }
-
-        .p2 {
-            width: 460px;
-            height: 460px;
-            right: -8%;
-            bottom: -12%;
-            animation-duration: 22s;
-        }
+        .p1 { width: 360px; height: 360px; top: 4%; left: -6%; }
+        .p2 { width: 460px; height: 460px; right: -8%; bottom: -12%; animation-duration: 22s; }
 
         @keyframes flutuarNevoas {
-            from {
-                transform: translate(0, 0) scale(1);
-            }
-            to {
-                transform: translate(45px, 35px) scale(1.08);
-            }
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(45px, 35px) scale(1.08); }
         }
 
         .container-controles {
             position: relative;
             z-index: 10;
             width: 85%;
-            max-width: 950px;
+            max-width: 720px;
             margin: 8vh auto 140px;
-            padding: 45px;
+            padding: 40px;
             box-sizing: border-box;
-            background: rgba(14, 18, 24, 0.96);
-            border: 1px solid #202736;
+            background: rgba(13, 15, 20, 0.96);
+            border: 1px solid #2a2a2a;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+            border-radius: 2px;
         }
 
         .titulo-controles {
-            margin: 0;
-            color: #cc9944;
-            font-size: 42px;
+            margin: 0 0 8px;
+            color: #c89733;
+            font-size: 36px;
             letter-spacing: 6px;
             text-align: center;
-            text-shadow: 0 0 15px rgba(204, 153, 68, 0.5);
+            text-shadow: 0 0 15px rgba(200, 151, 51, 0.5);
         }
 
         .subtitulo-controles {
-            margin: 10px 0 45px;
-            color: #566175;
-            font-size: 13px;
+            margin: 0 0 36px;
+            color: #666;
+            font-size: 12px;
             text-transform: uppercase;
             text-align: center;
             letter-spacing: 4px;
         }
 
         .grade-controles {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
         }
 
         .controle {
             display: flex;
             align-items: center;
-            gap: 18px;
-            padding: 18px 20px;
-            background: rgba(8, 11, 16, 0.85);
-            border: 1px solid rgba(114, 123, 140, 0.18);
-            border-left: 4px solid rgba(114, 123, 140, 0.45);
-            transition: 0.25s;
+            gap: 16px;
+            padding: 14px 18px;
+            background: #0d0f14;
+            border: 1px solid #1e2230;
+            border-left: 3px solid #1e2230;
+            border-radius: 2px;
+            transition: border-color 0.2s, background 0.2s;
         }
 
         .controle:hover {
-            border-left-color: #cc9944;
-            transform: translateX(6px);
-            background: rgba(18, 23, 31, 0.95);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+            border-left-color: #c89733;
+            background: #111316;
         }
 
         .tecla {
-            min-width: 95px;
-            padding: 12px 10px;
+            min-width: 85px;
+            padding: 10px 8px;
             text-align: center;
-            color: #ffffff;
-            background: #111722;
-            border: 1px solid #30394a;
-            box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35);
-            font-size: 15px;
+            color: #c89733;
+            background: #0a0b0d;
+            border: 1px solid #2a2a2a;
+            border-radius: 2px;
+            font-size: 13px;
             font-weight: bold;
             letter-spacing: 1px;
             box-sizing: border-box;
         }
 
         .tecla-longa {
-            min-width: 150px;
+            min-width: 130px;
         }
 
         .acao {
@@ -135,76 +119,52 @@
         }
 
         .nome-acao {
-            color: #e2e8f0;
-            font-size: 18px;
+            color: #e0e0e0;
+            font-size: 15px;
             letter-spacing: 1px;
-            margin-bottom: 5px;
+            margin-bottom: 3px;
         }
 
         .descricao-acao {
-            color: #727b8c;
-            font-size: 13px;
+            color: #777;
+            font-size: 12px;
             line-height: 1.4;
         }
 
         .botao-voltar {
             position: fixed;
-            bottom: 35px;
-            left: 35px;
+            bottom: 30px;
+            left: 30px;
             z-index: 20;
         }
 
         .estilo-botao-voltar {
-            color: #cc9944;
-            font-size: 22px;
+            color: #888;
+            font-size: 20px;
             letter-spacing: 3px;
             text-decoration: none;
-            transition: 0.3s;
+            transition: color 0.2s, border-color 0.2s, transform 0.2s;
             display: inline-block;
-            padding: 10px 25px 10px 40px;
-            background-color: rgba(15, 18, 24, 0.9);
-            border-left: 4px solid #cc9944;
+            padding: 8px 20px 8px 36px;
+            background-color: rgba(13, 15, 20, 0.9);
+            border-left: 3px solid #2a2a2a;
+            border-radius: 0 2px 2px 0;
         }
 
         .estilo-botao-voltar:hover {
-            color: #ffffff;
-            border-left-color: #cc9944;
-            transform: translateX(8px);
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+            color: #c89733;
+            border-left-color: #c89733;
+            transform: translateX(6px);
         }
 
         @media (max-width: 760px) {
-            body {
-                overflow: auto;
-            }
-
-            .container-controles {
-                width: 92%;
-                margin: 30px auto 110px;
-                padding: 30px 22px;
-            }
-
-            .titulo-controles {
-                font-size: 30px;
-                letter-spacing: 4px;
-            }
-
-            .grade-controles {
-                grid-template-columns: 1fr;
-            }
-
-            .controle {
-                align-items: flex-start;
-            }
-
-            .tecla {
-                min-width: 85px;
-                font-size: 13px;
-            }
-
-            .tecla-longa {
-                min-width: 120px;
-            }
+            body { overflow: auto; }
+            .container-controles { width: 92%; margin: 30px auto 110px; padding: 24px 18px; }
+            .titulo-controles { font-size: 26px; letter-spacing: 4px; }
+            .grade-controles { grid-template-columns: 1fr; }
+            .controle { align-items: flex-start; }
+            .tecla { min-width: 80px; font-size: 12px; }
+            .tecla-longa { min-width: 110px; }
         }
     </style>
 </head>
@@ -219,115 +179,46 @@
         <h1 class="titulo-controles">CONTROLES</h1>
         <p class="subtitulo-controles">After The Fall</p>
 
-        <section class="grade-controles">
-            <div class="controle">
-                <div class="tecla tecla-longa">A / SETA ESQ.</div>
-                <div class="acao">
-                    <div class="nome-acao">Mover para Esquerda</div>
-                    <div class="descricao-acao">Desloca o personagem para trás.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">D / SETA DIR.</div>
-                <div class="acao">
-                    <div class="nome-acao">Mover para Direita</div>
-                    <div class="descricao-acao">Avança pelo cenário destruído.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">W / SETA CIMA</div>
-                <div class="acao">
-                    <div class="nome-acao">Pular</div>
-                    <div class="descricao-acao">Usado para alcançar plataformas altas.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">ESPAÇO</div>
-                <div class="acao">
-                    <div class="nome-acao">Pular</div>
-                    <div class="descricao-acao">Alternativa para realizar o salto.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">SHIFT</div>
-                <div class="acao">
-                    <div class="nome-acao">Correr</div>
-                    <div class="descricao-acao">Segure para aumentar a velocidade de deslocamento.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">CLIQUE DIR. / K</div>
-                <div class="acao">
-                    <div class="nome-acao">Atacar / Usar Item</div>
-                    <div class="descricao-acao">Usa a arma ou item selecionado contra os inimigos.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla">Q</div>
-                <div class="acao">
-                    <div class="nome-acao">Esquiva</div>
-                    <div class="descricao-acao">Realiza uma esquiva rápida para desviar de ataques.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">L / CLIQ. DIR.</div>
-                <div class="acao">
-                    <div class="nome-acao">Defender</div>
-                    <div class="descricao-acao">Segura o escudo para bloquear ataques inimigos.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla">F</div>
-                <div class="acao">
-                    <div class="nome-acao">Interagir</div>
-                    <div class="descricao-acao">Abre baús, checkpoints e interage com o ambiente.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla">E</div>
-                <div class="acao">
-                    <div class="nome-acao">Inventário</div>
-                    <div class="descricao-acao">Abre ou fecha a bolsa de itens.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">1 / 2 / 3</div>
-                <div class="acao">
-                    <div class="nome-acao">Selecionar Item</div>
-                    <div class="descricao-acao">Troca entre Espada, Água Benta e Cruz.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla tecla-longa">SCROLL MOUSE</div>
-                <div class="acao">
-                    <div class="nome-acao">Trocar Item</div>
-                    <div class="descricao-acao">Alterna entre os itens da mão usando a roda do mouse.</div>
-                </div>
-            </div>
-
-            <div class="controle">
-                <div class="tecla">ESC</div>
-                <div class="acao">
-                    <div class="nome-acao">Menu / Pausar</div>
-                    <div class="descricao-acao">Abre o menu de pausa e opções do jogo.</div>
-                </div>
-            </div>
+        <section class="grade-controles" id="lista-controles">
         </section>
     </main>
 
     <div class="botao-voltar">
-        <a href="Pg_inicial.html" class="estilo-botao-voltar">Voltar</a>
+        <a href="Pg_inicial.html" class="estilo-botao-voltar">← VOLTAR</a>
     </div>
+
+    <script>
+        const CONTROLES = [
+            { tecla: 'W / ↑', acao: 'Mover p/ Cima', desc: 'Andar para frente / Pular' },
+            { tecla: 'A / ←', acao: 'Mover p/ Esquerda', desc: 'Andar para trás' },
+            { tecla: 'S / ↓', acao: 'Mover p/ Baixo', desc: 'Agachar / Interagir chão' },
+            { tecla: 'D / →', acao: 'Mover p/ Direita', desc: 'Avançar pelo cenário' },
+            { tecla: 'ESPAÇO', acao: 'Pular', desc: 'Salto (duplo gasta Stamina)' },
+            { tecla: 'SHIFT', acao: 'Correr', desc: 'Segure para correr (gasta Stamina)' },
+            { tecla: 'CLIQUE ESQ', acao: 'Atacar', desc: 'Usa arma/item equipado' },
+            { tecla: 'Q', acao: 'Esquiva', desc: 'Esquiva rápida (gasta Stamina)' },
+            { tecla: 'L', acao: 'Defender', desc: 'Segura para bloquear ataques' },
+            { tecla: 'F', acao: 'Interagir', desc: 'Baús, checkpoints, itens' },
+            { tecla: 'E', acao: 'Inventário', desc: 'Abre/fecha bolsa de itens' },
+            { tecla: '1 / 2 / 3', acao: 'Selecionar Item', desc: 'Troca: Espada / Água Benta / Cruz' },
+            { tecla: 'SCROLL', acao: 'Trocar Item', desc: 'Alterna item na mão (roda do mouse)' },
+            { tecla: 'ESC', acao: 'Pausar', desc: 'Abre/fecha menu de pausa' }
+        ];
+
+        const container = document.getElementById('lista-controles');
+
+        CONTROLES.forEach(c => {
+            const div = document.createElement('div');
+            div.className = 'controle';
+            div.innerHTML = `
+                <span class="tecla ${c.tecla.includes(' ') || c.tecla.length > 2 ? 'tecla-longa' : ''}">${c.tecla}</span>
+                <div class="acao">
+                    <div class="nome-acao">${c.acao}</div>
+                    <div class="descricao-acao">${c.desc}</div>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    </script>
 </body>
 </html>

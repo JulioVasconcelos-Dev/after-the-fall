@@ -1,11 +1,11 @@
-let player; //player
-let voicesText = null; // 10%: texto acima da cabeça do player (segue o jogador)
+﻿let player; //player
+let voicesText = null; // 10%: texto acima da cabeÃ§a do player (segue o jogador)
 // =========================
 // LOUCURA (System)
 // =========================
 let cursors;
-let ground; //chão
-let jumpKey; // pular com espaço
+let ground; //chÃ£o
+let jumpKey; // pular com espaÃ§o
 let pauseMenu;
 let pauseTitle;
 let controlesbutton
@@ -45,7 +45,7 @@ let teclaL;
 const BLOCK_STAMINA_COST = 10;
 
 // =========================
-// FÚRIA DO APOCALIPSE
+// FÃšRIA DO APOCALIPSE
 // =========================
 let furyAtiva = false;
 let furyOverlay = null;
@@ -55,12 +55,12 @@ const FURY_LIMIAR = 0.20;
 const FURY_DANO_MULTIPLICADOR = 1.5;
 
 // =========================
-// SISTEMA DE REFORÇOS (Fase 1)
+// SISTEMA DE REFORÃ‡OS (Fase 1)
 // 25 mobs no total: 15 fixos no mapa + 10 neste "pool",
-// que spawnam perto do player a cada inimigo morto até esgotar.
+// que spawnam perto do player a cada inimigo morto atÃ© esgotar.
 // =========================
 let enemySpawnPoolRemaining = 0;
-const REFORCO_CHANCE = 0.5; // 50% de chance de spawnar reforço a cada mob morto
+const REFORCO_CHANCE = 0.5; // 50% de chance de spawnar reforÃ§o a cada mob morto
 const REFORCO_DISTANCIA_MIN = 220;
 const REFORCO_DISTANCIA_MAX = 380;
 const REFORCO_Y = 560;
@@ -69,7 +69,7 @@ const REFORCO_LIMITE_MAPA_MAX = 8150;
 let playerHealth = 100; // vida do jogador (0 a 100)
 let playerMaxHealth = 100; // vida do jogador
 let playerHealthText; // texto da vida na tela
-let playerCanTakeDamage = true; // evita tomar dano várias vezes seguidas
+let playerCanTakeDamage = true; // evita tomar dano vÃ¡rias vezes seguidas
 let playerDirection = 1; // 1 = direita, -1 = esquerda
 let playerCanAttack = true;
 let attackRange = 150;
@@ -80,18 +80,18 @@ let attackBox;
 // =========================
 let playerIsAttacking = false;
 let comboStep = 0;          // 0 = sem combo ativo, 1/2/3 = golpe atual
-let comboQueued = false;     // jogador já apertou de novo durante a animação atual
-let comboResetTimer = null;  // janela de tolerância pra continuar o combo
+let comboQueued = false;     // jogador jÃ¡ apertou de novo durante a animaÃ§Ã£o atual
+let comboResetTimer = null;  // janela de tolerÃ¢ncia pra continuar o combo
 
 const COMBO_DATA = [
-    null, // índice 0 não usado
+    null, // Ã­ndice 0 nÃ£o usado
     { animKey: "ataque1", impactFrames: [5],    range: 150, reachY: 70, hitstop: 70,  corte: "vertical"   },
     { animKey: "ataque2", impactFrames: [6],    range: 150, reachY: 70, hitstop: 70,  corte: "horizontal" },
     { animKey: "ataque3", impactFrames: [4, 6, 9], range: 170, reachY: 80, hitstop: 110, corte: "vertical", rearImpactFrames: [6] }
 ];
-let itemsGroup;          // grupo com os itens do chão
+let itemsGroup;          // grupo com os itens do chÃ£o
 let itemPromptText;      // texto "[ F ] Interagir" que aparece perto do item
-let nearbyItem = null;   // item que o jogador está perto no momento
+let nearbyItem = null;   // item que o jogador estÃ¡ perto no momento
 let interactKey;         // tecla F
 let textoTransicaoFase = null;
 let transicaoFaseAtiva = false;
@@ -102,7 +102,7 @@ let checkpointsGroup;
 let nearbyCheckpoint = null;
 let checkpointSaveMenuDOM = null;
 
-// [ITENS NA MÃO]
+// [ITENS NA MÃƒO]
 let chestsGroup;
 let nearbyChest = null;
 let slotKeys;
@@ -132,9 +132,52 @@ let handHudWidth = 390;
 let handHudHeight = 155;
 let handHudMargin = 22;
 
+// =========================
+// HUD (Canvas - pixel art)
+// =========================
+let hudGfx = null;
+let hudSlotsGfx = null;
+let hudConfig = {
+    // Barras topo-esquerdo
+    barX: 16,
+    barY: 16,
+    barW: 160,
+    barH: 10,
+    barGap: 8,
+    // Slots CSGO-style canto inferior direito
+    slotsX: 0, // calculado em create
+    slotsY: 0,
+    slotSize: 44,
+    slotGap: 6,
+    slotCount: 3
+};
+const HUD_COLORS = {
+    vidaBg: 0x1a1a1a,
+    vidaFg: 0x8b0000,
+    vidaFgHigh: 0xcc3333,
+    staminaBg: 0x1a1a1a,
+    staminaFg: 0x8b6914,
+    staminaFgHigh: 0xd4a017,
+    loucuraBg: 0x1a1a1a,
+    loucuraFg: 0x4a0020,
+    loucuraFgHigh: 0xcc3366,
+    slotBg: 0x0d0d0d,
+    slotBorder: 0x2a2a2a,
+    slotBorderSel: 0xc89733,
+    slotText: 0xcccccc,
+    slotTextSel: 0xffeeaa
+};
+const SLOT_ITEMS = ["espada", "agua_benta", "cruz"];
+const SLOT_LABELS = ["1", "2", "3"];
+const SLOT_NAMES = {
+    espada: "ESPADA",
+    agua_benta: "AGUA BENTA",
+    cruz: "CRUZ"
+};
+
 let vignetteOverlay;
 let filmGrainOverlay;
-let filmGrainIntensidade = 0.03; // 0 = desligado. Valores leves: 0.03–0.08
+let filmGrainIntensidade = 0.03; // 0 = desligado. Valores leves: 0.03â€“0.08
 
 let playerMotionBlur = null;
 let motionBlurAtivo = false;
@@ -199,22 +242,22 @@ function loucuraIsRunDisabled() {
 }
 
 
-// [STAMINA] Variáveis do sistema de stamina
+// [STAMINA] VariÃ¡veis do sistema de stamina
 let stamina = 100;
 let maxStamina = 100;
 let staminaDrain = 25;       // quanto drena por segundo correndo
 let staminaRegen = 10;        // quanto regenera por segundo parado/andando
 let isExhausted = false;     // trava a corrida quando stamina zera
-let exhaustedThreshold = 20; // stamina mínima para poder correr de novo após esgotar
-let shiftKey;                // referência à tecla Shift
+let exhaustedThreshold = 20; // stamina mÃ­nima para poder correr de novo apÃ³s esgotar
+let shiftKey;                // referÃªncia Ã  tecla Shift
 // =========================
 // SOM DE PASSOS
 // =========================
 let passoTimer = 0;
 const PASSO_INTERVALO_ANDANDO = 480;  // ms entre passos andando
 const PASSO_INTERVALO_CORRENDO = 350; // ms entre passos correndo
-let staminaBar;              // gráfico da barra preenchida
-let staminaBarBg;            // gráfico do fundo da barra
+let staminaBar;              // grÃ¡fico da barra preenchida
+let staminaBarBg;            // grÃ¡fico do fundo da barra
 let staminaBarContainer;     // container fixo na HUD
 // [MAPA] Camadas do mapa com paralaxe
 let mapaFundo;
@@ -253,7 +296,7 @@ let nuvensOffsetY = 170;
 let margemMapaResize = 300;
 
 // ========================================================================
-// VARIÁVEIS GLOBAIS DA CENA DA CUTSCENE
+// VARIÃVEIS GLOBAIS DA CENA DA CUTSCENE
 // ========================================================================
 var frasesCutscene = [];
 var indiceFraseAtual = 0;
@@ -276,36 +319,36 @@ function cutscenePreload() {
 }
 
 function cutsceneCreate() {
-    // Força o fundo a ser preto para evitar o quadrado verde de asset faltando
+    // ForÃ§a o fundo a ser preto para evitar o quadrado verde de asset faltando
     this.cameras.main.setBackgroundColor('#000000');
 
     indiceFraseAtual = 0;
     mudandoDeCenaCutscene = false;
 
     frasesCutscene = [
-        { texto: "Quando a Sétima Trombeta\nfoi ouvida, os céus tremeram.", imagem: "intro_trombeta" },
-        { texto: "O julgamento desceu sobre a Terra.\nMontanhas caíram. Oceanos se agitaram.", imagem: "intro_montanhas" },
-        { texto: "Impérios desapareceram.", imagem: "intro_imperios" },
-        { texto: "Mas o verdadeiro fim\nainda não chegou.", imagem: "intro_fim" },
-        { texto: "Nas profundezas deste mundo moribundo,\no último mal permanece.", imagem: "intro_mal" },
-        { texto: "Você foi escolhido por Deus\npara enfrentá-lo.", imagem: "intro_escolhido" },
-        { texto: "Que sua alma encontre redenção.\nQue a escuridão encontre seu fim.\nE que a criação retorne ao princípio", imagem: "intro_redencao" },
-        { texto: "", imagem: "intro_luz" } // Cena 8: A explosão de luz divina
+        { texto: "Quando a SÃ©tima Trombeta\nfoi ouvida, os cÃ©us tremeram.", imagem: "intro_trombeta" },
+        { texto: "O julgamento desceu sobre a Terra.\nMontanhas caÃ­ram. Oceanos se agitaram.", imagem: "intro_montanhas" },
+        { texto: "ImpÃ©rios desapareceram.", imagem: "intro_imperios" },
+        { texto: "Mas o verdadeiro fim\nainda nÃ£o chegou.", imagem: "intro_fim" },
+        { texto: "Nas profundezas deste mundo moribundo,\no Ãºltimo mal permanece.", imagem: "intro_mal" },
+        { texto: "VocÃª foi escolhido por Deus\npara enfrentÃ¡-lo.", imagem: "intro_escolhido" },
+        { texto: "Que sua alma encontre redenÃ§Ã£o.\nQue a escuridÃ£o encontre seu fim.\nE que a criaÃ§Ã£o retorne ao princÃ­pio", imagem: "intro_redencao" },
+        { texto: "", imagem: "intro_luz" } // Cena 8: A explosÃ£o de luz divina
     ];
 
     var larg = this.cameras.main.width;
     var alt = this.cameras.main.height;
 
-    // Componente de imagem invisível por padrão
+    // Componente de imagem invisÃ­vel por padrÃ£o
     bgCutsceneRef = this.add.image(larg / 2, alt / 2, '');
     bgCutsceneRef.setVisible(false);
     bgCutsceneRef.setDepth(1);
 
-    // Retângulo preto transparente de overlay para dar contraste
+    // RetÃ¢ngulo preto transparente de overlay para dar contraste
     var filtroEscuro = this.add.rectangle(larg / 2, alt / 2, larg, alt, 0x000000, 0.5);
     filtroEscuro.setDepth(2);
 
-    // INSTÂNCIA DO TEXTO PRINCIPAL - Configuração limpa e direta
+    // INSTÃ‚NCIA DO TEXTO PRINCIPAL - ConfiguraÃ§Ã£o limpa e direta
     textoCutsceneRef = this.add.text(larg / 2, alt / 2, '', {
         fontFamily: 'Georgia, serif',
         fontSize: '56px',
@@ -320,8 +363,8 @@ function cutsceneCreate() {
     textoCutsceneRef.setLineSpacing(22);
     textoCutsceneRef.setWordWrapWidth(larg * 0.85); // 85% da largura da tela
 
-    // Botão invisível de pular
-    var btnPular = this.add.text(larg - 40, alt - 40, 'PULAR INTRODUÇÃO [ESC]', {
+    // BotÃ£o invisÃ­vel de pular
+    var btnPular = this.add.text(larg - 40, alt - 40, 'PULAR INTRODUÃ‡ÃƒO [ESC]', {
         fontFamily: 'Courier New, monospace',
         fontSize: '12px',
         color: '#ffffff'
@@ -351,7 +394,7 @@ function mostrarProximaFraseCutscene() {
     var cenaAtual = frasesCutscene[indiceFraseAtual];
     textoCutsceneRef.setText(cenaAtual.texto);
 
-    // Validação se a textura existe no carregamento
+    // ValidaÃ§Ã£o se a textura existe no carregamento
     if (this.textures && this.textures.exists(cenaAtual.imagem)) {
         bgCutsceneRef.setTexture(cenaAtual.imagem);
         bgCutsceneRef.setDisplaySize(this.cameras.main.width, this.cameras.main.height);
@@ -368,14 +411,14 @@ function mostrarProximaFraseCutscene() {
         bgCutsceneRef.setVisible(false);
     }
 
-    // Aplicação das cores estéticas baseadas nas linhas importantes
+    // AplicaÃ§Ã£o das cores estÃ©ticas baseadas nas linhas importantes
     if (indiceFraseAtual === 5 || indiceFraseAtual === 7) {
         textoCutsceneRef.setColor('#cc9944'); // Tom de ouro
     } else {
-        textoCutsceneRef.setColor('#b0b5bc'); // Cinza gótico
+        textoCutsceneRef.setColor('#b0b5bc'); // Cinza gÃ³tico
     }
 
-    // Transição de Entrada (Fade In)
+    // TransiÃ§Ã£o de Entrada (Fade In)
     this.tweens.add({
         targets: textoCutsceneRef,
         alpha: cenaAtual.texto !== "" ? 1 : 0,
@@ -387,19 +430,19 @@ function mostrarProximaFraseCutscene() {
             this.time.delayedCall(3500, function() {
                 
                 // ====================================================================
-                // SE FOR A CENA DA LUZ DIVINA (ÚLTIMA CENA):
+                // SE FOR A CENA DA LUZ DIVINA (ÃšLTIMA CENA):
                 // ====================================================================
                 if (indiceFraseAtual === frasesCutscene.length - 1) {
                     if (mudandoDeCenaCutscene) return;
                     mudandoDeCenaCutscene = true;
 
-                    // Cria uma transição para o BRANCO (255, 255, 255) durando 2.5 segundos (bem mais lento e dramático)
+                    // Cria uma transiÃ§Ã£o para o BRANCO (255, 255, 255) durando 2.5 segundos (bem mais lento e dramÃ¡tico)
                     this.cameras.main.fadeOut(2500, 255, 255, 255);
 
-                    // No milissegundo exato em que o fade terminar (atingir o ápice do branco puro), muda de cena
+                    // No milissegundo exato em que o fade terminar (atingir o Ã¡pice do branco puro), muda de cena
                     this.cameras.main.once('camerafadeoutcomplete', function() {
                         this.scene.stop("CenaCutscene");
-                        this.scene.start("CasaScene");
+                        this.scene.start("CenaJogo");
                     }, this);
 
                 } else {
@@ -438,12 +481,12 @@ function finalizarCutscene() {
     this.cameras.main.fadeOut(1500, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', function() {
         this.scene.stop("CenaCutscene");
-        this.scene.start("CasaScene");
+        this.scene.start("CenaJogo");
     }, this);
 }
 
 // ========================================================================
-// VARIÁVEIS GLOBAIS DA CENA FINAL (GÊNESE)
+// VARIÃVEIS GLOBAIS DA CENA FINAL (GÃŠNESE)
 // ========================================================================
 var frasesFinal = [];
 var indiceFraseFinal = 0;
@@ -452,7 +495,7 @@ var bgFinalRef = null;
 var mudandoDeCenaFinal = false;
 
 function finalPreload() {
-    // Carrega as 6 imagens da reconstrução do mundo
+    // Carrega as 6 imagens da reconstruÃ§Ã£o do mundo
     this.load.image("fim_escuridao", "../assets/cutscenes/fim_escuridao.png");
     this.load.image("fim_luz", "../assets/cutscenes/fim_luz.png");
     this.load.image("fim_relva", "../assets/cutscenes/fim_relva.png");
@@ -471,19 +514,19 @@ function finalCreate() {
     mudandoDeCenaFinal = false;
 
     frasesFinal = [
-        { texto: "E a escuridão cobria toda a criação.\nPois o último mal havia consumido o mundo.", imagem: "fim_escuridao" },
-        { texto: "Então Deus disse:\n\n\"Haja luz.\"\n\nE a luz venceu as trevas.", imagem: "fim_luz" },
-        { texto: "A terra voltou a respirar.\nE dela brotaram campos, árvores\ne toda forma de vida.", imagem: "fim_relva" },
-        { texto: "As águas, os céus e os campos\nforam preenchidos novamente.\nA criação floresceu uma vez mais.", imagem: "fim_animais" },
-        { texto: "Então Deus formou o homem.\nE concedeu-lhe um novo começo.", imagem: "fim_homem" },
-        { texto: "E da mesma criação surgiu a mulher.\nE a humanidade voltou a caminhar sobre a Terra.", imagem: "fim_mulher" },
-        { texto: "O último mal foi derrotado.\nSeus pecados foram perdoados.\n\nO mundo retornou ao Gênesis.\nE uma nova era começou.", imagem: null }
+        { texto: "E a escuridÃ£o cobria toda a criaÃ§Ã£o.\nPois o Ãºltimo mal havia consumido o mundo.", imagem: "fim_escuridao" },
+        { texto: "EntÃ£o Deus disse:\n\n\"Haja luz.\"\n\nE a luz venceu as trevas.", imagem: "fim_luz" },
+        { texto: "A terra voltou a respirar.\nE dela brotaram campos, Ã¡rvores\ne toda forma de vida.", imagem: "fim_relva" },
+        { texto: "As Ã¡guas, os cÃ©us e os campos\nforam preenchidos novamente.\nA criaÃ§Ã£o floresceu uma vez mais.", imagem: "fim_animais" },
+        { texto: "EntÃ£o Deus formou o homem.\nE concedeu-lhe um novo comeÃ§o.", imagem: "fim_homem" },
+        { texto: "E da mesma criaÃ§Ã£o surgiu a mulher.\nE a humanidade voltou a caminhar sobre a Terra.", imagem: "fim_mulher" },
+        { texto: "O Ãºltimo mal foi derrotado.\nSeus pecados foram perdoados.\n\nO mundo retornou ao GÃªnesis.\nE uma nova era comeÃ§ou.", imagem: null }
     ];
 
     var larg = this.cameras.main.width;
     var alt = this.cameras.main.height;
 
-    // Botão de pular (mesmo padrão da cutscene inicial)
+    // BotÃ£o de pular (mesmo padrÃ£o da cutscene inicial)
     var btnPularFinal = this.add.text(larg - 40, 40, 'PULAR [ESC]', {
         fontFamily: 'Courier New, monospace',
         fontSize: '12px',
@@ -508,7 +551,7 @@ function finalCreate() {
     var filtroVisual = this.add.rectangle(larg / 2, alt / 2, larg, alt, 0x000000, 0.4);
     filtroVisual.setDepth(2);
 
-    // Configuração gótica/estilizada do texto
+    // ConfiguraÃ§Ã£o gÃ³tica/estilizada do texto
     textoFinalRef = this.add.text(larg / 2, alt / 2, '', {
         fontFamily: 'Georgia, serif',
         fontSize: '46px',
@@ -523,7 +566,7 @@ function finalCreate() {
     this.fundoAmanhecer.setDisplaySize(larg, alt);
     this.fundoAmanhecer.setAlpha(0).setVisible(false).setDepth(4);
 
-    // Mantive a marca d'água do Windows no cantinho de baixo
+    // Mantive a marca d'Ã¡gua do Windows no cantinho de baixo
     this.marcaWindows = this.add.image(larg - 30, alt - 30, "ativar_windows");
     this.marcaWindows.setOrigin(1, 1);
     this.marcaWindows.setAlpha(0).setVisible(false).setDepth(5);
@@ -539,7 +582,7 @@ function finalCreate() {
             ease: "Linear"
         });
     }
-    // Inicia a exibição poética
+    // Inicia a exibiÃ§Ã£o poÃ©tica
     mostrarProximaFraseFinal.call(this);
 }
 
@@ -635,13 +678,13 @@ function encerrarJogoDefinitivamente() {
         callbackScope: this,
         onComplete: function() {
             
-            // 2. Revela a marca d'água do Windows discretamente
+            // 2. Revela a marca d'Ã¡gua do Windows discretamente
             this.marcaWindows.setVisible(true);
             this.tweens.add({ targets: this.marcaWindows, alpha: 1, duration: 1500 });
 
-            // 3. CRIAÇÃO DOS ELEMENTOS EM HTML/CSS POR CIMA DO JOGO
+            // 3. CRIAÃ‡ÃƒO DOS ELEMENTOS EM HTML/CSS POR CIMA DO JOGO
             
-            // Injeta uma animação de pulsação suave no HTML para o aviso do Enter
+            // Injeta uma animaÃ§Ã£o de pulsaÃ§Ã£o suave no HTML para o aviso do Enter
             const estiloCSS = document.createElement('style');
             estiloCSS.id = 'css-efeitos-finais';
             estiloCSS.innerHTML = `
@@ -656,7 +699,7 @@ function encerrarJogoDefinitivamente() {
             `;
             document.head.appendChild(estiloCSS);
 
-            // Criando o Título "AFTER THE FALL" via HTML (Posicionado igual ao seu menu original)
+            // Criando o TÃ­tulo "AFTER THE FALL" via HTML (Posicionado igual ao seu menu original)
             const htmlTitulo = document.createElement('div');
             htmlTitulo.style.position = 'absolute';
             htmlTitulo.style.left = '7%';
@@ -673,7 +716,7 @@ function encerrarJogoDefinitivamente() {
             htmlTitulo.innerHTML = 'AFTER<br>THE FALL';
             document.body.appendChild(htmlTitulo);
 
-            // Criando o botão de ação "Aperte ENTER" via HTML
+            // Criando o botÃ£o de aÃ§Ã£o "Aperte ENTER" via HTML
             const htmlEnter = document.createElement('div');
             htmlEnter.className = 'efeito-piscar';
             htmlEnter.style.position = 'absolute';
@@ -695,14 +738,14 @@ function encerrarJogoDefinitivamente() {
             setTimeout(() => { htmlTitulo.style.opacity = '1'; }, 200);
             setTimeout(() => { htmlEnter.style.opacity = '1'; }, 1500); // Entra um pouquinho depois para dar impacto
 
-            // 4. ESCUTA O BOTÃO ENTER PARA VOLTAR AO MENU PRINCIPAL
+            // 4. ESCUTA O BOTÃƒO ENTER PARA VOLTAR AO MENU PRINCIPAL
             this.input.keyboard.once('keydown-ENTER', function() {
-                // Limpeza: Remove os elementos criados no DOM para não poluírem a página externa
+                // Limpeza: Remove os elementos criados no DOM para nÃ£o poluÃ­rem a pÃ¡gina externa
                 htmlTitulo.remove();
                 htmlEnter.remove();
                 estiloCSS.remove();
 
-                // Efeito clássico de encerramento de câmera
+                // Efeito clÃ¡ssico de encerramento de cÃ¢mera
                 this.cameras.main.fadeOut(2000, 0, 0, 0);
                 this.cameras.main.once('camerafadeoutcomplete', function() {
                     this.scene.stop("CenaFinal");
@@ -717,7 +760,7 @@ function encerrarJogoDefinitivamente() {
 }
 
 // =========================================================================
-// ADICIONE AQUI: FUNÇÃO DA TELA DE MORTE (SEM SOM - PARA TESTES)
+// ADICIONE AQUI: FUNÃ‡ÃƒO DA TELA DE MORTE (SEM SOM - PARA TESTES)
 // =========================================================================
 function mostrarTelaDeMorte(cena) {
     if (cena.jogadorMorto) return;
@@ -754,7 +797,7 @@ function mostrarTelaDeMorte(cena) {
                 fontWeight: 'bold'
             }).setOrigin(0.5).setDepth(100001).setScrollFactor(0);
 
-            // Instrução de retorno ao Checkpoint
+            // InstruÃ§Ã£o de retorno ao Checkpoint
             let textoRenascer = cena.add.text(larg / 2, alt / 2 + 60, 'Pressione ENTER para voltar ao Checkpoint', {
                 fontSize: '18px',
                 fill: '#ffffff',
@@ -782,9 +825,9 @@ function mostrarTelaDeMorte(cena) {
 // =========================================================================
 
 // ========================================================================
-// CONFIGURAÇÃO DO PHASER ATUALIZADA
+// CONFIGURAÃ‡ÃƒO DO PHASER ATUALIZADA
 // ========================================================================
-const config = {  //Configurações do jogo
+const config = {  //ConfiguraÃ§Ãµes do jogo
     type: Phaser.AUTO,
     width: 1280,
     height: 720,
@@ -819,7 +862,6 @@ const config = {  //Configurações do jogo
             create: cutsceneCreate,
             update: cutsceneUpdate
         },
-        CasaScene,
         {
             key: "CenaJogo",
             preload: preload,
@@ -844,129 +886,106 @@ const game = new Phaser.Game(config);
 game.events.once('ready', function() {
     SettingsManager.applyAll();
 });
-
 //========================================================================
-// VERSÃO CORRIGIDA: FUNÇÕES DA TELA DE LOADING (100% CENTRALIZADO)
+// TELA DE LOADING â€” pixel art, temÃ¡tica, pular com qualquer tecla
 //========================================================================
 
-let progressoSuave = 0; 
+let progressoSuave = 0;
 let progressoReal = 0;
 let carregamentoConcluido = false;
+let loadingPodePular = false;
 
-// Referências globais para o update modificar dinamicamente
-let subTextoRef, textoPorcentagemRef, barraProgressoRef;
+let textoVersiculoRef, textoPorcentagemRef, barraProgressoRef, textoDicaRef;
 let larguraJogo = 1280, alturaJogo = 720;
 
+const VERSICULOS_LOADING = [
+    { ref: "GÃªnesis 1:3", texto: "E disse Deus: Haja luz. E houve luz." },
+    { ref: "GÃªnesis 15:1", texto: "NÃ£o temas, eu sou o teu escudo." },
+    { ref: "Salmo 23:4", texto: "Ainda que eu ande pelo vale da sombra da morte, nÃ£o temerei mal algum." },
+    { ref: "IsaÃ­as 41:10", texto: "NÃ£o temas, porque eu sou contigo." },
+    { ref: "Apocalipse 21:5", texto: "Eis que faÃ§o novas todas as coisas." },
+    { ref: "Apocalipse 22:13", texto: "Eu sou o Alfa e o Ã”mega, o PrincÃ­pio e o Fim." }
+];
+
 function loadingPreload() {
-    // Limpeza de possíveis elementos HTML sobrepostos
     ['loading', 'loading-screen', 'loader', 'tela-loading'].forEach(id => {
         const el = document.getElementById(id) || document.querySelector('.' + id);
         if (el) el.remove();
     });
 
-    // Reset de variáveis de controle
-    progressoSuave = 0; 
+    progressoSuave = 0;
     progressoReal = 0;
     carregamentoConcluido = false;
+    loadingPodePular = false;
 
-    // Resgata os tamanhos reais dinâmicos da janela do jogo
     larguraJogo = this.cameras.main.width;
     alturaJogo = this.cameras.main.height;
-    this.cameras.main.setBackgroundColor('#0b0d11'); 
+    this.cameras.main.setBackgroundColor('#0a0a0a');
 
-    // ============================================================
-    // 1. AMPLA BIBLIOTECA DE VERSÍCULOS
-    // ============================================================
-const bibliotecaVersiculos = [
-        // --- GÊNESIS ---
-        { referencia: "Gênesis 1:10", texto: '"Chamou Deus à porção seca Terra e ao ajuntamento das águas Mares. E viu Deus que isso era bom."' },
-        { referencia: "Gênesis 1:3", texto: '"E disse Deus: Haja luz. E houve luz."' },
-        { referencia: "Gênesis 9:13", texto: '"O meu arco tenho posto na nuvem; este será por sinal do concerto entre mim e a terra."' },
-        { referencia: "Gênesis 15:1", texto: '"Não temas, Abrão, eu sou o teu escudo, o teu grandíssimo galardão."' },
-        { referencia: "Gênesis 28:15", texto: '"Eis que estou contigo, e te guardarei por onde quer que fores... não te deixarei, até que haja feito o que te tenho dito."' },
+    const v = VERSICULOS_LOADING[Math.floor(Math.random() * VERSICULOS_LOADING.length)];
+    const COR_OURO = '#c89733';
+    const COR_CINZA = '#7a7a7a';
+    const COR_CLARA = '#e0e0e0';
 
-        // --- APOCALIPSE ---
-        { referencia: "Apocalipse 1:8", texto: '"Eu sou o Alfa e o Ômega, o princípio e o fim, diz o Senhor, que é, e que era, e que há de vir, o Todo-Poderoso."' },
-        { referencia: "Apocalipse 2:10", texto: '"Sê fiel até à morte, e dar-te-ei a coroa da vida."' },
-        { referencia: "Apocalipse 3:11", texto: '"Eis que venho sem demora; guarda o que tens, para que ninguém tome a tua coroa."' },
-        { referencia: "Apocalipse 3:20", texto: '"Eis que estou à porta e bato; se alguém ouvir a minha voz e abrir a porta, entrarei em sua casa e com ele cearei, e ele, comigo."' },
-        { referencia: "Apocalipse 21:4", texto: '"E Deus limpará de seus olhos toda a lágrima; e não haverá mais morte, nem pranto, nem clamor, nem dor; porque já as primeiras coisas são passadas."' },
-        { referencia: "Apocalipse 22:13", texto: '"Eu sou o Alfa e o Ômega, o Primeiro e o Último, o Princípio e o Fim."' }
-    ];;
-
-    const versiculoSorteado = bibliotecaVersiculos[Math.floor(Math.random() * bibliotecaVersiculos.length)];
-
-    const COR_TERMINAL = '#ffcc00'; // Amarelo Vivo
-    const COR_STATUS = '#8a95a5';   // Cinza corporativo
-
-    // ============================================================
-    // 2. POSICIONAMENTO E CENTRALIZAÇÃO ABSOLUTA DOS TEXTOS
-    // ============================================================
-    
-    // Título do Versículo (Eixo central exato x: largura/2)
-    this.add.text(larguraJogo / 2, alturaJogo / 2 - 100, versiculoSorteado.referencia, {
-        font: '24px "Courier New", monospace',
-        fill: COR_TERMINAL, 
+    // ReferÃªncia
+    this.add.text(larguraJogo / 2, alturaJogo / 2 - 110, v.ref, {
+        font: '16px "Courier New", monospace',
+        fill: COR_OURO,
         fontStyle: 'bold',
-        letterSpacing: 2
-    }).setOrigin(0.5);
+        letterSpacing: 1
+    }).setOrigin(0.5).setAlpha(0).setDepth(10);
 
-// Texto descritivo do Versículo (Nova fonte Georgia estilizada e elegante)
-    this.add.text(larguraJogo / 2, alturaJogo / 2 - 20, versiculoSorteado.texto, {
-        font: 'italic 32px "Georgia", serif', // Troca para Georgia (mais elegante e bonita)
-        fill: COR_STATUS,
-        align: 'center', 
-        wordWrap: { width: 900 } 
-    }).setOrigin(0.5);;
+    // VersÃ­culo
+    textoVersiculoRef = this.add.text(larguraJogo / 2, alturaJogo / 2 - 50, v.texto, {
+        font: '22px "Courier New", monospace',
+        fill: COR_CLARA,
+        align: 'center',
+        wordWrap: { width: 800 },
+        lineSpacing: 8
+    }).setOrigin(0.5).setAlpha(0).setDepth(10);
 
-    // Porcentagem do carregamento posicionada centralizada diretamente abaixo do versículo
-    textoPorcentagemRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 50, '0%', {
+    // Porcentagem
+    textoPorcentagemRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 60, '0%', {
         font: '18px "Courier New", monospace',
-        fill: COR_TERMINAL,
+        fill: COR_OURO,
         fontStyle: 'bold'
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setDepth(10);
 
-    // Status de processos técnicos do motor gráfico
-    subTextoRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 115, 'Iniciando verificação de integridade...', {
-        font: '13px "Courier New", monospace',
-        fill: '#6272a4',
+    // Dica de pular
+    textoDicaRef = this.add.text(larguraJogo / 2, alturaJogo / 2 + 130, '', {
+        font: '12px "Courier New", monospace',
+        fill: '#4a4a4a',
         align: 'center'
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setDepth(10);
 
-    // ============================================================
-    // 3. DESIGN CENTRALIZADO DA BARRA DE CARREGAMENTO
-    // ============================================================
-    let barraFundo = this.add.graphics();
-    let barraContorno = this.add.graphics();
+    // Barra pixel (segmentada)
     barraProgressoRef = this.add.graphics();
+    this.barraConfig = {
+        x: larguraJogo / 2 - 200,
+        y: alturaJogo / 2 + 90,
+        w: 400,
+        h: 8,
+        segmentos: 20,
+        gap: 2
+    };
 
-    let larguraBarra = 400;
-    let alturaBarra = 16;
-    // O ponto X inicial da barra deve recuar metade do tamanho total da barra para ficar no meio
-    let xInicialBarra = larguraJogo / 2 - (larguraBarra / 2);
-    let yInicialBarra = alturaJogo / 2 + 75;
+    // Fundo da barra (segmentos vazios)
+    this.barraFundoGfx = this.add.graphics();
+    this.barraFundoGfx.fillStyle(0x1a1a1a, 1);
+    for (let i = 0; i < this.barraConfig.segmentos; i++) {
+        const sx = this.barraConfig.x + i * (this.barraConfig.w / this.barraConfig.segmentos) + i * this.barraConfig.gap;
+        const segW = this.barraConfig.w / this.barraConfig.segmentos;
+        this.barraFundoGfx.fillRect(sx, this.barraConfig.y, segW, this.barraConfig.h);
+    }
 
-    // Desenho do fundo interno da barra
-    barraFundo.fillStyle(0x1a1f2c, 1);
-    barraFundo.fillRoundedRect(xInicialBarra, yInicialBarra, larguraBarra, alturaBarra, 4);
-
-    // Desenho do contorno exterior protetor
-    barraContorno.lineStyle(2, 0x2d3748, 1);
-    barraContorno.strokeRoundedRect(xInicialBarra - 2, yInicialBarra - 2, larguraBarra + 4, alturaBarra + 4, 6);
-
-    // Eventos nativos de escuta do carregador
-    this.load.on('progress', (value) => {
-        progressoReal = value;
-    });
-
+    this.load.on('progress', (value) => { progressoReal = value; });
     this.load.on('complete', () => {
         progressoReal = 1;
         carregamentoConcluido = true;
+        this.time.delayedCall(300, () => { loadingPodePular = true; });
     });
 
-    // ============================================================
-    // 4. CARREGAMENTO DOS SEUS ASSETS REAIS
-    // ============================================================
+    // Assets
     this.load.image("cruz", "../assets/cruz.png");
     this.load.image("agua_benta", "../assets/agua_benta.png");
     this.load.spritesheet("player_jogando_agua_benta", "../assets/sprites/player/player_jogando_agua_benta.png", { frameWidth: 80, frameHeight: 80 });
@@ -998,53 +1017,48 @@ const bibliotecaVersiculos = [
     this.load.audio("sfx_passo", "../assets/sounds/step.mp3");
     this.load.audio("som_vento", "../assets/sounds/vento.mp3");
     this.load.audio("piano_final", "../assets/sounds/piano.mp3");
+
+    // AnimaÃ§Ãµes de entrada
+    this.tweens.add({ targets: textoVersiculoRef, alpha: 1, duration: 800, ease: 'Linear' });
+    this.tweens.add({ targets: textoPorcentagemRef, alpha: 1, duration: 800, ease: 'Linear', delay: 200 });
 }
 
-// ========================================================================
-// ATUALIZAÇÃO DINÂMICA DA BARRA (VELOCIDADE REDUZIDA PARA LEITURA)
-// ========================================================================
 function loadingUpdate() {
-    // Diminuído de 0.012 para 0.003 (Ficou 4 vezes mais lento e suave!)
     if (progressoSuave < progressoReal) {
-        progressoSuave += 0.003; 
+        progressoSuave += 0.005;
     }
-
-    // Só permite cravar 100% se o Phaser realmente terminou de baixar tudo
-    if (carregamentoConcluido && progressoSuave >= 0.95) {
+    if (carregamentoConcluido && progressoSuave >= 0.98) {
         progressoSuave = 1;
     }
-
     if (progressoSuave > 1) progressoSuave = 1;
 
-    // Atualiza texto da porcentagem
     if (textoPorcentagemRef) {
         textoPorcentagemRef.setText(Math.floor(progressoSuave * 100) + '%');
     }
 
-    // Atualiza as frases técnicas baseadas no tempo
-    if (subTextoRef) {
-        if (progressoSuave < 0.2) subTextoRef.setText('Conectando ao terminal seguro...');
-        else if (progressoSuave < 0.5) subTextoRef.setText('Estabelecendo túnel de conexão...');
-        else if (progressoSuave < 0.8) subTextoRef.setText('Sincronizando dados globais e mapas...');
-        else if (progressoSuave < 1) subTextoRef.setText('Ajustando iluminação de ambiente e inventário...');
-    }
-
-    // Desenha a barra amarela centralizada
-    if (barraProgressoRef) {
-        let larguraBarraMax = 400;
-        let xInicialBarra = larguraJogo / 2 - (larguraBarraMax / 2);
-        let yInicialBarra = alturaJogo / 2 + 75;
-
-        barraProgressoRef.clear();
-        barraProgressoRef.fillStyle(0xffcc00, 1); 
-        
-        let larguraPreenchimento = (larguraBarraMax - 6) * progressoSuave;
-        if (larguraPreenchimento > 0) {
-            barraProgressoRef.fillRect(xInicialBarra + 3, yInicialBarra + 3, larguraPreenchimento, 10);
+    // Dica de pular aparece sÃ³ no final
+    if (textoDicaRef) {
+        if (carregamentoConcluido && progressoSuave >= 0.85) {
+            const t = Math.floor(this.time.now / 500) % 2;
+            textoDicaRef.setText(t === 0 ? 'Pressione qualquer tecla para continuar' : '');
+        } else {
+            textoDicaRef.setText('');
         }
     }
 
-    // Quando a animação visual atingir 100%, avisa o "loadingCreate" para iniciar o cronômetro de leitura
+    // Barra segmentada
+    if (barraProgressoRef && this.barraConfig) {
+        const c = this.barraConfig;
+        const segPreenchidos = Math.floor(progressoSuave * c.segmentos);
+        barraProgressoRef.clear();
+        barraProgressoRef.fillStyle(0xc89733, 1);
+        for (let i = 0; i < segPreenchidos; i++) {
+            const sx = c.x + i * (c.w / c.segmentos) + i * c.gap;
+            const segW = c.w / c.segmentos;
+            barraProgressoRef.fillRect(sx, c.y, segW, c.h);
+        }
+    }
+
     if (progressoSuave >= 1 && !this.prontoParaMudarCena) {
         this.prontoParaMudarCena = true;
     }
@@ -1052,64 +1066,58 @@ function loadingUpdate() {
 
 function loadingCreate() {
     this.prontoParaMudarCena = false;
+    this.input.keyboard.on('keydown', () => {
+        if (loadingPodePular && this.prontoParaMudarCena) {
+            this.cameras.main.fadeOut(300, 0, 0, 0);
+            this.cameras.main.once('camerafadeoutcomplete', irParaProximaCena.bind(this));
+        }
+    });
 
-    // Cronômetro que roda em segundo plano monitorando o fim do carregamento
-    let verificarConclusao = this.time.addEvent({
+    const verificar = this.time.addEvent({
         delay: 100,
         callback: () => {
-            // Se a barra chegou a 100% na tela
-            if (this.prontoParaMudarCena) {
-                verificarConclusao.destroy(); // Para o loop
-
-                if (subTextoRef) subTextoRef.setText('Protocolo concluído. Iniciando em instantes...');
-
-                // ⏳ Tempo de leitura do versículo (3 segundos)
-                this.time.delayedCall(3000, () => {
-                    
-                    // Inicia o efeito de sumiço da tela (Fade Out)
-                    this.cameras.main.fadeOut(500, 0, 0, 0);
-                    this.cameras.main.once('camerafadeoutcomplete', () => {
-                        
-                        let parametros = new URLSearchParams(window.location.search);
-                        let slot = parametros.get("slot");
-                        let loadMode = parametros.get("load");
-
-                        try {
-                            // SE FOR CARREGAMENTO DE SAVE: Vai direto para onde o save mandar (CenaJogo, etc)
-                            if (typeof SaveManager !== "undefined" && slot && SaveManager.carregarCheckpoint(slot)) {
-                                let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
-                                if (destino === "Fase3Scene") destino = "CenaJogo";
-                                this.scene.stop("CenaLoading");
-                                this.scene.start(destino);
-                                return;
-                            }
-                            if (typeof SaveManager !== "undefined" && loadMode === "auto" && SaveManager.carregarAuto()) {
-                                let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
-                                if (destino === "Fase3Scene") destino = "CenaJogo";
-                                this.scene.stop("CenaLoading");
-                                this.scene.start(destino);
-                                return;
-                            }
-                            
-                            // SE FOR NOVO JOGO (Sem parâmetros de load na URL): Reseta estado e vai para a Cutscene!
-                            localStorage.clear();
-                            SaveManager.estadoAtual = { openedChests: {}, deadEnemies: {}, checkpoint: null };
-                            SaveManager.estadoPendente = null;
-                            this.scene.stop("CenaLoading");
-                            this.scene.start("CenaCutscene");
-
-                        } catch (erro) {
-                            console.error("Erro ao mudar de cena, direcionando para a cutscene:", erro);
-                            this.scene.stop("CenaLoading");
-                            this.scene.start("CenaCutscene");
-                        }
-                    });
-
-                });
+            if (this.prontoParaMudarCena && !this._jaMudou) {
+                this._jaMudou = true;
+                verificar.destroy();
+                if (textoDicaRef) textoDicaRef.setText('');
+                this.cameras.main.fadeOut(400, 0, 0, 0);
+                this.cameras.main.once('camerafadeoutcomplete', irParaProximaCena.bind(this));
             }
         },
         loop: true
     });
+}
+
+function irParaProximaCena() {
+    const params = new URLSearchParams(window.location.search);
+    const slot = params.get("slot");
+    const loadMode = params.get("load");
+
+    try {
+        if (typeof SaveManager !== "undefined" && slot && SaveManager.carregarCheckpoint(slot)) {
+            let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+            if (destino === "Fase3Scene") destino = "CenaJogo";
+            this.scene.stop("CenaLoading");
+            this.scene.start(destino);
+            return;
+        }
+        if (typeof SaveManager !== "undefined" && loadMode === "auto" && SaveManager.carregarAuto()) {
+            let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
+            if (destino === "Fase3Scene") destino = "CenaJogo";
+            this.scene.stop("CenaLoading");
+            this.scene.start(destino);
+            return;
+        }
+        localStorage.clear();
+        SaveManager.estadoAtual = { openedChests: {}, deadEnemies: {}, checkpoint: null };
+        SaveManager.estadoPendente = null;
+        this.scene.stop("CenaLoading");
+        this.scene.start("CenaCutscene");
+    } catch (erro) {
+        console.error("Erro ao mudar de cena:", erro);
+        this.scene.stop("CenaLoading");
+        this.scene.start("CenaCutscene");
+    }
 }
 
 
@@ -1118,10 +1126,109 @@ function loadingCreate() {
 
 
 //========================================================================
-// SEU PRELOAD ORIGINAL (Modificado: agora limpo para não duplicar memória)
+// SEU PRELOAD ORIGINAL (Modificado: agora limpo para nÃ£o duplicar memÃ³ria)
+
+// ========================================================================
+// HUD CANVAS (pixel art) â€” cria e atualiza
+// ========================================================================
+function criarHUD(scene) {
+    hudGfx = scene.add.graphics();
+    hudGfx.setDepth(900);
+    hudGfx.setScrollFactor(0);
+
+    hudSlotsGfx = scene.add.graphics();
+    hudSlotsGfx.setDepth(900);
+    hudSlotsGfx.setScrollFactor(0);
+
+    hudConfig.slotsX = scene.cameras.main.width - 16 - hudConfig.slotCount * hudConfig.slotSize - (hudConfig.slotCount - 1) * hudConfig.slotGap;
+    hudConfig.slotsY = scene.cameras.main.height - 16 - hudConfig.slotSize;
+}
+
+function atualizarHUD(scene) {
+    if (!hudGfx || !hudSlotsGfx) return;
+
+    const W = scene.cameras.main.width;
+    const H = scene.cameras.main.height;
+    const c = hudConfig;
+    const col = HUD_COLORS;
+
+    c.slotsX = W - 16 - c.slotCount * c.slotSize - (c.slotCount - 1) * c.slotGap;
+    c.slotsY = H - 16 - c.slotSize;
+
+    hudGfx.clear();
+    hudSlotsGfx.clear();
+
+    let by = c.barY;
+
+    drawBar(hudGfx, c.barX, by, c.barW, c.barH, playerHealth / playerMaxHealth, col.vidaBg, col.vidaFg, col.vidaFgHigh);
+    by += c.barH + c.barGap;
+
+    drawBar(hudGfx, c.barX, by, c.barW, c.barH, stamina / maxStamina, col.staminaBg, col.staminaFg, col.staminaFgHigh);
+    by += c.barH + c.barGap;
+
+    const loucuraPct = Math.min(1, Math.max(0, (typeof loucuraAtual !== "undefined" ? loucuraAtual : 0) / 100));
+    drawBar(hudGfx, c.barX, by, c.barW, c.barH, loucuraPct, col.loucuraBg, col.loucuraFg, col.loucuraFgHigh);
+
+    for (let i = 0; i < c.slotCount; i++) {
+        const key = SLOT_ITEMS[i];
+        const selected = selectedHandItem === key;
+        const hasItem = key === "espada" || (typeof inventory !== "undefined" && inventory.includes(key));
+        const count = key === "espada" ? 1 : (typeof inventory !== "undefined" ? inventory.filter(x => x === key).length : 0);
+
+        const sx = c.slotsX + i * (c.slotSize + c.slotGap);
+        const sy = c.slotsY;
+
+        hudSlotsGfx.fillStyle(col.slotBg, 0.85);
+        hudSlotsGfx.fillRoundedRect(sx, sy, c.slotSize, c.slotSize, 2);
+
+        hudSlotsGfx.lineStyle(selected ? 2 : 1, selected ? col.slotBorderSel : col.slotBorder, 1);
+        hudSlotsGfx.strokeRoundedRect(sx, sy, c.slotSize, c.slotSize, 2);
+
+        if (selected) {
+            hudSlotsGfx.fillStyle(0xc89733, 0.15);
+            hudSlotsGfx.fillRoundedRect(sx - 2, sy - 2, c.slotSize + 4, c.slotSize + 4, 3);
+        }
+
+        let iconColor = 0x666666;
+        if (key === "espada") iconColor = 0xc89733;
+        else if (key === "agua_benta") iconColor = 0x3a8fd0;
+        else if (key === "cruz") iconColor = 0xcc3366;
+
+        if (hasItem) {
+            hudSlotsGfx.fillStyle(iconColor, 0.9);
+        } else {
+            hudSlotsGfx.fillStyle(iconColor, 0.25);
+        }
+        const iconSize = c.slotSize * 0.55;
+        const ix = sx + (c.slotSize - iconSize) / 2;
+        const iy = sy + (c.slotSize - iconSize) / 2 - 2;
+        hudSlotsGfx.fillRect(ix, iy, iconSize, iconSize);
+    }
+}
+
+function drawBar(gfx, x, y, w, h, pct, bgCol, fgCol, fgHighCol) {
+    const clamped = Math.min(1, Math.max(0, pct));
+    gfx.fillStyle(bgCol, 0.9);
+    gfx.fillRect(x, y, w, h);
+    gfx.lineStyle(1, 0x333333, 1);
+    gfx.strokeRect(x, y, w, h);
+    if (clamped > 0) {
+        const fillW = Math.max(1, Math.floor((w - 2) * clamped));
+        const mid = fillW * 0.6;
+        if (mid > 0) {
+            gfx.fillStyle(fgCol, 1);
+            gfx.fillRect(x + 1, y + 1, mid, h - 2);
+        }
+        if (fillW > mid) {
+            gfx.fillStyle(fgHighCol, 1);
+            gfx.fillRect(x + 1 + mid, y + 1, fillW - mid, h - 2);
+        }
+    }
+}
+
 function preload() {
-    // Vazio — assets carregados na CenaLoading
-    // Spritesheets do player carregados aqui pois são usados só na CenaJogo
+    // Vazio â€” assets carregados na CenaLoading
+    // Spritesheets do player carregados aqui pois sÃ£o usados sÃ³ na CenaJogo
     this.load.spritesheet("player_idle", "../assets/sprites/player/idle.png", {
         frameWidth: 80,
         frameHeight: 80
@@ -1146,7 +1253,7 @@ function preload() {
 }
 //========================================================================
 function create() {
-    // Garante que o jogo não começa pausado
+    // Garante que o jogo nÃ£o comeÃ§a pausado
     gamePaused = false;
 
     if (!this.ventoAmbiente) { // Previne tocar duplicado caso a cena reinicie
@@ -1162,7 +1269,7 @@ function create() {
         hudFrame.style.display = InventarioManager.hudVisivel ? "block" : "none";
     }
 
-    // ── Animações do player ──────────────────────────────────
+    // â”€â”€ AnimaÃ§Ãµes do player â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     this.anims.create({
         key: "idle",
         frames: this.anims.generateFrameNumbers("player_idle", { start: 0, end: 5 }),
@@ -1248,9 +1355,9 @@ function create() {
         });
     }
 
-    // ── Animações dos inimigos ───────────────────────────────
+    // â”€â”€ AnimaÃ§Ãµes dos inimigos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-    // ── Animações dos inimigos ───────────────────────────────
+    // â”€â”€ AnimaÃ§Ãµes dos inimigos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     this.anims.create({
         key: "fantasma_andar",
         frames: [
@@ -1275,7 +1382,7 @@ function create() {
         repeat: 0
     });
 
-    // ── Mapa em camadas ──────────────────────────────────────
+    // â”€â”€ Mapa em camadas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     this.anims.create({
         key: "minotauro_idle_anim",
         frames: this.anims.generateFrameNumbers("minotauro_idle", { start: 0, end: 9 }),
@@ -1323,22 +1430,22 @@ function create() {
     mapaFrente.setOrigin(0, 0).setScrollFactor(0).setDepth(60);
     mapaFrente.setTileScale(frenteEscala, frenteEscala).setTint(0x664422);
 
-    // Resize — usa a resolução lógica do jogo (sempre 1280x720 com FIT)
+    // Resize â€” usa a resoluÃ§Ã£o lÃ³gica do jogo (sempre 1280x720 com FIT)
     this.scale.on("resize", function() {
         redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
     }, this);
 
     redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
 
-    // ── Mundo físico ─────────────────────────────────────────
+    // â”€â”€ Mundo fÃ­sico â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     this.physics.world.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
 
-    // ── Chão ─────────────────────────────────────────────────
+    // â”€â”€ ChÃ£o â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     ground = this.add.rectangle(mapWorldWidth / 2, 680, mapWorldWidth, 80, 0xffffff, 0);
     this.physics.add.existing(ground, true);
 
-    // ── Player ───────────────────────────────────────────────
-    // Se existir um estado pendente (save carregado), nasce na posição salva
+    // â”€â”€ Player â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Se existir um estado pendente (save carregado), nasce na posiÃ§Ã£o salva
     var _posInicial = { x: 120, y: 560 };
     if (
         typeof SaveManager !== "undefined" &&
@@ -1361,59 +1468,59 @@ function create() {
     registrarListenersDeAtaque(this);
     criarFpsCounter(this);
 
-    // ── Plataformas ──────────────────────────────────────────
-    // Primeira fase: sem plataformas flutuantes no início do mapa.
+    // â”€â”€ Plataformas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Primeira fase: sem plataformas flutuantes no inÃ­cio do mapa.
     let platforms = [];
 
     this.physics.add.collider(player, ground);
 
-    // ── Inimigos ─────────────────────────────────────────────
+    // â”€â”€ Inimigos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     enemies = this.physics.add.group();
 
-    // ── HORDA 1 — x=1900 ────────────────────────────────────────
-    // Quantidade de fantasmas: altere o 3º parâmetro (atual: 3)
+    // â”€â”€ HORDA 1 â€” x=1900 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Quantidade de fantasmas: altere o 3Âº parÃ¢metro (atual: 3)
     createEnemyHorde(this, 1900, 560, 5, 140);
 
-    // ── ENTRE HORDA 1 E HORDA 2 — Minotauro padrão ──────────────
-    // (inimigo existente, saveId mantido para não quebrar saves)
+    // â”€â”€ ENTRE HORDA 1 E HORDA 2 â€” Minotauro padrÃ£o â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // (inimigo existente, saveId mantido para nÃ£o quebrar saves)
     if (!SaveManager.inimigoMorto("minotauro_teste_01")) {
         createMinotauro(this, 2850, 548, 2700, 3000, "minotauro_teste_01");
     }
 
-    // ── HORDA 2 — x=4500 ────────────────────────────────────────
-    // Quantidade de fantasmas: altere o 3º parâmetro (atual: 3)
+    // â”€â”€ HORDA 2 â€” x=4500 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Quantidade de fantasmas: altere o 3Âº parÃ¢metro (atual: 3)
     createEnemyHorde(this, 4500, 560, 5, 140);
 
-    // ── FINAL DA HORDA 2 — Minotauro especial (HP +100) ─────────
+    // â”€â”€ FINAL DA HORDA 2 â€” Minotauro especial (HP +100) â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if (!SaveManager.inimigoMorto("minotauro_h2_chefe")) {
         let minoH2 = createMinotauro(this, 5300, 548, 5150, 5450, "minotauro_h2_chefe");
-        minoH2.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra — altere o +100
+        minoH2.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra â€” altere o +100
         minoH2.health    = MINOTAURO_CONFIG.maxHealth + 100;
     }
 
-    // ── HORDA 3 — x=6900 ────────────────────────────────────────
-    // Quantidade de fantasmas: altere o 3º parâmetro (atual: 5)
+    // â”€â”€ HORDA 3 â€” x=6900 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Quantidade de fantasmas: altere o 3Âº parÃ¢metro (atual: 5)
     createEnemyHorde(this, 6900, 560, 5, 140);
 
-    // ── FINAL DA HORDA 3 — 2 Minotauros especiais (HP+100, Dano+10)
+    // â”€â”€ FINAL DA HORDA 3 â€” 2 Minotauros especiais (HP+100, Dano+10)
     if (!SaveManager.inimigoMorto("minotauro_h3_chefe_01")) {
         let minoH3a = createMinotauro(this, 7500, 548, 7350, 7650, "minotauro_h3_chefe_01");
-        minoH3a.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra — altere o +100
+        minoH3a.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra â€” altere o +100
         minoH3a.health    = MINOTAURO_CONFIG.maxHealth + 100;
-        minoH3a.damage    = MINOTAURO_CONFIG.damage + 10;     // Dano extra — altere o +10
+        minoH3a.damage    = MINOTAURO_CONFIG.damage + 10;     // Dano extra â€” altere o +10
     }
     if (!SaveManager.inimigoMorto("minotauro_h3_chefe_02")) {
         let minoH3b = createMinotauro(this, 7700, 548, 7550, 7850, "minotauro_h3_chefe_02");
-        minoH3b.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra — altere o +100
+        minoH3b.maxHealth = MINOTAURO_CONFIG.maxHealth + 100; // HP extra â€” altere o +100
         minoH3b.health    = MINOTAURO_CONFIG.maxHealth + 100;
-        minoH3b.damage    = MINOTAURO_CONFIG.damage + 10;     // Dano extra — altere o +10
+        minoH3b.damage    = MINOTAURO_CONFIG.damage + 10;     // Dano extra â€” altere o +10
     }
 
     this.physics.add.collider(enemies, ground);
     platforms.forEach(p => this.physics.add.collider(enemies, p));
     this.physics.add.collider(player, enemies);
 
-    // ── Animações do baú ─────────────────────────────────────
+    // â”€â”€ AnimaÃ§Ãµes do baÃº â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     this.anims.create({
         key: "bau_trancado_anim",
         frames: this.anims.generateFrameNumbers("bau_trancado", { start: 0, end: 4 }),
@@ -1428,16 +1535,16 @@ function create() {
         repeat: 0
     });
 
-    // ── Câmera ───────────────────────────────────────────────
+    // â”€â”€ CÃ¢mera â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     this.cameras.main.startFollow(player, false);
     this.cameras.main.setDeadzone(300, 200);
     const FASE1_LARGURA_VISUAL = 8300; // ajuste fino conforme a imagem de fundo
     this.cameras.main.setBounds(0, 0, FASE1_LARGURA_VISUAL, 640);
     this.cameras.main.roundPixels = true;
     this.cameras.main.followOffset.set(-50, 30);
-    // ─────────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-    // ── Teclado ──────────────────────────────────────────────
+    // â”€â”€ Teclado â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     cursors = this.input.keyboard.addKeys({
         up:    Phaser.Input.Keyboard.KeyCodes.W,
         left:  Phaser.Input.Keyboard.KeyCodes.A,
@@ -1528,18 +1635,18 @@ function create() {
     });
     this.input.mouse.disableContextMenu();
 
-    // ── Itens no chão ────────────────────────────────────────
+    // â”€â”€ Itens no chÃ£o â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     itemsGroup = this.physics.add.staticGroup();
     // Primeira fase: itens soltos removidos por enquanto.
-    // Os itens agora podem vir de baús, drops ou eventos.
+    // Os itens agora podem vir de baÃºs, drops ou eventos.
 
-    // ── Baús ─────────────────────────────────────────────────
+    // â”€â”€ BaÃºs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     chestsGroup = this.physics.add.staticGroup();
 
-    // ── 6 baús distribuídos pelo mapa ─────────────────────────
+    // â”€â”€ 6 baÃºs distribuÃ­dos pelo mapa â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     createChest(this, {
         id: "bau_01",
-        x: 900, // logo na frente do spawn do player (x≈728)
+        x: 900, // logo na frente do spawn do player (xâ‰ˆ728)
         y: 570,
         opensAfter: 3,
         soulsMin: 50,
@@ -1605,7 +1712,7 @@ function create() {
 
     checkpointsGroup = this.physics.add.staticGroup();
 
-    // ── 3 checkpoints distribuídos pelo mapa ──────────────────
+    // â”€â”€ 3 checkpoints distribuÃ­dos pelo mapa â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     createCheckpoint(this, {
         id: "checkpoint_01",
         x: 2700,
@@ -1636,23 +1743,23 @@ function create() {
         padding: { x: 8, y: 4 }
     }).setDepth(200).setVisible(false);
 
-    // ── HUD de equipamento ───────────────────────────────────
+    // â”€â”€ HUD de equipamento â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     createHandHud(this);
     updateSelectedItemText();
 
-    // ── Caixa de ataque ──────────────────────────────────────
+    // â”€â”€ Caixa de ataque â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
     attackBox.setVisible(false).setDepth(50);
 
     let cenaJogo = this;
     this.input.on("pointerdown", (pointer) => {
-        // garante áudio destravado no primeiro click (Chrome)
+        // garante Ã¡udio destravado no primeiro click (Chrome)
         try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
         if (pointer.button === 2) return;
         useSelectedHandItem(cenaJogo);
     });
 
-    // garante também em teclado (caso o jogador não clique)
+    // garante tambÃ©m em teclado (caso o jogador nÃ£o clique)
     this.input.keyboard.on("keydown", function() {
         try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
     });
@@ -1673,14 +1780,14 @@ function create() {
         cycleSelectedHandItem(deltaY);
     });
 
-    // ── Menus e sistemas ─────────────────────────────────────
+    // â”€â”€ Menus e sistemas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     createPauseMenu(this);
     criarInventario(this);
     criarDebug(this);
     createVignette(this);
     criarFilmGrain(this);
     criarMotionBlurPlayer(this);
-    criarParticulasPoeira(this); // partículas só na Fase 1
+    criarParticulasPoeira(this); // partÃ­culas sÃ³ na Fase 1
     createSoulOrbTexture(this);
 
     // Inicializa o sistema de FX
@@ -1692,23 +1799,23 @@ function create() {
     SaveManager.aplicarEstadoPendente();
 
     // =========================
-    // LOUCURA 10%: frases acima da cabeça + som fake (sem assets)
+    // LOUCURA 10%: frases acima da cabeÃ§a + som fake (sem assets)
     // =========================
     const voicesFrases = [
-        "Eu ouvi…",
-        "Não… olha!",
-        "Corre… corre!",
-        "Eles estão aqui…",
-        "Não foge!",
-        "Vem… pra dentro!",
-        "Eu sinto…",
+        "Eu ouviâ€¦",
+        "NÃ£oâ€¦ olha!",
+        "Correâ€¦ corre!",
+        "Eles estÃ£o aquiâ€¦",
+        "NÃ£o foge!",
+        "Vemâ€¦ pra dentro!",
+        "Eu sintoâ€¦",
         "Escuta a voz!",
-        "De novo…",
-        "Deus não responde…"
+        "De novoâ€¦",
+        "Deus nÃ£o respondeâ€¦"
     ];
 
     try {
-        // player existe logo antes, então podemos criar o texto aqui
+        // player existe logo antes, entÃ£o podemos criar o texto aqui
         voicesText = this.add.text(player.x, player.y - 95, "", {
             fontSize: "14px",
             fill: "#ffcc66",
@@ -1720,14 +1827,14 @@ function create() {
         .setOrigin(0.5)
         .setVisible(false);
 
-        // Importante: texto em "HUD/câmera", pra não ficar pra trás quando a câmera se move
+        // Importante: texto em "HUD/cÃ¢mera", pra nÃ£o ficar pra trÃ¡s quando a cÃ¢mera se move
         voicesText.setScrollFactor(0);
     } catch (e) {}
 
     let audioCtx = null;
 
     function ensureAudioEnabled() {
-        // Chrome: WebAudio só toca depois de interação do usuário.
+        // Chrome: WebAudio sÃ³ toca depois de interaÃ§Ã£o do usuÃ¡rio.
         try {
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1936,7 +2043,7 @@ function create() {
         console.warn("[LOUCURA] Falha ao inicializar LoucuraSystem:", e);
     }
 
-    // Pré-carrega o áudio do terremoto na primeira interação (desbloqueio do browser)
+    // PrÃ©-carrega o Ã¡udio do terremoto na primeira interaÃ§Ã£o (desbloqueio do browser)
     this.input.once('pointerdown', function() {
         if (window.loucuraSystem && !window.loucuraSystem._shakeSfxPlayer) {
             window.loucuraSystem._shakeSfxPlayer = new Audio('../assets/sprites/SomDeTerremoto.mp3');
@@ -1945,7 +2052,7 @@ function create() {
         }
     });
 
-    // ── Barreira e transição no fim do mapa ──────────────────
+    // â”€â”€ Barreira e transiÃ§Ã£o no fim do mapa â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     let barreiraFim = this.add.rectangle(
         8250,
         mapWorldHeight / 2,
@@ -1955,7 +2062,7 @@ function create() {
     this.physics.add.existing(barreiraFim, true);
     this.physics.add.collider(player, barreiraFim);
 
-    // Parede preta após o fim do mapa
+    // Parede preta apÃ³s o fim do mapa
     let paredeEscura = this.add.rectangle(
         8250 + 5000, mapWorldHeight / 2,
         10000, mapWorldHeight + 200,
@@ -1981,9 +2088,9 @@ function create() {
 
 
 
-    this.jogoIniciado = false; // Define que o jogo está esperando a tela fechar
+    this.jogoIniciado = false; // Define que o jogo estÃ¡ esperando a tela fechar
 
-    // Pausa a física logo no nascimento do mapa
+    // Pausa a fÃ­sica logo no nascimento do mapa
     if (this.physics && this.physics.world) {
         this.physics.world.pause();
     }
@@ -1999,10 +2106,10 @@ function create() {
     this.imagemControles = this.add.image(larg / 2, alt / 2, "tela_controles");
     this.imagemControles.setDepth(100000).setScrollFactor(0);
     
-    // ── MUDANÇA AQUI: Reduz o tamanho da imagem para 50% do tamanho original ──
+    // â”€â”€ MUDANÃ‡A AQUI: Reduz o tamanho da imagem para 50% do tamanho original â”€â”€
     this.imagemControles.setScale(0.8); 
 
-    // ── NOVO: Adiciona o texto piscando abaixo da imagem dos controles ──
+    // â”€â”€ NOVO: Adiciona o texto piscando abaixo da imagem dos controles â”€â”€
     // O 'alt / 2 + 180' joga o texto um pouco para baixo da imagem centralizada
     this.textoSair = this.add.text(larg / 2, alt / 2 + 240, 'Pressione ENTER para iniciar', {
         fontSize: '18px',
@@ -2023,16 +2130,16 @@ function create() {
         repeat: -1
     });
 
-    // 3. Aguarda o clique de 'ENTER' uma única vez para liberar o gameplay
+    // 3. Aguarda o clique de 'ENTER' uma Ãºnica vez para liberar o gameplay
     this.input.keyboard.once('keydown-ENTER', function () {
         this.filtroControles.destroy();
         this.imagemControles.destroy();
-        this.textoSair.destroy(); // ── NOVO: Apaga o texto quando o jogador sai ──
+        this.textoSair.destroy(); // â”€â”€ NOVO: Apaga o texto quando o jogador sai â”€â”€
 
         if (this.physics && this.physics.world) {
-            this.physics.world.resume(); // Destrava a gravidade e colisões
+            this.physics.world.resume(); // Destrava a gravidade e colisÃµes
         }
-        this.jogoIniciado = true; // Permite a execução normal no update()
+        this.jogoIniciado = true; // Permite a execuÃ§Ã£o normal no update()
     }, this);
     // =========================================================================
 }
@@ -2043,6 +2150,7 @@ function create() {
 //=========================
 function update() {
     atualizarFpsCounter();
+    atualizarHUD(this);
 
     if (!InventarioManager.hudVisivel) {
         InventarioManager.hudVisivel = true;
@@ -2095,7 +2203,7 @@ function update() {
     }
 
 
-    // Seleção de item na mão
+    // SeleÃ§Ã£o de item na mÃ£o
     if (Phaser.Input.Keyboard.JustDown(slotKeys.espada)) {
         selectHandItem("espada");
     }
@@ -2130,7 +2238,7 @@ function update() {
         mapaFrente.tilePositionY = camY * frenteParalaxeY + frenteOffsetY;
     }
 
-        // botão de menu de pause
+        // botÃ£o de menu de pause
         if (Phaser.Input.Keyboard.JustDown(escKey)) {
             togglePauseMenu();
         }
@@ -2160,7 +2268,7 @@ function update() {
         }
     } catch (e) {}
 
-    // 10%: manter frase acima da cabeça "presa na tela" (scrollFactor 0), seguindo a câmera
+    // 10%: manter frase acima da cabeÃ§a "presa na tela" (scrollFactor 0), seguindo a cÃ¢mera
     try {
         if (voicesText && voicesText.visible) {
             const cam = this.cameras.main;
@@ -2209,17 +2317,17 @@ if (!isDodging) player.body.setVelocityX(0);
     let movingRight = cursors.right.isDown || cursors.arrowRight.isDown;
 
     if (isDefesaRelease) {
-        // Durante o release da defesa: só trava, não mexe nada
+        // Durante o release da defesa: sÃ³ trava, nÃ£o mexe nada
     } else if (isDodging) {
-        // Durante a esquiva: permite trocar de direção mas não move
+        // Durante a esquiva: permite trocar de direÃ§Ã£o mas nÃ£o move
         if (movingLeft) { player.setFlipX(true); playerDirection = -1; }
         else if (movingRight) { player.setFlipX(false); playerDirection = 1; }
     } else if (isDefending) {
-        // Durante a defesa: trava movimento e toca animação de defesa
+        // Durante a defesa: trava movimento e toca animaÃ§Ã£o de defesa
         if (player.body.blocked.down) {
             if (player.anims.currentAnim?.key !== "defesa_hold") player.play("defesa_hold", true);
         }
-        // Safety: se a tecla/botão não está mais pressionado, cancela defesa
+        // Safety: se a tecla/botÃ£o nÃ£o estÃ¡ mais pressionado, cancela defesa
         if (!teclaL.isDown && !this.input.activePointer.rightButtonDown()) {
             isDefending = false;
         }
@@ -2251,7 +2359,7 @@ if (!isDodging) player.body.setVelocityX(0);
         }
     }
 
-    // Animação de pulo — sobrescreve idle/walk/run quando player está no ar
+    // AnimaÃ§Ã£o de pulo â€” sobrescreve idle/walk/run quando player estÃ¡ no ar
     if (!playerIsAttacking && !isDodging && !isDefending && !player.body.blocked.down) {
         const velY = player.body.velocity.y;
         if (jumpCount === 2) {
@@ -2288,12 +2396,12 @@ if (!isDodging) player.body.setVelocityX(0);
         if (isExhausted && stamina >= exhaustedThreshold) isExhausted = false;
     }
 
-    // ── Som de passos ─────────────────────────────────────
+    // â”€â”€ Som de passos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     let estaAndandoNoChao = !playerIsAttacking && (movingLeft || movingRight) && player.body.blocked.down;
     let intervaloPasso = canRun ? PASSO_INTERVALO_CORRENDO : PASSO_INTERVALO_ANDANDO;
     atualizarSomDePasso(this, estaAndandoNoChao, intervaloPasso, delta);
 
-    // ── FX de poeira ao correr ─────────────────────────────
+    // â”€â”€ FX de poeira ao correr â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if (typeof FXSystem !== 'undefined' && canRun && estaAndandoNoChao) {
         FXSystem.updateDust(player, delta, true, true);
     }
@@ -2312,7 +2420,7 @@ if (!isDodging) player.body.setVelocityX(0);
     }
 
 
-    // Reset ANTES de detectar — nunca depois
+    // Reset ANTES de detectar â€” nunca depois
     nearbyChest = null;
     nearbyCheckpoint = null;
     nearbyItem = null;
@@ -2360,7 +2468,7 @@ if (!isDodging) player.body.setVelocityX(0);
         }
     });
 
-    // Zona de transição no fim do mapa
+    // Zona de transiÃ§Ã£o no fim do mapa
     nearbyTransicao = false;
     if (!transicaoFaseAtiva && player.x > 7950) {
         nearbyTransicao = true;
@@ -2375,12 +2483,12 @@ if (!isDodging) player.body.setVelocityX(0);
         }
     }
 
-    // Prompts de interação
+    // Prompts de interaÃ§Ã£o
     if (nearbyTransicao) {
         itemPromptText.setVisible(false);
     } else if (nearbyChest) {
         itemPromptText.setPosition(nearbyChest.x - 70, nearbyChest.y - 95);
-        itemPromptText.setText("[ F ] Abrir baú");
+        itemPromptText.setText("[ F ] Abrir baÃº");
         itemPromptText.setVisible(true);
     } else if (nearbyCheckpoint) {
         itemPromptText.setPosition(
@@ -2397,7 +2505,7 @@ if (!isDodging) player.body.setVelocityX(0);
         itemPromptText.setVisible(false);
     }
 
-    // Interação com tecla F
+    // InteraÃ§Ã£o com tecla F
     if (Phaser.Input.Keyboard.JustDown(interactKey)) {
         if (nearbyTransicao) {
             iniciarTransicaoFase(this);
@@ -2447,7 +2555,7 @@ if (!isDodging) player.body.setVelocityX(0);
 
 function createChest(scene, config) {
     if (!chestsGroup) {
-        console.log("ERRO: chestsGroup ainda não foi criado.");
+        console.log("ERRO: chestsGroup ainda nÃ£o foi criado.");
         return null;
     }
 
@@ -2594,19 +2702,19 @@ function giveChestRewards(chest) {
     }
 
     if (aguaGained > 0) {
-        mensagem += " | +" + aguaGained + " água benta";
+        mensagem += " | +" + aguaGained + " Ã¡gua benta";
     }
 
     updateSelectedItemText(mensagem);
 
     if (typeof debugLog === "function") {
-        debugLog("Baú aberto: " + mensagem);
+        debugLog("BaÃº aberto: " + mensagem);
     }
 }
 
 function createCheckpoint(scene, config) {
     if (!checkpointsGroup) {
-        console.log("ERRO: checkpointsGroup ainda não foi criado.");
+        console.log("ERRO: checkpointsGroup ainda nÃ£o foi criado.");
         return null;
     }
 
@@ -2701,7 +2809,7 @@ function openCheckpointSaveMenu(checkpoint) {
     gamePaused = true;
     game.scene.getScene("CenaJogo").physics.pause();
 
-    // Reconstrói o conteúdo toda vez que abre (para ler os slots atuais)
+    // ReconstrÃ³i o conteÃºdo toda vez que abre (para ler os slots atuais)
     checkpointSaveMenuDOM.innerHTML = "";
 
     let box = document.createElement("div");
@@ -2720,7 +2828,7 @@ function openCheckpointSaveMenu(checkpoint) {
     titulo.textContent = "SALVAR CHECKPOINT";
     box.appendChild(titulo);
 
-    // Cria os 3 botões de slot
+    // Cria os 3 botÃµes de slot
     [1, 2, 3].forEach(function (slot) {
         let temSave = false;
         try {
@@ -2773,7 +2881,7 @@ function openCheckpointSaveMenu(checkpoint) {
         box.appendChild(btn);
     });
 
-    // Botão cancelar
+    // BotÃ£o cancelar
     let btnCancelar = document.createElement("button");
     btnCancelar.style.cssText =
         "width:100%;" +
@@ -2808,7 +2916,7 @@ function saveCheckpointSlot(slot) {
     nearbyCheckpoint.activated = true;
     nearbyCheckpoint.clearTint();
 
-    // Atualiza o botão daquele slot para mostrar confirmação
+    // Atualiza o botÃ£o daquele slot para mostrar confirmaÃ§Ã£o
     let btn = document.getElementById("checkpoint-slot-btn-" + slot);
     if (btn) {
         btn.style.background = "#1a2010";
@@ -2818,10 +2926,10 @@ function saveCheckpointSlot(slot) {
 
         btn.innerHTML =
             "<span style='color:#aad066;letter-spacing:1px;'>Slot " + slot + "</span>" +
-            "<span style='font-size:10px;letter-spacing:3px;color:#6a9944;'>✓  SALVO</span>";
+            "<span style='font-size:10px;letter-spacing:3px;color:#6a9944;'>âœ“  SALVO</span>";
     }
 
-    // Notificação embaixo da tela
+    // NotificaÃ§Ã£o embaixo da tela
     let notif = document.createElement("div");
     notif.style.cssText =
         "position:fixed;" +
@@ -2838,7 +2946,7 @@ function saveCheckpointSlot(slot) {
         "opacity:0;" +
         "transition:opacity 0.4s ease;" +
         "pointer-events:none;";
-    notif.textContent = "✦  SLOT " + slot + "  SALVO  ✦";
+    notif.textContent = "âœ¦  SLOT " + slot + "  SALVO  âœ¦";
     document.body.appendChild(notif);
 
     void notif.offsetWidth;
@@ -2850,7 +2958,7 @@ function saveCheckpointSlot(slot) {
         setTimeout(function () { notif.remove(); }, 600);
     }, 2500);
 
-    // Fecha o menu após 1.2s
+    // Fecha o menu apÃ³s 1.2s
     setTimeout(function () {
         closeCheckpointSaveMenu();
     }, 1200);
@@ -2862,12 +2970,12 @@ function saveCheckpointSlot(slot) {
 
 
 //=========================
-// Cria um item no chão com sprite
+// Cria um item no chÃ£o com sprite
 //=========================
 function createItem(scene, x, y, itemKey) {
     let item = itemsGroup.create(x, y, itemKey);
 
-    // 1. AUMENTA O TAMANHO DO ITEM (Deixando ele grande no cenário)
+    // 1. AUMENTA O TAMANHO DO ITEM (Deixando ele grande no cenÃ¡rio)
     item.setDisplaySize(100, 100); 
     item.setDepth(12);
 
@@ -2882,7 +2990,7 @@ function createItem(scene, x, y, itemKey) {
     
     item.refreshBody();
 
-    // Animação de flutuar
+    // AnimaÃ§Ã£o de flutuar
     scene.tweens.add({
         targets: item,
         y: y - 6,               
@@ -2901,7 +3009,7 @@ function collectItem(item) {
     let itemKey = item.itemKey;
 
     if (!itemKey || !ITEM_DATA[itemKey]) {
-        console.log("Item sem chave válida:", item);
+        console.log("Item sem chave vÃ¡lida:", item);
         return;
     }
 
@@ -3056,7 +3164,7 @@ function updateHandHudSlot(itemKey) {
     if (itemKey === "espada") {
         slot.nameText.setText("A PALAVRA DE DEUS");
         slot.nameText.setColor("#ffffff");
-        slot.countText.setText("PADRÃO");
+        slot.countText.setText("PADRÃƒO");
         slot.countText.setColor("#a3aed0");
         return;
     }
@@ -3087,7 +3195,7 @@ function selectHandItem(itemKey) {
     }
 
     if (!hasInventoryItem(itemKey)) {
-        updateSelectedItemText("Você não tem " + ITEM_DATA[itemKey].name);
+        updateSelectedItemText("VocÃª nÃ£o tem " + ITEM_DATA[itemKey].name);
         return;
     }
 
@@ -3272,7 +3380,7 @@ function atualizarMotionBlurPlayer() {
 
     let velocidadeX = Math.abs(player.body.velocity.x);
 
-    // Só aparece correndo (velocidade > 200), cresce suavemente até a velocidade máxima
+    // SÃ³ aparece correndo (velocidade > 200), cresce suavemente atÃ© a velocidade mÃ¡xima
     let intensidade = Phaser.Math.Clamp((velocidadeX - 200) / 120, 0, 1);
 
     playerMotionBlur.strength = intensidade * 0.6;
@@ -3346,366 +3454,314 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     }
 }
 
-// Cria o menu de pausa, mas deixa ele invisível no começo.
-// Cria o menu de pausa, mas deixa ele invisível no começo.
-// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
-// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
-// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
-// Cria o menu de pausa e gerencia as abas internas com design estético calibrado
+// Cria o menu de pausa simples (pixel art, sem abas)
 function createPauseMenu(scene) {
     pauseMenu = scene.add.container(0, 0);
+    pauseMenu.setDepth(1000);
+    pauseMenu.setScrollFactor(0);
 
     updatePauseMenuPosition(scene);
     pauseMenu.setVisible(false);
 
-    let _txtRes = Math.max(2, window.devicePixelRatio || 1) * 2;
-    function txt(x, y, str, style) {
-        let t = scene.add.text(x, y, str, Object.assign({ resolution: _txtRes }, style));
-        return t;
+    const W = 260;
+    const H = 220;
+    const corner = 0; // cantos retos para pixel art
+
+    // Fundo escuro simples
+    const bg = scene.add.graphics();
+    bg.fillStyle(0x0a0a0a, 0.95);
+    bg.fillRect(-W/2, -H/2, W, H);
+    bg.lineStyle(2, 0xc89733, 1);
+    bg.strokeRect(-W/2, -H/2, W, H);
+    pauseMenu.add(bg);
+
+    // Linha interna decorativa
+    const inner = scene.add.graphics();
+    inner.lineStyle(1, 0xc89733, 0.3);
+    inner.strokeRect(-W/2 + 4, -H/2 + 4, W - 8, H - 8);
+    pauseMenu.add(inner);
+
+    // Título
+    const title = scene.add.text(0, -H/2 + 18, "PAUSADO", {
+        font: '18px "Courier New", monospace',
+        fill: '#c89733',
+        fontStyle: 'bold',
+        letterSpacing: 2
+    }).setOrigin(0.5);
+    pauseMenu.add(title);
+
+    // Opções do menu
+    const options = [
+        { label: 'CONTINUAR', action: () => closePauseMenu() },
+        { label: 'CONFIGURAÇÕES', action: () => openPauseConfig(scene) },
+        { label: 'MENU PRINCIPAL', action: () => {
+            scene.physics.resume();
+            scene.cameras.main.fadeOut(400, 0, 0, 0);
+            scene.cameras.main.once('camerafadeoutcomplete', () => {
+                window.location.href = "Pg_inicial.html";
+            });
+        }}
+    ];
+
+    let selectedIndex = 0;
+    const optionTexts = [];
+
+    options.forEach((opt, i) => {
+        const y = -40 + i * 40;
+        const txt = scene.add.text(0, y, opt.label, {
+            font: '16px "Courier New", monospace',
+            fill: i === 0 ? '#ffeeb3' : '#aaaaaa',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        pauseMenu.add(txt);
+        optionTexts.push(txt);
+    });
+
+    // Cursor/indicador de seleção
+    const cursor = scene.add.text(-W/2 + 20, -40, '>', {
+        font: '16px "Courier New", monospace',
+        fill: '#c89733'
+    }).setOrigin(0.5);
+    pauseMenu.add(cursor);
+
+    function updateCursor() {
+        cursor.y = -40 + selectedIndex * 40;
+        optionTexts.forEach((t, i) => {
+            t.setFill(i === selectedIndex ? '#ffeeb3' : '#aaaaaa');
+        });
     }
 
-    let background = scene.add.graphics();
-    background.fillStyle(0x080808, 0.98);
-    background.fillRoundedRect(-300, -240, 600, 480, 28);
+    // Navegação por teclado
+    const upKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
+    const downKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
+    const enterKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+    const wKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
+    const sKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
 
-    background.lineStyle(4, 0xffcc66, 1);
-    background.strokeRoundedRect(-300, -240, 600, 480, 28);
+    // Guarda referências para limpeza
+    pauseMenu._navKeys = [upKey, downKey, enterKey, wKey, sKey];
+    pauseMenu._selectedIndex = 0;
+    pauseMenu._options = options;
+    pauseMenu._optionTexts = optionTexts;
+    pauseMenu._cursor = cursor;
+    pauseMenu._updateCursor = updateCursor;
 
-    let innerLine = scene.add.graphics();
-    innerLine.lineStyle(1, 0xffffff, 0.15);
-    innerLine.strokeRoundedRect(-275, -215, 550, 430, 22);
-
-    pauseMenu.add(background);
-    pauseMenu.add(innerLine);
-
-    // ========================================================================
-    // ABA 1: MENU PRINCIPAL DE PAUSE
-    // ========================================================================
-    let abaMenuPrincipal = scene.add.container(0, 0);
-    pauseMenu.add(abaMenuPrincipal);
-
-    pauseTitle = txt(0, -165, "PAUSADO", { 
-        fontSize: "42px", 
-        fill: "#ffcc66",
-        fontFamily: "Courier New",
-        fontStyle: "bold",
-        align: "center" 
-    });
-    pauseTitle.setOrigin(0.5);
-    abaMenuPrincipal.add(pauseTitle);
-
-    let subtitle = txt(0, -122, "After The Fall", { 
-        fontSize: "18px", 
-        fill: "#888888",
-        fontFamily: "Courier New"
-    });
-    subtitle.setOrigin(0.5);
-    abaMenuPrincipal.add(subtitle);
-
-    continueButton = createMenuButton(scene, 0, -50, "Continuar", function() {
-        closePauseMenu();
-    });
-
-    let controlesButton = createMenuButton(scene, 0, 10, "Controles", function() {
-        abaMenuPrincipal.setVisible(false);
-        abaControles.setVisible(true);
-        if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
-    });
-
-    let configButton = createMenuButton(scene, 0, 70, "Configurações", function() {
-        abaMenuPrincipal.setVisible(false);
-        abaConfiguracoes.setVisible(true);
-        atualizarVisualFS_Pause();
-        atualizarSliderVolume_Pause();
-        if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
-    });
-
-    mainMenuButton = createMenuButton(scene, 0, 130, "Menu Principal", function() {
-        scene.physics.resume();
-        scene.cameras.main.fadeOut(500, 0, 0, 0);
-        scene.cameras.main.once('camerafadeoutcomplete', () => {
-            window.location.href = "Pg_inicial.html";
+    // Mouse hover selection
+    optionTexts.forEach((txt, i) => {
+        txt.setInteractive({ useHandCursor: true });
+        txt.on('pointerover', () => {
+            selectedIndex = i;
+            updateCursor();
+        });
+        txt.on('pointerdown', () => {
+            options[i].action();
         });
     });
+}
 
-    continueButton.setScale(0.85);
-    controlesButton.setScale(0.85);
-    configButton.setScale(0.85);
-    mainMenuButton.setScale(0.85);
+// Abre submenu de configurações (overlay simples)
+function openPauseConfig(scene) {
+    if (pauseMenu._configOpen) return;
+    pauseMenu._configOpen = true;
 
-    abaMenuPrincipal.add([continueButton, controlesButton, configButton, mainMenuButton]);
+    // Esconde opções principais
+    pauseMenu._optionTexts.forEach(t => t.setVisible(false));
+    pauseMenu._cursor.setVisible(false);
+    pauseMenu.getAt(0).setVisible(false); // title
 
-    // ========================================================================
-    // ABA 2: TELA DE CONTROLES
-    // ========================================================================
-    let abaControles = scene.add.container(0, 0);
-    abaControles.setVisible(false);
-    pauseMenu.add(abaControles);
+    const W = 260;
+    const H = 220;
 
-    let tituloControles = txt(0, -165, "CONTROLES", { 
-        fontSize: "38px", 
-        fill: "#ffcc66", 
-        fontFamily: "Courier New", 
-        fontStyle: "bold" 
-    });
-    tituloControles.setOrigin(0.5);
-    abaControles.add(tituloControles);
+    const configTitle = scene.add.text(0, -H/2 + 18, "CONFIGURAÇÕES", {
+        font: '18px "Courier New", monospace',
+        fill: '#c89733',
+        fontStyle: 'bold',
+        letterSpacing: 2
+    }).setOrigin(0.5);
+    pauseMenu.add(configTitle);
+    pauseMenu._configTitle = configTitle;
 
-    let estiloLista = { 
-        fontSize: "14px", 
-        fill: "#ffffff", 
-        fontFamily: "Courier New", 
-        fontStyle: "bold" 
-    };
-    
-    let txtMovimento = txt(-210, -110, "W, A, S, D OU SETAS  - Movimentar Personagem", estiloLista).setOrigin(0, 0.5);
-    let txtPulo      = txt(-210, -82, "ESPAÇO OU SETA PARA CIMA  - Pular (Pulo duplo gasta Stamina)", estiloLista).setOrigin(0, 0.5);
-    let txtCorrida   = txt(-210, -54, "SHIFT      - Correr (Consome Stamina)", estiloLista).setOrigin(0, 0.5);
-    let txtAtaque    = txt(-210, -26, "CLIQUE ESQ - Atacar com o item equipado", estiloLista).setOrigin(0, 0.5);
-    let txtInteragir = txt(-210, 2,   "F          - Coletar / Interagir com itens", estiloLista).setOrigin(0, 0.5);
-    let txtSlots     = txt(-210, 30,  "1, 2, 3    - Selecionar item equipado", estiloLista).setOrigin(0, 0.5);
-    let txtSair      = txt(-210, 58,  "ESC        - Fechar Menu / Abrir Menu", estiloLista).setOrigin(0, 0.5);
-
-    abaControles.add([txtMovimento, txtPulo, txtCorrida, txtAtaque, txtInteragir, txtSlots, txtSair]);
-
-    let volverButton = createMenuButton(scene, 0, 150, "Voltar", function() {
-        abaControles.setVisible(false);
-        abaMenuPrincipal.setVisible(true);
-    });
-    volverButton.setScale(0.85);
-    abaControles.add(volverButton);
-
-    // ========================================================================
-    // ABA 3: CONFIGURAÇÕES
-    // ========================================================================
-    let abaConfiguracoes = scene.add.container(0, 0);
-    abaConfiguracoes.setVisible(false);
-    pauseMenu.add(abaConfiguracoes);
-
-    let tituloConfig = txt(0, -165, "CONFIGURAÇÕES", { 
-        fontSize: "36px", 
-        fill: "#ffcc66", 
-        fontFamily: "Courier New", 
-        fontStyle: "bold" 
-    });
-    tituloConfig.setOrigin(0.5);
-    abaConfiguracoes.add(tituloConfig);
-
-    // --- Modo de Tela ---
-    let labelTela = txt(-210, -125, "MODO DE TELA", { 
-        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold" 
+    // Fullscreen toggle
+    const fsLabel = scene.add.text(-W/2 + 20, -50, 'TELA CHEIA', {
+        font: '14px "Courier New", monospace',
+        fill: '#cccccc'
     }).setOrigin(0, 0.5);
-    abaConfiguracoes.add(labelTela);
+    pauseMenu.add(fsLabel);
 
-    let toggleTrack = scene.add.graphics();
-    let toggleThumb = scene.add.graphics();
-    let toggleLabel = txt(130, -125, "Tela Cheia", { 
-        fontSize: "13px", fill: "#66bb6a", fontFamily: "Courier New", fontStyle: "bold" 
-    }).setOrigin(0, 0.5);
-    abaConfiguracoes.add([toggleTrack, toggleThumb, toggleLabel]);
-
-    function desenharToggleFS() {
-        let ativo = SettingsManager.get('fullscreen');
-        toggleTrack.clear();
-        toggleTrack.fillStyle(ativo ? 0x1a2a1a : 0x1a1f2c, 1);
-        toggleTrack.lineStyle(1, ativo ? 0x4a7a4a : 0x3f4756, 1);
-        toggleTrack.fillRoundedRect(70, -137, 44, 22, 11);
-        toggleTrack.strokeRoundedRect(70, -137, 44, 22, 11);
-
-        toggleThumb.clear();
-        toggleThumb.fillStyle(ativo ? 0x66bb6a : 0x727b8c, 1);
-        toggleThumb.fillCircle(ativo ? 103 : 81, -126, 8);
-
-        toggleLabel.setText(ativo ? "Tela Cheia" : "Modo Janela");
-        toggleLabel.setColor(ativo ? "#66bb6a" : "#727b8c");
-    }
-
-    desenharToggleFS();
-
-    let toggleHitArea = scene.add.rectangle(92, -126, 80, 30, 0x000000, 0.01);
-    toggleHitArea.setInteractive({ useHandCursor: true });
-    toggleHitArea.on('pointerdown', function() {
-        let atual = SettingsManager.get('fullscreen');
-        SettingsManager.applyFullscreen(!atual);
-        desenharToggleFS();
-    });
-    abaConfiguracoes.add(toggleHitArea);
-
-    window.atualizarVisualFS_Pause = desenharToggleFS;
-
-    // --- Volume ---
-    let labelVolume = txt(-210, -85, "VOLUME GERAL", {
-        fontSize: "16px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold"
-    }).setOrigin(0, 0.5);
-    abaConfiguracoes.add(labelVolume);
-
-    let sliderX = 50;
-    let sliderW = 200;
-    let sliderY = -85;
-
-    let sliderTrack = scene.add.graphics();
-    sliderTrack.fillStyle(0x1a1f2c, 1);
-    sliderTrack.lineStyle(1, 0x3f4756, 1);
-    sliderTrack.fillRoundedRect(sliderX, sliderY - 5, sliderW, 10, 3);
-    sliderTrack.strokeRoundedRect(sliderX, sliderY - 5, sliderW, 10, 3);
-    abaConfiguracoes.add(sliderTrack);
-
-    let sliderFill = scene.add.graphics();
-    abaConfiguracoes.add(sliderFill);
-
-    let sliderThumb = scene.add.graphics();
-    abaConfiguracoes.add(sliderThumb);
-
-    let volumeTexto = txt(sliderX + sliderW + 15, sliderY, "70%", { 
-        fontSize: "14px", fill: "#ffcc66", fontFamily: "Courier New", fontStyle: "bold" 
-    }).setOrigin(0, 0.5);
-    abaConfiguracoes.add(volumeTexto);
-
-    function desenharSliderVolume() {
-        let vol = SettingsManager.get('volume');
-        let pct = Math.max(0, Math.min(1, vol));
-        let fillW = Math.max(0, (sliderW - 6) * pct);
-
-        sliderFill.clear();
-        if (fillW > 0) {
-            sliderFill.fillStyle(0xcc9944, 1);
-            sliderFill.fillRoundedRect(sliderX + 3, sliderY - 3, fillW, 6, 2);
-        }
-
-        let thumbX = sliderX + 3 + fillW;
-        sliderThumb.clear();
-        sliderThumb.fillStyle(0xcc9944, 1);
-        sliderThumb.fillCircle(thumbX, sliderY, 8);
-        sliderThumb.lineStyle(2, 0x080808, 1);
-        sliderThumb.strokeCircle(thumbX, sliderY, 8);
-
-        volumeTexto.setText(Math.round(pct * 100) + '%');
-    }
-
-    desenharSliderVolume();
-
-    window.atualizarSliderVolume_Pause = desenharSliderVolume;
-
-    let canvasEl = scene.game.canvas;
-    let rangeEl = document.createElement('input');
-    rangeEl.type = 'range';
-    rangeEl.min = '0';
-    rangeEl.max = '100';
-    rangeEl.value = String(Math.round(SettingsManager.get('volume') * 100));
-    rangeEl.style.cssText = 'position:fixed;z-index:99999;opacity:0;cursor:pointer;width:200px;height:30px;margin:0;padding:0;';
-    rangeEl.style.pointerEvents = 'auto';
-    document.body.appendChild(rangeEl);
-
-    function posicionarRange() {
-        let rect = canvasEl.getBoundingClientRect();
-        let scaleX = rect.width / scene.cameras.main.width;
-        let scaleY = rect.height / scene.cameras.main.height;
-        let centerX = rect.left + rect.width / 2;
-        let centerY = rect.top + rect.height / 2;
-        rangeEl.style.left = (centerX + sliderX * scaleX - 10) + 'px';
-        rangeEl.style.top = (centerY + sliderY * scaleY - 15) + 'px';
-        rangeEl.style.width = (sliderW * scaleX + 20) + 'px';
-        rangeEl.style.height = '30px';
-    }
-
-    function aplicarRangeVisivel() {
-        if (pauseMenu.visible && abaConfiguracoes.visible) {
-            posicionarRange();
-            rangeEl.style.display = 'block';
-            rangeEl.value = String(Math.round(SettingsManager.get('volume') * 100));
-        } else {
-            rangeEl.style.display = 'none';
-        }
-    }
-
-    rangeEl.addEventListener('input', function() {
-        let vol = Number(this.value) / 100;
-        SettingsManager.setVolume(vol);
-        desenharSliderVolume();
-    });
-
-    let onResizeRepos = function() { if (rangeEl.parentNode) posicionarRange(); };
-    window.addEventListener('resize', onResizeRepos);
-
-    window.atualizarSliderRange_Pause = aplicarRangeVisivel;
-
-    scene.events.once('shutdown', function() {
-        window.removeEventListener('resize', onResizeRepos);
-        if (rangeEl.parentNode) rangeEl.parentNode.removeChild(rangeEl);
-    });
-
-    // --- Itens futuros (em breve) ---
-    let estiloFuturo = { fontSize: "13px", fill: "#566175", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
-    let estiloBadge = { fontSize: "10px", fill: "#cc9944", fontFamily: "Courier New", fontStyle: "bold", resolution: _txtRes };
-
-    let futuros = ["Efeitos Sonoros", "Música", "Brilho", "Idioma", "Screen Shake"];
-    futuros.forEach((nome, i) => {
-        let fy = -35 + (i * 22);
-        let lbl = txt(-210, fy, nome, estiloFuturo).setOrigin(0, 0.5).setAlpha(0.5);
-        let badge = txt(210, fy, "Em breve", estiloBadge).setOrigin(1, 0.5).setAlpha(0.5);
-        abaConfiguracoes.add([lbl, badge]);
-    });
-
-    // --- Mostrar FPS (funcional) ---
-    let fpsY = -35 + futuros.length * 22 + 15;
-    let labelFps = txt(-210, fpsY, "Mostrar FPS", {
-        fontSize: "13px", fill: "#d1d5db", fontFamily: "Courier New", fontStyle: "bold"
-    }).setOrigin(0, 0.5);
-    abaConfiguracoes.add(labelFps);
-
-    let fpsTrack = scene.add.graphics();
-    let fpsThumb = scene.add.graphics();
-    let fpsLabel = txt(210, fpsY, "Desligado", {
-        fontSize: "10px", fill: "#727b8c", fontFamily: "Courier New", fontStyle: "bold"
+    const fsValue = scene.add.text(W/2 - 20, -50, SettingsManager.get('fullscreen') ? 'LIGADO' : 'DESLIGADO', {
+        font: '14px "Courier New", monospace',
+        fill: '#c89733',
+        fontStyle: 'bold'
     }).setOrigin(1, 0.5);
-    abaConfiguracoes.add([fpsTrack, fpsThumb, fpsLabel]);
+    pauseMenu.add(fsValue);
+    pauseMenu._fsValue = fsValue;
 
-    function desenharToggleFps() {
-        let ativo = SettingsManager.get('showFps');
-        fpsTrack.clear();
-        fpsTrack.fillStyle(ativo ? 0x1a2a1a : 0x1a1f2c, 1);
-        fpsTrack.lineStyle(1, ativo ? 0x4a7a4a : 0x3f4756, 1);
-        fpsTrack.fillRoundedRect(70, fpsY - 12, 44, 22, 11);
-        fpsTrack.strokeRoundedRect(70, fpsY - 12, 44, 22, 11);
-
-        fpsThumb.clear();
-        fpsThumb.fillStyle(ativo ? 0x66bb6a : 0x727b8c, 1);
-        fpsThumb.fillCircle(ativo ? 103 : 81, fpsY - 1, 8);
-
-        fpsLabel.setText(ativo ? "Ligado" : "Desligado");
-        fpsLabel.setColor(ativo ? "#66bb6a" : "#727b8c");
+    const fsBox = scene.add.graphics();
+    fsBox.fillStyle(0x1a1a1a, 1);
+    fsBox.fillRect(W/2 - 60, -58, 50, 16);
+    fsBox.lineStyle(1, 0x333333, 1);
+    fsBox.strokeRect(W/2 - 60, -58, 50, 16);
+    if (SettingsManager.get('fullscreen')) {
+        fsBox.fillStyle(0xc89733, 1);
+        fsBox.fillRect(W/2 - 58, -56, 24, 12);
     }
+    pauseMenu.add(fsBox);
+    pauseMenu._fsBox = fsBox;
 
-    desenharToggleFps();
-
-    let fpsHitArea = scene.add.rectangle(92, fpsY - 1, 80, 30, 0x000000, 0.01);
-    fpsHitArea.setInteractive({ useHandCursor: true });
-    fpsHitArea.on('pointerdown', function() {
-        let atual = SettingsManager.get('showFps');
-        SettingsManager.applyShowFps(!atual);
-        desenharToggleFps();
+    const fsHit = scene.add.rectangle(W/2 - 35, -50, 80, 24, 0x000000, 0.01);
+    fsHit.setInteractive({ useHandCursor: true });
+    fsHit.on('pointerdown', () => {
+        const novo = !SettingsManager.get('fullscreen');
+        SettingsManager.applyFullscreen(novo);
+        fsValue.setText(novo ? 'LIGADO' : 'DESLIGADO');
+        fsBox.clear();
+        fsBox.fillStyle(0x1a1a1a, 1);
+        fsBox.fillRect(W/2 - 60, -58, 50, 16);
+        fsBox.lineStyle(1, 0x333333, 1);
+        fsBox.strokeRect(W/2 - 60, -58, 50, 16);
+        if (novo) {
+            fsBox.fillStyle(0xc89733, 1);
+            fsBox.fillRect(W/2 - 58, -56, 24, 12);
+        }
     });
-    abaConfiguracoes.add(fpsHitArea);
+    pauseMenu.add(fsHit);
+    pauseMenu._fsHit = fsHit;
 
-    let volverConfig = createMenuButton(scene, 0, fpsY + 50, "Voltar", function() {
-        abaConfiguracoes.setVisible(false);
-        abaMenuPrincipal.setVisible(true);
-        if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
-    });
-    volverConfig.setScale(0.85);
-    abaConfiguracoes.add(volverConfig);
+    // Volume
+    const volLabel = scene.add.text(-W/2 + 20, -10, 'VOLUME', {
+        font: '14px "Courier New", monospace',
+        fill: '#cccccc'
+    }).setOrigin(0, 0.5);
+    pauseMenu.add(volLabel);
 
-    pauseMenu.setData('resetMenu', function() {
-        abaControles.setVisible(false);
-        abaConfiguracoes.setVisible(false);
-        abaMenuPrincipal.setVisible(true);
+    const volValue = scene.add.text(W/2 - 20, -10, Math.round(SettingsManager.get('volume') * 100) + '%', {
+        font: '14px "Courier New", monospace',
+        fill: '#c89733',
+        fontStyle: 'bold'
+    }).setOrigin(1, 0.5);
+    pauseMenu.add(volValue);
+    pauseMenu._volValue = volValue;
+
+    const volBarBg = scene.add.graphics();
+    volBarBg.fillStyle(0x1a1a1a, 1);
+    volBarBg.fillRect(-W/2 + 20, -2, 180, 10);
+    volBarBg.lineStyle(1, 0x333333, 1);
+    volBarBg.strokeRect(-W/2 + 20, -2, 180, 10);
+    pauseMenu.add(volBarBg);
+
+    const volBarFill = scene.add.graphics();
+    const volPct = SettingsManager.get('volume');
+    volBarFill.fillStyle(0xc89733, 1);
+    volBarFill.fillRect(-W/2 + 21, -1, Math.floor(178 * volPct), 8);
+    pauseMenu.add(volBarFill);
+    pauseMenu._volBarFill = volBarFill;
+
+    const volHit = scene.add.rectangle(-W/2 + 110, 3, 180, 18, 0x000000, 0.01);
+    volHit.setInteractive({ useHandCursor: true });
+    volHit.on('pointermove', (pointer) => {
+        if (!pointer.isDown) return;
+        const localX = pointer.x - volHit.x + volHit.width/2;
+        const pct = Phaser.Math.Clamp(localX / 180, 0, 1);
+        SettingsManager.setVolume(pct);
+        volValue.setText(Math.round(pct * 100) + '%');
+        volBarFill.clear();
+        volBarFill.fillStyle(0xc89733, 1);
+        volBarFill.fillRect(-W/2 + 21, -1, Math.floor(178 * pct), 8);
     });
+    pauseMenu.add(volHit);
+    pauseMenu._volHit = volHit;
+
+    // FPS toggle
+    const fpsLabel = scene.add.text(-W/2 + 20, 30, 'MOSTRAR FPS', {
+        font: '14px "Courier New", monospace',
+        fill: '#cccccc'
+    }).setOrigin(0, 0.5);
+    pauseMenu.add(fpsLabel);
+
+    const fpsValue = scene.add.text(W/2 - 20, 30, SettingsManager.get('showFps') ? 'LIGADO' : 'DESLIGADO', {
+        font: '14px "Courier New", monospace',
+        fill: '#c89733',
+        fontStyle: 'bold'
+    }).setOrigin(1, 0.5);
+    pauseMenu.add(fpsValue);
+    pauseMenu._fpsValue = fpsValue;
+
+    const fpsBox = scene.add.graphics();
+    fpsBox.fillStyle(0x1a1a1a, 1);
+    fpsBox.fillRect(W/2 - 60, 22, 50, 16);
+    fpsBox.lineStyle(1, 0x333333, 1);
+    fpsBox.strokeRect(W/2 - 60, 22, 50, 16);
+    if (SettingsManager.get('showFps')) {
+        fpsBox.fillStyle(0xc89733, 1);
+        fpsBox.fillRect(W/2 - 58, 24, 24, 12);
+    }
+    pauseMenu.add(fpsBox);
+    pauseMenu._fpsBox = fpsBox;
+
+    const fpsHit = scene.add.rectangle(W/2 - 35, 30, 80, 24, 0x000000, 0.01);
+    fpsHit.setInteractive({ useHandCursor: true });
+    fpsHit.on('pointerdown', () => {
+        const novo = !SettingsManager.get('showFps');
+        SettingsManager.applyShowFps(novo);
+        fpsValue.setText(novo ? 'LIGADO' : 'DESLIGADO');
+        fpsBox.clear();
+        fpsBox.fillStyle(0x1a1a1a, 1);
+        fpsBox.fillRect(W/2 - 60, 22, 50, 16);
+        fpsBox.lineStyle(1, 0x333333, 1);
+        fpsBox.strokeRect(W/2 - 60, 22, 50, 16);
+        if (novo) {
+            fpsBox.fillStyle(0xc89733, 1);
+            fpsBox.fillRect(W/2 - 58, 24, 24, 12);
+        }
+    });
+    pauseMenu.add(fpsHit);
+    pauseMenu._fpsHit = fpsHit;
+
+    // Voltar
+    const backLabel = scene.add.text(0, H/2 - 28, 'VOLTAR [ESC]', {
+        font: '14px "Courier New", monospace',
+        fill: '#888888',
+        fontStyle: 'bold'
+    }).setOrigin(0.5);
+    pauseMenu.add(backLabel);
+    pauseMenu._backLabel = backLabel;
+
+    const backHit = scene.add.rectangle(0, H/2 - 28, 120, 24, 0x000000, 0.01);
+    backHit.setInteractive({ useHandCursor: true });
+    backHit.on('pointerdown', closePauseConfig);
+    pauseMenu.add(backHit);
+    pauseMenu._backHit = backHit;
+
+    // Tecla ESC para voltar
+    pauseMenu._escKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    pauseMenu._escKey.once('down', closePauseConfig);
+}
+
+function closePauseConfig() {
+    if (!pauseMenu || !pauseMenu._configOpen) return;
+    pauseMenu._configOpen = false;
+
+    // Remove elementos de config
+    const keys = ['_configTitle', '_fsValue', '_fsBox', '_fsHit', '_volValue', '_volBarFill', '_volHit', '_fpsValue', '_fpsBox', '_fpsHit', '_backLabel', '_backHit', '_escKey'];
+    keys.forEach(k => {
+        if (pauseMenu[k]) {
+            pauseMenu[k].destroy();
+            pauseMenu[k] = null;
+        }
+    });
+
+    // Restaura opções principais
+    if (pauseMenu._optionTexts) {
+        pauseMenu._optionTexts.forEach(t => t.setVisible(true));
+    }
+    if (pauseMenu._cursor) pauseMenu._cursor.setVisible(true);
+    if (pauseMenu.getAt(0)) pauseMenu.getAt(0).setVisible(true);
 }
 
 
 function updatePauseMenuPosition(scene) {
-    // Verifica se a cena ainda está ativa antes de mover o menu
-    // Isso evita erros quando a cena foi destruída ou substituída
+    // Verifica se a cena ainda estÃ¡ ativa antes de mover o menu
+    // Isso evita erros quando a cena foi destruÃ­da ou substituÃ­da
     if (!scene || !scene.sys || !scene.sys.isActive()) {
         return;
     }
@@ -3781,7 +3837,7 @@ function createMenuButton(scene, x, y, text, callback) {
 }
 
 function togglePauseMenu() {
-    // Se não houver cena ativa para pausar, não faz nada
+    // Se nÃ£o houver cena ativa para pausar, nÃ£o faz nada
     let scene = getCenaGameplayAtiva();
     if (!scene && !gamePaused) {
         return;
@@ -3827,23 +3883,36 @@ function openPauseMenu() {
     pauseMenu.setVisible(true);
     pauseMenu.setDepth(1000);
 
+    // Reset selection state
+    if (pauseMenu._optionTexts) {
+        pauseMenu._optionTexts.forEach(t => t.setVisible(true));
+    }
+    if (pauseMenu._cursor) pauseMenu._cursor.setVisible(true);
+    if (pauseMenu.getAt(0)) pauseMenu.getAt(0).setVisible(true);
+    if (pauseMenu._configOpen) closePauseConfig();
+
+    selectedIndex = 0;
+    pauseMenu._selectedIndex = 0;
+    if (pauseMenu._updateCursor) pauseMenu._updateCursor();
+
     scene.physics.pause();
 }
 
 
-// Fecha o menu de pausa.
 function closePauseMenu() {
     gamePaused = false;
 
     if (pauseMenu) {
-        if (typeof pauseMenu.getData === 'function') {
-            let reset = pauseMenu.getData('resetMenu');
-            if (typeof reset === 'function') reset();
+        if (pauseMenu._configOpen) closePauseConfig();
+        // Limpa listeners de navegaÃ§ao
+        if (pauseMenu._navKeys) {
+            pauseMenu._navKeys.forEach(k => k.removeAllListeners());
+        }
+        if (pauseMenu._escKey) {
+            pauseMenu._escKey.removeAllListeners();
         }
         pauseMenu.setVisible(false);
     }
-
-    if (typeof atualizarSliderRange_Pause === 'function') atualizarSliderRange_Pause();
 
     let scene = getCenaGameplayAtiva();
 
@@ -3853,12 +3922,11 @@ function closePauseMenu() {
 }
 
 
-
 //=========================
-// Reinicia o jogador ao morrer (Com Delay para Futura Animação)
+// Reinicia o jogador ao morrer (Com Delay para Futura AnimaÃ§Ã£o)
 //=========================
 function respawnPlayer() {
-    // 1. Localiza a cena de gameplay que está ativa no momento
+    // 1. Localiza a cena de gameplay que estÃ¡ ativa no momento
     let cenaAtual = null;
     try {
         if (game && game.scene) {
@@ -3870,24 +3938,24 @@ function respawnPlayer() {
     if (cenaAtual && !cenaAtual.jogadorMorto) {
         cenaAtual.jogadorMorto = true;
 
-        // Trava os comandos físicos imediatos para o jogador não andar durante a animação
+        // Trava os comandos fÃ­sicos imediatos para o jogador nÃ£o andar durante a animaÃ§Ã£o
         if (player) {
             if (player.body) player.body.setVelocity(0, 0);
             
-            // Impede que inimigos apliquem dano/knockback durante a animação de morte
+            // Impede que inimigos apliquem dano/knockback durante a animaÃ§Ã£o de morte
             playerCanTakeDamage = false;
 
-            // Toca a animação de morte
+            // Toca a animaÃ§Ã£o de morte
             player.clearTint();
             player.play("morte");
         }
 
         // =====================================================================
-        // Delay = duração da animação (~1667ms) + 1 segundo de espera = ~2667ms
+        // Delay = duraÃ§Ã£o da animaÃ§Ã£o (~1667ms) + 1 segundo de espera = ~2667ms
         // =====================================================================
         cenaAtual.time.delayedCall(2667, () => {
             
-            // Pausa a física do mundo apenas DEPOIS que a animação acabou
+            // Pausa a fÃ­sica do mundo apenas DEPOIS que a animaÃ§Ã£o acabou
             if (cenaAtual.physics && cenaAtual.physics.world) {
                 cenaAtual.physics.world.pause();
             }
@@ -3915,7 +3983,7 @@ function respawnPlayer() {
                 padding: { x: 12, y: 6 }
             }).setOrigin(0.5).setDepth(200001).setScrollFactor(0);
 
-            // Transição suave apenas nas letras
+            // TransiÃ§Ã£o suave apenas nas letras
             textoMorte.setAlpha(0);
             textoRenascer.setAlpha(0);
 
@@ -4064,7 +4132,7 @@ function iniciarGolpeCombo(scene) {
     let dadosGolpe = COMBO_DATA[comboStep];
     player.play(dadosGolpe.animKey, true);
 
-    // Fúria: animação de ataque 50% mais rápida
+    // FÃºria: animaÃ§Ã£o de ataque 50% mais rÃ¡pida
     player.anims.timeScale = furyAtiva ? 1.5 : 1.0;
 }
 
@@ -4072,7 +4140,7 @@ function aplicarDanoCombo(scene, dadosGolpe, frameIndex) {
     let direcaoAtual = player.flipX ? -1 : 1;
 
     // CONTRA-ATAQUE: teleporta o player para perto do alvo
-    // O teleporte atualiza direcaoAtual para apontar ao alvo — calculado antes do hitbox traseiro
+    // O teleporte atualiza direcaoAtual para apontar ao alvo â€” calculado antes do hitbox traseiro
     if (_counterAttackNextHit && counterAttackTargetEnemy && counterAttackTargetEnemy.active) {
         let target = counterAttackTargetEnemy;
         let offset = 55;
@@ -4109,9 +4177,9 @@ function aplicarDanoCombo(scene, dadosGolpe, frameIndex) {
         }
     }
 
-    // Direção efetiva do hitbox:
-    // frames traseiros (rearImpactFrames) invertem a direção para acertar atrás do player
-    // calculado após o teleporte do contra-ataque para usar a direcaoAtual correta
+    // DireÃ§Ã£o efetiva do hitbox:
+    // frames traseiros (rearImpactFrames) invertem a direÃ§Ã£o para acertar atrÃ¡s do player
+    // calculado apÃ³s o teleporte do contra-ataque para usar a direcaoAtual correta
     let ehImpactoTraseiro = dadosGolpe.rearImpactFrames &&
                             dadosGolpe.rearImpactFrames.includes(frameIndex);
     let direcaoHitbox = ehImpactoTraseiro ? (direcaoAtual * -1) : direcaoAtual;
@@ -4211,9 +4279,9 @@ function aplicarHitStop(scene, inimigosAtingidos, duracaoMs) {
     });
 
     setTimeout(function() {
-        // Sempre libera o que o hit-stop pausou, ANTES de aplicar o dano —
-        // se o dano disparar a transformação do boss (gamePaused = true),
-        // ela gerencia seu próprio "freeze" via update(), independente
+        // Sempre libera o que o hit-stop pausou, ANTES de aplicar o dano â€”
+        // se o dano disparar a transformaÃ§Ã£o do boss (gamePaused = true),
+        // ela gerencia seu prÃ³prio "freeze" via update(), independente
         // do physics.world.isPaused.
         scene.physics.resume();
         if (player.anims) player.anims.resume();
@@ -4223,8 +4291,8 @@ function aplicarHitStop(scene, inimigosAtingidos, duracaoMs) {
         });
 
         // Caso o jogador tenha aberto o menu de pausa durante o hit-stop
-        // (gamePaused virou true por causa do ESC, não da transformação),
-        // re-pausa imediatamente — closePauseMenu() cuida de liberar depois.
+        // (gamePaused virou true por causa do ESC, nÃ£o da transformaÃ§Ã£o),
+        // re-pausa imediatamente â€” closePauseMenu() cuida de liberar depois.
         if (gamePaused) {
             scene.physics.pause();
             if (player.anims) player.anims.pause();
@@ -4262,7 +4330,7 @@ function registrarListenersDeAtaque(scene) {
     player.on("animationcomplete", function(anim) {
         let dadosGolpe = COMBO_DATA[comboStep];
         if (!dadosGolpe || anim.key !== dadosGolpe.animKey) return;
-        player.anims.timeScale = 1.0; // reset após cada golpe (fúria reaplica no próximo)
+        player.anims.timeScale = 1.0; // reset apÃ³s cada golpe (fÃºria reaplica no prÃ³ximo)
 
         if (comboQueued) {
             comboStep = comboStep >= 3 ? 1 : comboStep + 1;
@@ -4281,7 +4349,7 @@ function registrarListenersDeAtaque(scene) {
 // ESQUIVA
 // =========================
 function executarEsquiva(scene) {
-    // 1. Removemos a restrição 'playerIsAttacking'
+    // 1. Removemos a restriÃ§Ã£o 'playerIsAttacking'
     if (isDodging || dodgeCooldown) return;
     if (stamina < DODGE_STAMINA_CUSTO) return;
     if (!player.body.blocked.down) return;
@@ -4289,7 +4357,7 @@ function executarEsquiva(scene) {
     isDefending = false;
     isDefesaRelease = false;
 
-    // 2. Interrupção imediata do ataque atual (Cancelamento Limpo)
+    // 2. InterrupÃ§Ã£o imediata do ataque atual (Cancelamento Limpo)
     if (playerIsAttacking) {
         playerIsAttacking = false;
         comboStep = 0;
@@ -4300,7 +4368,7 @@ function executarEsquiva(scene) {
             comboResetTimer = null;
         }
         
-        // Restaura a velocidade da animação (evita bugs caso a Fúria estivesse ativa)
+        // Restaura a velocidade da animaÃ§Ã£o (evita bugs caso a FÃºria estivesse ativa)
         player.anims.timeScale = 1.0; 
         
         // Tira o personagem da pose de ataque para que ele deslize na esquiva de forma natural
@@ -4324,7 +4392,7 @@ function executarEsquiva(scene) {
         ease: "Linear"
     });
 
-    // Poeira nos pés
+    // Poeira nos pÃ©s
     let po = scene.add.circle(player.x, player.y + 30, 7, 0xc8b880, 0.85);
     po.setDepth(45);
     scene.tweens.add({
@@ -4392,7 +4460,7 @@ function triggerPerfectDodge(scene) {
     });
 
     // Texto flutuante
-    let aviso = scene.add.text(player.x, player.y - 80, "✦ ESQUIVA PERFEITA ✦", {
+    let aviso = scene.add.text(player.x, player.y - 80, "âœ¦ ESQUIVA PERFEITA âœ¦", {
         fontSize: "16px",
         fill: "#ffcc44",
         fontFamily: "Courier New",
@@ -4423,13 +4491,13 @@ function triggerPerfectDodge(scene) {
 }
 
 // =========================
-// FÚRIA DO APOCALIPSE
+// FÃšRIA DO APOCALIPSE
 // =========================
 function verificarFuria(scene) {
     let vidaRatio = playerHealth / playerMaxHealth;
     let deveFury = vidaRatio <= FURY_LIMIAR && vidaRatio > 0;
 
-    // Reconstrói os overlays se mudou de cena
+    // ReconstrÃ³i os overlays se mudou de cena
     if (furyAtiva) {
         if (!furyOverlay || !furyOverlay.scene || furyOverlay.scene !== scene) {
             furyOverlay = null;
@@ -4485,7 +4553,7 @@ function ativarFuria(scene) {
     furyGlow.setVisible(true);
 
     let aviso = scene.add.text(scene.scale.width / 2, scene.scale.height / 2 - 80,
-        "✦ FÚRIA DO APOCALIPSE ✦", {
+        "âœ¦ FÃšRIA DO APOCALIPSE âœ¦", {
         fontSize: "24px",
         fill: "#cc2200",
         fontFamily: "Courier New",
@@ -4585,7 +4653,7 @@ function criarAnimacoesAtaque(scene) {
     }
 
     if (!scene.anims.exists("ataque3")) {
-        let framesAtaque3 = scene.anims.generateFrameNumbers("player_ataque3", { start: 0, end: 12 }); // 13 de 16 (3 últimas inexistentes)
+        let framesAtaque3 = scene.anims.generateFrameNumbers("player_ataque3", { start: 0, end: 12 }); // 13 de 16 (3 Ãºltimas inexistentes)
 
         scene.anims.create({
             key: "ataque3",
@@ -4600,14 +4668,14 @@ function iniciarTransicaoFase(scene) {
     if (transicaoFaseAtiva) return;
     transicaoFaseAtiva = true;
 
-    // ── PARA O PLAYER IMEDIATAMENTE ──────────────────────────────────────────
+    // â”€â”€ PARA O PLAYER IMEDIATAMENTE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     player.body.setVelocity(0, 0);
     player.body.setAllowGravity(false);
     player.body.enable = false;
     player.play("idle", true);
     if (typeof textoTransicaoFase !== 'undefined' && textoTransicaoFase) textoTransicaoFase.setVisible(false);
 
-    // ── OVERLAY DOM PRETO ────────────────────────────────────────────────────
+    // â”€â”€ OVERLAY DOM PRETO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     let overlay = document.createElement("div");
     overlay.style.cssText =
         "position:fixed;top:0;left:0;width:100vw;height:100vh;" +
@@ -4618,7 +4686,7 @@ function iniciarTransicaoFase(scene) {
     void overlay.offsetWidth;
     overlay.style.opacity = "1";
 
-    // ── APÓS 2s (TELA TOTALMENTE PRETA) ──────────────────────────────────────
+    // â”€â”€ APÃ“S 2s (TELA TOTALMENTE PRETA) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     setTimeout(function () {
         gamePaused = true;
         if (scene && scene.physics) scene.physics.pause();
@@ -4633,28 +4701,28 @@ function iniciarTransicaoFase(scene) {
             "user-select:none;";
         overlay.appendChild(centro);
 
-        // ── 1. BIBLIOTECA DE VERSÍCULOS (GÊNESIS E APOCALIPSE) ─────────────────
+        // â”€â”€ 1. BIBLIOTECA DE VERSÃCULOS (GÃŠNESIS E APOCALIPSE) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         const bibliotecaVersiculos = [
-            // --- GÊNESIS ---
-            { referencia: "Gênesis 1:1", texto: '"No princípio, criou Deus os céus e a terra."' },
-            { referencia: "Gênesis 1:3", texto: '"E disse Deus: Haja luz. E houve luz."' },
-            { referencia: "Gênesis 9:13", texto: '"O meu arco tenho posto na nuvem; este será por sinal do concerto entre mim e a terra."' },
-            { referencia: "Gênesis 15:1", texto: '"Não temas, Abrão, eu sou o teu escudo, o teu grandíssimo galardão."' },
-            { referencia: "Gênesis 28:15", texto: '"Eis que estou contigo, e te guardarei por onde quer que fores... não te deixarei, até que haja feito o que te tenho dito."' },
+            // --- GÃŠNESIS ---
+            { referencia: "GÃªnesis 1:1", texto: '"No princÃ­pio, criou Deus os cÃ©us e a terra."' },
+            { referencia: "GÃªnesis 1:3", texto: '"E disse Deus: Haja luz. E houve luz."' },
+            { referencia: "GÃªnesis 9:13", texto: '"O meu arco tenho posto na nuvem; este serÃ¡ por sinal do concerto entre mim e a terra."' },
+            { referencia: "GÃªnesis 15:1", texto: '"NÃ£o temas, AbrÃ£o, eu sou o teu escudo, o teu grandÃ­ssimo galardÃ£o."' },
+            { referencia: "GÃªnesis 28:15", texto: '"Eis que estou contigo, e te guardarei por onde quer que fores... nÃ£o te deixarei, atÃ© que haja feito o que te tenho dito."' },
 
             // --- APOCALIPSE ---
-            { referencia: "Apocalipse 1:8", texto: '"Eu sou o Alfa e o Ômega, o princípio e o fim, diz o Senhor, que é, e que era, e que há de vir, o Todo-Poderoso."' },
-            { referencia: "Apocalipse 2:10", texto: '"Sê fiel até à morte, e dar-te-ei a coroa da vida."' },
-            { referencia: "Apocalipse 3:11", texto: '"Eis que venho sem demora; guarda o que tens, para que ninguém tome a tua coroa."' },
-            { referencia: "Apocalipse 3:20", texto: '"Eis que estou à porta e bato; se alguém ouvir a minha voz e abrir a porta, entrarei em sua casa e com ele cearei, e ele, comigo."' },
-            { referencia: "Apocalipse 21:4", texto: '"E Deus limpará de seus olhos toda a lágrima; e não haverá mais morte, nem pranto, nem clamor, nem dor; porque já as primeiras coisas são passadas."' },
-            { referencia: "Apocalipse 22:13", texto: '"Eu sou o Alfa e o Ômega, o Primeiro e o Último, o Princípio e o Fim."' }
+            { referencia: "Apocalipse 1:8", texto: '"Eu sou o Alfa e o Ã”mega, o princÃ­pio e o fim, diz o Senhor, que Ã©, e que era, e que hÃ¡ de vir, o Todo-Poderoso."' },
+            { referencia: "Apocalipse 2:10", texto: '"SÃª fiel atÃ© Ã  morte, e dar-te-ei a coroa da vida."' },
+            { referencia: "Apocalipse 3:11", texto: '"Eis que venho sem demora; guarda o que tens, para que ninguÃ©m tome a tua coroa."' },
+            { referencia: "Apocalipse 3:20", texto: '"Eis que estou Ã  porta e bato; se alguÃ©m ouvir a minha voz e abrir a porta, entrarei em sua casa e com ele cearei, e ele, comigo."' },
+            { referencia: "Apocalipse 21:4", texto: '"E Deus limparÃ¡ de seus olhos toda a lÃ¡grima; e nÃ£o haverÃ¡ mais morte, nem pranto, nem clamor, nem dor; porque jÃ¡ as primeiras coisas sÃ£o passadas."' },
+            { referencia: "Apocalipse 22:13", texto: '"Eu sou o Alfa e o Ã”mega, o Primeiro e o Ãšltimo, o PrincÃ­pio e o Fim."' }
         ];
 
-        // Sorteia um versículo aleatório da lista para esta transição
+        // Sorteia um versÃ­culo aleatÃ³rio da lista para esta transiÃ§Ã£o
         const versiculoSorteado = bibliotecaVersiculos[Math.floor(Math.random() * bibliotecaVersiculos.length)];
 
-        // ── CRIAÇÃO DOS ELEMENTOS VISUAIS ─────────────────────────────────────
+        // â”€â”€ CRIAÃ‡ÃƒO DOS ELEMENTOS VISUAIS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         let eTitulo = document.createElement("p");
         eTitulo.style.cssText = "color:#cc9944;font-size:11px;letter-spacing:10px;margin:0 0 22px;";
@@ -4674,17 +4742,17 @@ function iniciarTransicaoFase(scene) {
         let eLinha2 = document.createElement("div");
         eLinha2.style.cssText = "width:260px;height:1px;background:#cc994440;margin:0 auto 34px;";
 
-        // ── TEXTO DO VERSÍCULO (Atualizado para buscar do sorteio + Fonte Georgia)
+        // â”€â”€ TEXTO DO VERSÃCULO (Atualizado para buscar do sorteio + Fonte Georgia)
         let eCitacao = document.createElement("p");
         eCitacao.style.cssText = "color:#8a95a5;font-family:'Georgia',serif;font-size:18px;font-style:italic;line-height:1.6;max-width:600px;margin:0 auto 12px;";
         eCitacao.innerHTML = versiculoSorteado.texto;
 
-        // ── REFERÊNCIA DO VERSÍCULO (Atualizado para buscar do sorteio)
+        // â”€â”€ REFERÃŠNCIA DO VERSÃCULO (Atualizado para buscar do sorteio)
         let eVersiculo = document.createElement("p");
         eVersiculo.style.cssText = "color:#cc9944;font-size:12px;letter-spacing:4px;margin:0 0 52px;font-weight:bold;";
         eVersiculo.textContent = versiculoSorteado.referencia;
 
-        // ── BOTÃO CONTINUAR ─────────────────────────────────────────────
+        // â”€â”€ BOTÃƒO CONTINUAR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         let continuarBtn = document.createElement("button");
         continuarBtn.textContent = "CONTINUAR";
         continuarBtn.style.cssText =
@@ -4735,7 +4803,7 @@ function iniciarTransicaoFase(scene) {
             game.scene.start("Fase2Scene");
         };
         
-        // ── BOTÃO VOLTAR AO MENU ─────────────────────────────────────────────
+        // â”€â”€ BOTÃƒO VOLTAR AO MENU â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         let eBtn = document.createElement("button");
         eBtn.textContent = "VOLTAR AO MENU";
         eBtn.style.cssText =
@@ -4758,7 +4826,7 @@ function iniciarTransicaoFase(scene) {
             window.location.href = "Pg_inicial.html";
         };
 
-        // ── ADICIONA TUDO NO DOM COM OPACITY 0 ───────────────────────────────
+        // â”€â”€ ADICIONA TUDO NO DOM COM OPACITY 0 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         let elementos = [
             eTitulo, eLinha1,
             eFase, eConcluida,
@@ -4776,7 +4844,7 @@ function iniciarTransicaoFase(scene) {
 
         void centro.offsetWidth;
 
-        // ── REVELAÇÃO EM CASCATA ─────────────────────────────────────────────
+        // â”€â”€ REVELAÃ‡ÃƒO EM CASCATA â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         elementos.forEach(function (el, i) {
             setTimeout(function () {
                 el.style.opacity = "1";
@@ -4785,3 +4853,6 @@ function iniciarTransicaoFase(scene) {
 
     }, 2000);
 }
+
+
+
