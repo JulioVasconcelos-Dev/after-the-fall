@@ -106,7 +106,7 @@ Arquivos carregados por `html/jogo.html`:
 - `SoulOrbManager.js`
 - `CasaScene.js`
 - `Fase2Scene.js`
-- `invetario.js`
+- `inventario.js`
 - `debug.js`
 - `LoucuraSystem.js`
 - `main.js`
@@ -140,10 +140,12 @@ tests/
 │   ├── progressaoInventario.test.js
 │   └── loadingRespawn.test.js
 └── integration/
-    └── estruturaProjeto.test.js
+    ├── estruturaProjeto.test.js
+    ├── carregamentoScripts.test.js
+    └── assetsReferenciados.test.js
 ```
 
-Cobertura atual: 225 testes automatizados, separados por mecânica.
+Cobertura atual: 230 testes automatizados, separados por mecânica.
 
 Mapa de responsabilidades:
 
@@ -251,7 +253,8 @@ Mapa de responsabilidades:
 ## 7. Cuidados conhecidos
 
 - `assets/cutscenes/oceanos.png`, `fim.png`, `escuridao.png` e `principio.png` são referenciados na cutscene inicial, mas não existem no repositório atual. O código usa `textures.exists()` como proteção.
-- `assets/maps/fase2_frente.png` é referenciado em `main.js`, mas o arquivo atual é `fase2_frente-.png`. A cena 2 carrega `boss_pt1.png` diretamente.
+- `main.js` não carrega mais `fase2_frente`/`fase2_fundo`; a `Fase2Scene` é a única dona dessas texturas e as carrega de `boss_pt1.png`. O teste `assetsReferenciados.test.js` impede que uma chave volte a apontar para caminhos conflitantes.
+- `Preloadscene.js` foi removido por ser órfão e referenciar assets inexistentes.
 - O script `LevelSystem.js` era referenciado em `html/jogo.html`, mas não existia; a referência foi removida.
 - O fallback de cena do `SaveManager` foi corrigido para retornar `CenaJogo` quando não há instância de jogo.
 - `python/tools/generators/scripts/main.py` é uma ferramenta auxiliar simples e não faz parte do runtime do jogo.

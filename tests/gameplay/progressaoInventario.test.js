@@ -7,7 +7,7 @@ const { createFakeSprite } = require('../helpers/fakePhaser');
 
 function setup() {
     const sandbox = createSandbox();
-    sandbox.loadMany(['js/systems/SaveManager.js', 'js/systems/invetario.js']);
+    sandbox.loadMany(['js/systems/SaveManager.js', 'js/systems/inventario.js']);
     sandbox.setMany({
         souls: 0,
         weaponLevel: 1,

@@ -28,6 +28,7 @@ class FakeGame {
 function createPhaserStub() {
     return {
         AUTO: 'AUTO',
+        Scene: class FakeScene {},
         BlendModes: { ADD: 1, NORMAL: 0 },
         Scale: { FIT: 'FIT', CENTER_BOTH: 'CENTER_BOTH' },
         Input: {

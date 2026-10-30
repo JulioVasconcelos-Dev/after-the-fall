@@ -49,7 +49,7 @@ test('Estrutura: todas as paginas HTML existem', () => {
 });
 
 test('Estrutura: todos os CSS existem', () => {
-    ['pg_inicial.css', 'jogo.css', 'hud..css'].forEach((file) => {
+    ['pg_inicial.css', 'jogo.css', 'hud.css'].forEach((file) => {
         assert.equal(exists(path.join('css', file)), true, file);
     });
 });

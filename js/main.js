@@ -983,8 +983,6 @@ const bibliotecaVersiculos = [
     this.load.spritesheet("minotauro_walk", "../assets/sprites/minotauro/minotauro_walk.png", { frameWidth: 128, frameHeight: 128 });
     this.load.spritesheet("minotauro_attack", "../assets/sprites/minotauro/minotauro_attack.png", { frameWidth: 128, frameHeight: 128 });
     this.load.spritesheet("minotauro_dead", "../assets/sprites/minotauro/minotauro_dead.png", { frameWidth: 128, frameHeight: 128 });
-    this.load.image("fase2_fundo", "../assets/maps/fase2_fundo.png?v=1");
-    this.load.image("fase2_frente", "../assets/maps/fase2_frente.png?v=1"); 
     this.load.image("bau_fechado", "../assets/sprites/chests/bau_fechado.png");
     this.load.spritesheet("bau_trancado", "../assets/sprites/chests/bau_trancado.png", { frameWidth: 64, frameHeight: 64 });
     this.load.spritesheet("bau_abrindo", "../assets/sprites/chests/bau_abrindo.png", { frameWidth: 64, frameHeight: 64 });
