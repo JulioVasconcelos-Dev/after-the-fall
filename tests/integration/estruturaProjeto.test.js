@@ -122,9 +122,16 @@ test('Estrutura: sons principais existem', () => {
 
 test('Estrutura: main.js registra todas as cenas do jogo', () => {
     const source = read('js/main.js');
-    ['CenaLoading', 'CenaCutscene', 'CenaJogo', 'CenaFinal', 'Fase2Scene'].forEach((scene) => {
+    ['CenaLoading', 'CenaCutscene', 'CasaScene', 'CenaJogo', 'CenaFinal', 'Fase2Scene'].forEach((scene) => {
         assert.match(source, new RegExp(scene));
     });
+});
+
+test('Estrutura: tela de tutorial com ENTER foi removida', () => {
+    const source = read('js/main.js');
+    assert.doesNotMatch(source, /filtroControles/);
+    assert.doesNotMatch(source, /Pressione ENTER para iniciar/);
+    assert.match(source, /this\.jogoIniciado = true/);
 });
 
 test('Estrutura: configuracao do Phaser usa resolucao fixa e FIT', () => {

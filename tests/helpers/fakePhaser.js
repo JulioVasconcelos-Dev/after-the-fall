@@ -33,7 +33,12 @@ function createPhaserStub() {
         Scale: { FIT: 'FIT', CENTER_BOTH: 'CENTER_BOTH' },
         Input: {
             Keyboard: {
-                KeyCodes: { E: 69, F: 70, ESC: 27, SPACE: 32, SHIFT: 16 },
+                KeyCodes: {
+                    E: 69, F: 70, ESC: 27, SPACE: 32, SHIFT: 16,
+                    UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39,
+                    W: 87, A: 65, S: 83, D: 68,
+                    ENTER: 13, ONE: 49, TWO: 50, THREE: 51
+                },
                 JustDown(key) {
                     return !!(key && key._justDown);
                 }
@@ -168,7 +173,8 @@ function createFakeSprite(overrides = {}) {
             this.anims.isPlaying = true;
             return this;
         },
-        setDepth() {
+        setDepth(value) {
+            this.depth = value;
             return this;
         },
         setOrigin() {
@@ -181,6 +187,14 @@ function createFakeSprite(overrides = {}) {
             return this;
         },
         setAlpha() {
+            return this;
+        },
+        setText(value) {
+            this.text = value;
+            return this;
+        },
+        setColor(value) {
+            this.color = value;
             return this;
         },
         setBlendMode() {
@@ -240,6 +254,9 @@ function createFakeGraphics() {
             return this;
         },
         fillRect() {
+            return this;
+        },
+        strokeRect() {
             return this;
         },
         clear() {

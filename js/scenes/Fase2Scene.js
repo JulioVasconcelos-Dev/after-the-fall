@@ -674,10 +674,15 @@ try {
     update() {
         if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
 
+        if (Phaser.Input.Keyboard.JustDown(escKey)) {
+            togglePauseMenu();
+        }
+
         if (gamePaused) {
             if (typeof updatePauseMenuPosition === "function" && pauseMenu) {
                 updatePauseMenuPosition(this);
             }
+            if (typeof handlePauseInput === "function") handlePauseInput(this);
             if (player && player.body) {
                 player.body.setVelocityX(0);
             }
@@ -773,9 +778,7 @@ try {
 
         // ── Tecla ESC — Pausa o jogo ───────────────────────────
         // Exatamente como na Fase 1 (main.js linha 730-733)
-        if (Phaser.Input.Keyboard.JustDown(escKey)) {
-            togglePauseMenu();
-        }
+
 
         // ── Teclas 1/2/3 — Selecionar item na mão ──────────────
         // Mesmo padrão da Fase 1 (main.js linhas 691-701)

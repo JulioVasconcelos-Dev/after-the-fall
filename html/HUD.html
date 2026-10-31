@@ -3,13 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>After The Fall - HUD Pós-Apocalíptico</title>
+    <title>After The Fall - HUD</title>
     <style>
-        /* CSS INSPIRADO NA IDENTIDADE VISUAL DO JOGO */
         body {
             margin: 0;
             padding: 0;
-            background: transparent; /* Mantém transparente para o Phaser aparecer atrás */
+            background: transparent;
             font-family: 'Courier New', Courier, monospace;
             user-select: none;
             overflow: hidden;
@@ -17,101 +16,82 @@
             height: 100vh;
         }
 
-        /* PAINEL INDUSTRIAL / SOBREVIVÊNCIA DE FERRO DESGASTADO */
         #hud-container {
             position: absolute;
-            top: 25px;
-            left: 25px;
+            top: 18px;
+            left: 18px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            
-            /* Fundo escuro opaco, lembrando chapas de ferro ou bunkers */
-            background: #0d0f12; 
-            padding: 16px 22px;
-            
-            /* Borda grossa estilo grade/metal oxidado */
-            border: 2px solid #2d333f;
-            border-left: 6px solid #800000; /* Detalhe em vermelho sangue seco */
-            
-            /* Sombra pesada e rústica */
-            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.9), 
-                        inset 0 0 10px rgba(0, 0, 0, 0.8);
-            border-radius: 2px;
+            gap: 8px;
+            background: rgba(8, 8, 8, 0.55);
+            padding: 10px 12px;
+            border: 1px solid #2a2a2a;
+            border-left: 3px solid #c89733;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+            border-radius: 0;
         }
 
         .hud-status {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 8px;
         }
 
-        /* Fontes em estilo militar/terminal antigo */
         .hud-label {
-            color: #a3aed0;
-            font-size: 12px;
+            color: #9a9a9a;
+            font-size: 10px;
             font-weight: bold;
-            letter-spacing: 2px;
-            width: 75px;
+            letter-spacing: 1px;
+            width: 66px;
             text-transform: uppercase;
         }
 
-        /* Moldura de contenção das barras (estilo medidor de radiação/pressão) */
         .barra-fundo {
-            width: 200px;
-            height: 14px;
-            background-color: #161920;
-            border: 1px solid #3f4756;
+            width: 170px;
+            height: 10px;
+            background-color: #141414;
+            border: 1px solid #333333;
             position: relative;
-            box-shadow: inset 3px 3px 5px rgba(0, 0, 0, 0.8);
-            padding: 2px; /* Cria um espaçamento interno entre a moldura e a barra */
+            box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.7);
+            padding: 1px;
+            box-sizing: border-box;
         }
 
-        /* Preenchimento pixelado/bruto sem suavização excessiva */
         .barra-preenchimento {
             height: 100%;
             width: 100%;
-            transition: width 0.15s ease-in-out, transform 0.15s ease-in-out;
-            transform-origin: left center;
+            transition: width 0.12s linear;
         }
 
-        /* Vida: Vermelho Escuro / Sangue Oxidado */
         #barra-vida {
-            background: linear-gradient(90deg, #500000 0%, #990000 70%, #b30000 100%);
-            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
+            background: #8b0000;
         }
 
-        /* Stamina: Amarelo Queimado / Radiação / Óleo Industrial */
         #barra-stamina {
-            background: linear-gradient(90deg, #665200 0%, #b38f00 70%, #cca300 100%);
-            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
+            background: #b8860b;
         }
 
-        /* Loucura: vermelho doentio + roxo (sensação psicológica) */
         #barra-loucura {
-            background: linear-gradient(90deg, #2a0010 0%, #7a0026 45%, #b30000 75%, #ffcc66 100%);
-            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.1);
+            background: #6b1038;
         }
 
-        /* Textos numéricos com cor de painel fosco */
         .hud-valores {
-            color: #d1d5db;
-            font-size: 12px;
+            color: #cfcfcf;
+            font-size: 10px;
             font-weight: bold;
-            min-width: 60px;
+            min-width: 54px;
             text-align: right;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
         }
 
-        /* Alerta de Vida Crítica: Alarme de Instabilidade (Pulsar Industrial) */
         .vida-critica {
-            animation: alarmeBunker 0.5s infinite alternate;
-            border-color: #990000 !important;
+            animation: piscarCritico 0.5s infinite alternate;
+            border-color: #8b0000;
         }
 
-        @keyframes alarmeBunker {
-            0% { background-color: #161920; box-shadow: inset 0 0 5px rgba(153, 0, 0, 0.5); }
-            100% { background-color: #2a1010; box-shadow: inset 0 0 15px rgba(153, 0, 0, 0.9); }
+        @keyframes piscarCritico {
+            0% { background-color: #141414; }
+            100% { background-color: #2a0d0d; }
         }
     </style>
 </head>
@@ -119,7 +99,7 @@
 
     <div id="hud-container">
         <div class="hud-status">
-            <span class="hud-label">VIDA</span>
+            <span class="hud-label">Vida</span>
             <div class="barra-fundo" id="status-vida-box">
                 <div id="barra-vida" class="barra-preenchimento"></div>
             </div>
@@ -127,101 +107,67 @@
         </div>
 
         <div class="hud-status">
-            <span class="hud-label">STAMINA</span>
+            <span class="hud-label">Stamina</span>
             <div class="barra-fundo">
                 <div id="barra-stamina" class="barra-preenchimento"></div>
             </div>
             <span class="hud-valores" id="texto-stamina">100/100</span>
         </div>
 
-        <!-- LOUCURA (embaixo da STAMINA) -->
-            <div class="hud-status">
-        <span class="hud-label">LOUCURA</span>
-        <div class="barra-fundo">
-            <div id="barra-loucura" class="barra-preenchimento" style="width: 0%; transform: scaleX(0);"></div>
+        <div class="hud-status">
+            <span class="hud-label">Loucura</span>
+            <div class="barra-fundo">
+                <div id="barra-loucura" class="barra-preenchimento" style="width: 0%;"></div>
+            </div>
+            <span class="hud-valores" id="texto-loucura">0/100</span>
         </div>
-        <span class="hud-valores" id="texto-loucura">0/100</span>
     </div>
 
     <script>
-    let vidaMaxima = 100;
-    let staminaMaxima = 100;
+        let vidaMaxima = 100;
+        let staminaMaxima = 100;
+        let loucuraMaxima = 100;
 
-    // Loucura: você pediu para aparecer "0/100" no HUD.
-    // O LoucuraSystem pode chamar atualizarLoucuraMaxima() na fase final para mudar esse valor.
-    let loucuraMaxima = 100;
+        window.atualizarVida = function (vidaAtual) {
+            let vida = Math.max(0, Math.min(vidaMaxima, vidaAtual));
+            let pct = (vida / vidaMaxima) * 100;
+            document.getElementById('barra-vida').style.width = pct + '%';
+            document.getElementById('texto-vida').textContent = Math.round(vida) + '/' + vidaMaxima;
+            if (vida <= 30) {
+                document.getElementById('status-vida-box').classList.add('vida-critica');
+            } else {
+                document.getElementById('status-vida-box').classList.remove('vida-critica');
+            }
+        };
 
-    window.atualizarVida = function(vidaAtual) {
-        let vidaValidada = Math.max(0, Math.min(vidaMaxima, vidaAtual));
-        let porcentagem = (vidaValidada / vidaMaxima) * 100;
-        
-        document.getElementById('barra-vida').style.width = porcentagem + '%';
-        document.getElementById('texto-vida').textContent = Math.round(vidaValidada) + '/' + vidaMaxima;
-        
-        if (vidaValidada <= 30) {
-            document.getElementById('status-vida-box').classList.add('vida-critica');
-        } else {
-            document.getElementById('status-vida-box').classList.remove('vida-critica');
-        }
-    };
+        window.atualizarStamina = function (staminaAtual) {
+            let stamina = Math.max(0, Math.min(staminaMaxima, staminaAtual));
+            let pct = (stamina / staminaMaxima) * 100;
+            document.getElementById('barra-stamina').style.width = pct + '%';
+            document.getElementById('texto-stamina').textContent = Math.round(stamina) + '/' + staminaMaxima;
+        };
 
-    window.atualizarStamina = function(staminaAtual) {
-        let staminaValidada = Math.max(0, Math.min(staminaMaxima, staminaAtual));
-        let porcentagem = (staminaValidada / staminaMaxima) * 100;
-        
-        document.getElementById('barra-stamina').style.width = porcentagem + '%';
-        document.getElementById('texto-stamina').textContent = Math.round(staminaValidada) + '/' + staminaMaxima;
-    };
+        window.atualizarLoucura = function (loucuraAtual) {
+            let valor = Number(loucuraAtual);
+            if (!isFinite(valor)) valor = 0;
+            const pct = Math.max(0, Math.min(100, valor));
+            document.getElementById('barra-loucura').style.width = pct + '%';
+            document.getElementById('texto-loucura').textContent = Math.round(pct) + '/' + loucuraMaxima;
+        };
 
-    window.atualizarLoucura = function(loucuraAtual) {
-        // IMPORTANTE:
-        // Pelo seu main.js, o LoucuraSystem envia percent 0..100.
-        // Então a barra deve refletir diretamente esse percent, sem depender de loucuraMaxima.
-        let p = Number(loucuraAtual);
-        if (!isFinite(p)) p = 0;
+        window.atualizarLoucuraMaxima = function (novoMax) {
+            let m = Number(novoMax);
+            if (!isFinite(m) || m <= 0) return;
+            loucuraMaxima = m;
+        };
 
-        // clamp direto do percent
-        const porcentagem = Math.max(0, Math.min(100, p));
+        window.atualizarVidaMaxima = function (novoMax) {
+            vidaMaxima = novoMax;
+        };
 
-        // garante denominador para texto
-        let loucuraMaximaSafe = Number(loucuraMaxima);
-        if (!isFinite(loucuraMaximaSafe) || loucuraMaximaSafe <= 0) {
-            loucuraMaximaSafe = 100;
-            loucuraMaxima = 100;
-        }
-
-        // valor exibido (0..loucuraMaxima) compatível com percent
-        const loucuraValidada = (porcentagem / 100) * loucuraMaximaSafe;
-
-        const barra = document.getElementById('barra-loucura');
-        barra.style.width = porcentagem + '%';
-
-        // Garantia extra: elimina qualquer "width antigo" visual quando o valor vai pra 0
-        barra.style.transform = (porcentagem === 0 ? 'scaleX(0)' : 'scaleX(1)');
-
-        document.getElementById('texto-loucura').textContent = Math.round(loucuraValidada) + '/' + loucuraMaximaSafe;
-
-        if (loucuraValidada >= (loucuraMaximaSafe * 0.85)) {
-            document.getElementById('texto-loucura').style.color = '#ffcc66';
-        } else {
-            document.getElementById('texto-loucura').style.color = '#d1d5db';
-        }
-    };
-
-    window.atualizarLoucuraMaxima = function(novoMax) {
-        let m = Number(novoMax);
-        if (!isFinite(m) || m <= 0) return;
-        loucuraMaxima = m;
-        // recálculo opcional: se você já chama atualizarLoucura em seguida, ok
-    };
-
-    window.atualizarVidaMaxima = function(novoMax) {
-        vidaMaxima = novoMax;
-    };
-
-    window.atualizarStaminaMaxima = function(novoMax) {
-        staminaMaxima = novoMax;
-    };
-</script>
+        window.atualizarStaminaMaxima = function (novoMax) {
+            staminaMaxima = novoMax;
+        };
+    </script>
 </body>
 </html>

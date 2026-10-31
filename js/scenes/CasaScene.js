@@ -1,0 +1,342 @@
+class CasaScene extends Phaser.Scene {
+
+    constructor() {
+        super({ key: "CasaScene" });
+    }
+
+    preload() {
+        this.load.image("terco_item", "../assets/sprites/terco.png");
+        this.load.image("casa_fundo", "../assets/maps/casa_fundo.png");
+
+        this.load.spritesheet("player_idle", "../assets/sprites/player/idle.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+
+        this.load.spritesheet("player_walk", "../assets/sprites/player/walk.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+
+        this.load.spritesheet("player_run", "../assets/sprites/player/run.png", {
+            frameWidth: 80,
+            frameHeight: 80
+        });
+    }
+
+    create() {
+        if (this.scene.isActive("CenaJogo")) {
+            this.scene.stop("CenaJogo");
+        }
+
+        const W = this.scale.width;
+        const H = this.scale.height;
+        this.W = W;
+        this.H = H;
+        this.chaoY = H * 0.88;
+
+        this.cameras.main.setBounds(0, 0, W, H);
+        this.cameras.main.setBackgroundColor("#1a0a05");
+
+        if (this.textures.exists("casa_fundo")) {
+            this.fundoImg = this.add.image(W / 2, H / 2, "casa_fundo").setDepth(-10);
+            let escalaX = W / this.fundoImg.width;
+            let escalaY = H / this.fundoImg.height;
+            this.fundoImg.setScale(Math.max(escalaX, escalaY));
+        }
+
+        this.cameras.main.fadeIn(600, 0, 0, 0);
+
+        this.criarCenario(W, H);
+        this.criarAnimacoesPlayer();
+
+        const alturaPlayer = H * 0.18;
+        const larguraPlayer = alturaPlayer * 0.45;
+        this.alturaPlayer = alturaPlayer;
+        this.larguraPlayer = larguraPlayer;
+
+        this.player = this.physics.add.sprite(
+        W * 0.45,
+        this.chaoY,
+        "player_idle",
+        0
+    );
+
+        this.player.setOrigin(0.5, 0.5);
+        this.player.setDepth(10);
+
+        let escalaPlayerCasa = (alturaPlayer / 80) * 3.8;
+        this.player.setScale(escalaPlayerCasa);
+
+        this.player.body.setSize(40, 72);
+        this.player.body.setOffset(20, 8);
+        let peDoPlayer = this.player.body.height * this.player.scaleY;
+        this.player.y = this.chaoY - peDoPlayer / 2 - 32;
+        this.player.body.setCollideWorldBounds(true);
+
+        this.player.play("idle");
+        this.physics.world.setBounds(0, 0, W, H);
+        this.physics.world.gravity.y = 800;
+
+        if (typeof criarFpsCounter === 'function') criarFpsCounter(this);
+
+        this.physics.add.collider(this.player, this.paredes);
+
+        this.criarEspada(W, H);
+        this.criarZonaSaida(W, H);
+
+        this.cursors = this.input.keyboard.addKeys({
+            left: Phaser.Input.Keyboard.KeyCodes.A,
+            right: Phaser.Input.Keyboard.KeyCodes.D,
+            up:   Phaser.Input.Keyboard.KeyCodes.W,
+            jump: Phaser.Input.Keyboard.KeyCodes.SPACE,
+
+            arrowLeft: Phaser.Input.Keyboard.KeyCodes.LEFT,
+            arrowRight: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+            arrowUp: Phaser.Input.Keyboard.KeyCodes.UP
+        });
+
+        this.teclaF = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+
+        // Bloqueia ESC na CasaScene para não quebrar o pauseMenu do main.js
+        this.input.keyboard.on("keydown-ESC", (e) => {
+            e.stopPropagation();
+        });
+
+        InteracaoManager.limpar();
+
+        this.textoPrompt = this.add.text(0, 0, "", {
+            fontSize: "16px",
+            fill: "#ffcc66",
+            backgroundColor: "#000000cc",
+            padding: { x: 8, y: 4 }
+        }).setDepth(100).setVisible(false);
+
+        this.textoMensagem = this.add.text(W / 2, H / 2 - 60, "", {
+            fontSize: "18px",
+            fill: "#ffcc66",
+            backgroundColor: "#000000cc",
+            padding: { x: 12, y: 8 },
+            align: "center"
+        }).setOrigin(0.5).setDepth(200).setVisible(false);
+
+        //this.scale.once("resize", () => {
+        //    this.scene.restart();
+        //});
+        
+    }
+
+    criarAnimacoesPlayer() {
+        if (!this.anims.exists("idle")) {
+            this.anims.create({
+                key: "idle",
+                frames: this.anims.generateFrameNumbers("player_idle", { start: 0, end: 5 }),
+                frameRate: 6,
+                repeat: -1
+            });
+        }
+
+        if (!this.anims.exists("walk")) {
+            this.anims.create({
+                key: "walk",
+                frames: this.anims.generateFrameNumbers("player_walk", { start: 0, end: 3 }),
+                frameRate: 8,
+                repeat: -1
+            });
+        }
+
+        if (!this.anims.exists("run")) {
+            this.anims.create({
+                key: "run",
+                frames: this.anims.generateFrameNumbers("player_run", { start: 0, end: 9 }),
+                frameRate: 14,
+                repeat: -1
+            });
+        }
+    }
+
+    criarCenario(W, H) {
+        this.paredes = this.physics.add.staticGroup();
+
+        const espessura = 30;
+        const chaoY = this.chaoY;
+
+        // Chão — invisível mas com física
+        let chao = this.add.rectangle(W / 2, chaoY + espessura / 2, W + 200, espessura, 0x000000, 0);
+        this.physics.add.existing(chao, true);
+        this.paredes.add(chao);
+
+        // Parede esquerda
+        let esq = this.add.rectangle(-espessura / 2, H / 2, espessura, H + 200, 0x000000, 0);
+        this.physics.add.existing(esq, true);
+        this.paredes.add(esq);
+
+        // Parede direita
+        let dir = this.add.rectangle(W + espessura / 2, H / 2, espessura, H + 200, 0x000000, 0);
+        this.physics.add.existing(dir, true);
+        this.paredes.add(dir);
+
+        // Teto
+        let teto = this.add.rectangle(W / 2, -espessura / 2, W + 200, espessura, 0x000000, 0);
+        this.physics.add.existing(teto, true);
+        this.paredes.add(teto);
+
+        // Parede invisível no sofá (lado direito do sofá)
+        // Ajuste o W * 0.32 para a esquerda ou direita até ficar no lugar certo
+        let paredesofa = this.add.rectangle(W * 0.26, chaoY - 100, espessura, 220, 0x000000, 0);
+        this.physics.add.existing(paredesofa, true);
+        this.paredes.add(paredesofa);
+    }
+
+    criarEspada(W, H) {
+        const baseY = this.chaoY - 190;
+
+        this.espada = this.add.image(W * 0.65, baseY, "terco_item");
+        this.espada.setDisplaySize(200, 200);
+        this.espada.setDepth(5);
+        this.espada.setOrigin(0.5, 0.5);
+
+        this.tweens.add({
+            targets: this.espada,
+            y: baseY - 14,
+            duration: 1200,
+            yoyo: true,
+            loop: -1,
+            ease: "Sine.easeInOut"
+        });
+
+        this.tweens.add({
+            targets: this.espada,
+            alpha: 0.75,
+            duration: 800,
+            yoyo: true,
+            loop: -1,
+            ease: "Sine.easeInOut"
+        });
+    }
+
+    criarZonaSaida(W, H) {
+        // zonaSaidaX usa W diretamente — sem depender de variável externa
+        this.zonaSaidaX = W - 30;
+        this.zonaSaidaY = H / 2;
+
+        this.add.text(W - 10, H / 2, "SAÍDA\n→", {
+            fontSize: "13px",
+            fill: "#886644",
+            align: "right"
+        }).setOrigin(1, 0.5).setDepth(5);
+    }
+
+    coletarEspada() {
+        InventarioManager.espadaColetada = true;
+        this.espada.destroy();
+        this.espada = null;
+        this.mostrarMensagem("Você obteve: Terço Sagrado");
+        this.cameras.main.flash(400, 255, 204, 0, true);
+    }
+
+    sairPelaPorta() {
+        InventarioManager.hudVisivel = true;
+        TransicaoManager.ir(this, "CenaJogo");
+    }
+
+    mostrarMensagem(texto) {
+        this.textoMensagem.setText(texto);
+        this.textoMensagem.setVisible(true);
+        this.time.delayedCall(2500, () => {
+            if (this.textoMensagem) this.textoMensagem.setVisible(false);
+        });
+    }
+
+    update() {
+        if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
+        if (!this.player || !this.player.body) return;
+
+        // Mantém o player parado por padrão (evita “vazamento” de velocidade)
+        this.player.body.setVelocityX(0);
+
+        let andando = false;
+        const leftDown = this.cursors.left.isDown || this.cursors.arrowLeft.isDown;
+        const rightDown = this.cursors.right.isDown || this.cursors.arrowRight.isDown;
+
+        if (leftDown) {
+            this.player.body.setVelocityX(-220);
+            this.player.setFlipX(true);
+            andando = true;
+        } else if (rightDown) {
+            this.player.body.setVelocityX(220);
+            this.player.setFlipX(false);
+            andando = true;
+        }
+
+
+        if (andando) {
+            if (this.player.anims.currentAnim?.key !== "walk") {
+                this.player.play("walk", true);
+            }
+        } else {
+            if (this.player.anims.currentAnim?.key !== "idle") {
+                this.player.play("idle", true);
+            }
+        }
+
+        if (
+            Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
+            Phaser.Input.Keyboard.JustDown(this.cursors.arrowUp) ||
+            Phaser.Input.Keyboard.JustDown(this.cursors.jump)
+        ) {
+            if (this.player.body.blocked.down) {
+                this.player.body.setVelocityY(-520);
+            }
+        }
+
+        this.objetoProximo = null;
+
+        if (this.espada) {
+            let d = Phaser.Math.Distance.Between(
+                this.player.x, this.player.y,
+                this.espada.x, this.espada.y
+            );
+            if (d < 250) this.objetoProximo = "espada";
+        }
+
+        // Saída: player tocou a borda direita
+        if (this.player.body.right >= this.W - 32) {
+            this.objetoProximo = "saida";
+        }
+
+        // Prompt acima da espada
+        if (this.objetoProximo === "espada" && this.espada) {
+            this.textoPrompt.setPosition(
+                this.espada.x - this.textoPrompt.width / 2,
+                this.espada.y - 80
+            );
+            this.textoPrompt.setText("[ F ] Interagir");
+            this.textoPrompt.setVisible(true);
+
+        // Prompt na borda direita, meio da tela
+        } else if (this.objetoProximo === "saida") {
+            this.textoPrompt.setPosition(
+                this.W - this.textoPrompt.width - 12,
+                this.H / 2 - 12
+            );
+            this.textoPrompt.setText("[ F ] Ir para o mundo");
+            this.textoPrompt.setVisible(true);
+
+        } else {
+            this.textoPrompt.setVisible(false);
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(this.teclaF)) {
+            if (this.objetoProximo === "espada") {
+                this.coletarEspada();
+            } else if (this.objetoProximo === "saida") {
+                if (!InventarioManager.espadaColetada) {
+                    this.mostrarMensagem("Pegue o Terço primeiro.");
+                } else {
+                    this.sairPelaPorta();
+                }
+            }
+        }
+    }
+}
