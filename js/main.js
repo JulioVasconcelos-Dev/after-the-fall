@@ -3371,7 +3371,7 @@ function createPauseMenu(scene) {
     pauseMenu._optionTexts = [];
     pauseMenu._selectedIndex = 0;
 
-    opcoes.forEach(function (opcao, indice) {
+opcoes.forEach(function (opcao, indice) {
         const texto = scene.add.text(0, -42 + indice * 44, opcao.label, {
             fontFamily: "Courier New",
             fontSize: "17px",
@@ -3382,6 +3382,11 @@ function createPauseMenu(scene) {
         texto.on('pointerover', function () {
             pauseMenu._selectedIndex = indice;
             atualizarSelecaoPause();
+        });
+        texto.on('pointerout', function () {
+            if (!pauseMenu._configOpen) {
+                texto.setColor("#999999");
+            }
         });
         texto.on('pointerdown', function () {
             opcao.action();
@@ -3591,7 +3596,9 @@ function openPauseConfig(scene) {
     }
     desenharFs(SettingsManager.get('fullscreen'));
 
-    const fsHit = adicionar(scene.add.rectangle(W / 2 - 48, -55, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+const fsHit = adicionar(scene.add.rectangle(W / 2 - 48, -55, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+    fsHit.on('pointerover', function () { fsBox.fillStyle(0x2a2a2a, 1); fsBox.fillRect(W / 2 - 72, -63, 48, 16); fsBox.lineStyle(1, 0x555555, 1); fsBox.strokeRect(W / 2 - 72, -63, 48, 16); });
+    fsHit.on('pointerout', function () { desenharFs(SettingsManager.get('fullscreen')); });
     fsHit.on('pointerdown', function () {
         const novo = !SettingsManager.get('fullscreen');
         SettingsManager.applyFullscreen(novo);
@@ -3627,13 +3634,15 @@ function openPauseConfig(scene) {
     }
     desenharVolume(SettingsManager.get('volume'));
 
-    const volHit = adicionar(scene.add.rectangle(barX + barW / 2, barY + 4, barW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+const volHit = adicionar(scene.add.rectangle(barX + barW / 2, barY + 4, barW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
     function atualizarVolume(pointer) {
         const localX = pointer.x - pauseMenu.x - barX;
         const pct = Phaser.Math.Clamp(localX / barW, 0, 1);
         SettingsManager.setVolume(pct);
         desenharVolume(pct);
     }
+    volHit.on('pointerover', function () { volBg.lineStyle(2, 0x555555, 1); volBg.strokeRect(barX, barY, barW, 8); });
+    volHit.on('pointerout', function () { volBg.lineStyle(1, 0x333333, 1); volBg.strokeRect(barX, barY, barW, 8); });
     volHit.on('pointerdown', function (pointer) { atualizarVolume(pointer); });
     volHit.on('pointermove', function (pointer) {
         if (pointer.isDown) atualizarVolume(pointer);
@@ -3662,7 +3671,9 @@ function openPauseConfig(scene) {
     }
     desenharFps(SettingsManager.get('showFps'));
 
-    const fpsHit = adicionar(scene.add.rectangle(W / 2 - 48, 32, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+const fpsHit = adicionar(scene.add.rectangle(W / 2 - 48, 32, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+    fpsHit.on('pointerover', function () { fpsBox.fillStyle(0x2a2a2a, 1); fpsBox.fillRect(W / 2 - 72, 24, 48, 16); fpsBox.lineStyle(1, 0x555555, 1); fpsBox.strokeRect(W / 2 - 72, 24, 48, 16); });
+    fpsHit.on('pointerout', function () { desenharFps(SettingsManager.get('showFps')); });
     fpsHit.on('pointerdown', function () {
         const novo = !SettingsManager.get('showFps');
         SettingsManager.applyShowFps(novo);
