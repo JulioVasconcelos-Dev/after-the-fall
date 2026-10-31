@@ -5,8 +5,8 @@ html, body {
     height: 100%;
     overflow: hidden;
     background-color: #0b0d11;
-    
-    display: flex;
-    justify-content: center;
-    align-items: center;
+}
+
+body > canvas {
+    display: block;
 }

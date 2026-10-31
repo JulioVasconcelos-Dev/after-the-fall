@@ -59,6 +59,12 @@ test('Estrutura: jogo.html carrega Phaser pelo CDN oficial', () => {
     assert.match(html, /cdn\.jsdelivr\.net\/npm\/phaser@3\/dist\/phaser\.js/);
 });
 
+test('Estrutura: jogo.css deixa o ScaleManager centralizar o canvas', () => {
+    const source = read('css/jogo.css');
+    assert.doesNotMatch(source, /justify-content\s*:\s*center/);
+    assert.match(source, /body\s*>\s*canvas\s*\{[^}]*display\s*:\s*block/);
+});
+
 test('Estrutura: todos os scripts locais de jogo.html existem', () => {
     const html = read('html/jogo.html');
     const refs = Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g))

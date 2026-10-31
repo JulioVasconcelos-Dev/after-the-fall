@@ -84,7 +84,8 @@ AfterTheFall/
 │   ├── scenes/              Fase2Scene, Fase3Scene e cutscenes
 │   └── systems/             SaveManager, SettingsManager, InventarioManager,
 │                            LoucuraSystem, SoulOrbManager, FXSystem,
-│                            TransicaoManager, InteracaoManager, debug e overlay
+│                            TransicaoManager, InteracaoManager, TextoManager,
+│                            debug e overlay
 ├── python/                  ferramentas auxiliares
 ├── tests/                   suíte de regressão
 ├── electron.js              janela Electron e IPC de fullscreen
@@ -108,6 +109,7 @@ Arquivos carregados por `html/jogo.html`:
 - `inventario.js`
 - `debug.js`
 - `LoucuraSystem.js`
+- `TextoManager.js`
 - `main.js`
 - `LoucuraOverlay.js`
 

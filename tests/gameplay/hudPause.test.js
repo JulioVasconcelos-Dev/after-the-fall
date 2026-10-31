@@ -30,6 +30,18 @@ test('HUD: cria tres slots de item no canto inferior direito', () => {
     assert.equal(sandbox.evaluate('handHudContainer.depth'), 600);
 });
 
+test('HUD: mensagem de item fica centralizada sobre os slots', () => {
+    const { sandbox } = setup();
+    sandbox.run('createHandHud(__scene)');
+
+    const mensagem = sandbox.get('handHudMessageText');
+    const larguraTotal = 3 * 64 + 2 * 8;
+
+    assert.equal(mensagem.x, larguraTotal / 2);
+    assert.equal(mensagem.originX, 0.5);
+    assert.equal(mensagem.originY, 1);
+});
+
 test('HUD: selecionar item atualiza o estado e nao lanca erro', () => {
     const { sandbox } = setup();
     sandbox.run('createHandHud(__scene)');

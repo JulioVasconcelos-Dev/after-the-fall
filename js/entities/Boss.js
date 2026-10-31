@@ -196,7 +196,7 @@ class Boss {
 
         // Nome do boss centralizado
         this.hpLabel = this.scene.add.text(posX, posY - 20, this.name, {
-            fontSize: "15px",
+            fontSize: "18px",
             fill: "#ffcc66",
             fontFamily: "Courier New",
             fontStyle: "bold",
@@ -208,7 +208,7 @@ class Boss {
 
         // Texto HP
         this.hpText = this.scene.add.text(posX, posY + 2, `${this.health} / ${this.maxHealth}`, {
-            fontSize: "11px",
+            fontSize: "14px",
             fill: "#eeeeee",
             fontFamily: "Courier New"
         });
@@ -1355,7 +1355,7 @@ class Boss {
             80,
             "✦ ELIMINE OS SERVOS ✦",
             {
-                fontSize: "18px",
+                fontSize: "22px",
                 fill: "#5599ff",
                 fontFamily: "Courier New",
                 fontStyle: "bold",

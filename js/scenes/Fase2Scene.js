@@ -408,7 +408,7 @@ class Fase2Scene extends Phaser.Scene {
         //}
 
         itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
-            fontSize: "16px", fill: "#ffffff", backgroundColor: "#000000", padding: { x: 8, y: 4 }
+            fontSize: "18px", fill: "#ffffff", backgroundColor: "#000000", padding: { x: 8, y: 4 }
         }).setDepth(200).setVisible(false);
 
         attackBox = this.add.rectangle(0, 0, 150, 55, 0xffcc66, 0.35);
@@ -568,8 +568,8 @@ try {
         voicesText = null;
     }
 
-    voicesText = this.add.text(0, 0, "", {
-        fontSize: "14px",
+        voicesText = this.add.text(0, 0, "", {
+            fontSize: "16px",
         fill: "#ffcc66",
         fontFamily: "Courier New",
         backgroundColor: "rgba(0,0,0,0.55)",

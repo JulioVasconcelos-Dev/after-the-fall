@@ -204,7 +204,7 @@ class Fase3Scene extends Phaser.Scene {
         }
 
         itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
-            fontSize: "16px",
+            fontSize: "18px",
             fill: "#ffffff",
             backgroundColor: "#000000",
             padding: { x: 8, y: 4 }

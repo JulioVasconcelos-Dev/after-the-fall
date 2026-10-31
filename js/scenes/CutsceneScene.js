@@ -23,12 +23,14 @@ class CutsceneScene extends Phaser.Scene {
         ];
 
         this.indiceAtual = 0;
-        this.larguraJogo = this.cameras.main.width;
-        this.alturaJogo = this.cameras.main.height;
+        this.larguraJogo = this.scale.width;
+        this.alturaJogo = this.scale.height;
 
         // 2. Criar o objeto de texto usando a fonte Georgia que você escolheu
         this.textoCutscene = this.add.text(this.larguraJogo / 2, this.alturaJogo / 2, '', {
-            font: 'italic 26px "Georgia", serif',
+            fontFamily: '"Georgia", serif',
+            fontSize: '26px',
+            fontStyle: 'italic',
             fill: '#8a95a5',
             align: 'center',
             lineSpacing: 12,
@@ -93,7 +95,8 @@ class CutsceneScene extends Phaser.Scene {
     criarBotaoPular() {
         // Cria um botão discreto no canto inferior direito
         let btnPular = this.add.text(this.larguraJogo - 40, this.alturaJogo - 40, 'PULAR INTERAÇÃO [ESC]', {
-            font: '11px "Courier New", monospace',
+            fontFamily: '"Courier New", monospace',
+            fontSize: '14px',
             fill: '#cc994450'
         }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
 

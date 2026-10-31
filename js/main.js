@@ -148,7 +148,7 @@ const FPS_UPDATE_INTERVAL = 500;
 
 function criarFpsCounter(scene) {
     fpsText = scene.add.text(scene.cameras.main.width - 12, scene.cameras.main.height - 12, '', {
-        fontSize: '13px',
+        fontSize: '15px',
         fill: '#00ff88',
         fontFamily: 'Courier New',
         fontStyle: 'bold',
@@ -323,7 +323,7 @@ function cutsceneCreate() {
     // Botão invisível de pular
     var btnPular = this.add.text(larg - 40, alt - 40, 'PULAR INTRODUÇÃO [ESC]', {
         fontFamily: 'Courier New, monospace',
-        fontSize: '12px',
+        fontSize: '15px',
         color: '#ffffff'
     });
     btnPular.setOrigin(1, 0.5).setAlpha(0.4).setDepth(4).setInteractive({ useHandCursor: true });
@@ -486,7 +486,7 @@ function finalCreate() {
     // Botão de pular (mesmo padrão da cutscene inicial)
     var btnPularFinal = this.add.text(larg - 40, 40, 'PULAR [ESC]', {
         fontFamily: 'Courier New, monospace',
-        fontSize: '12px',
+        fontSize: '15px',
         color: '#ffffff'
     });
     btnPularFinal.setOrigin(1, 0.5).setAlpha(0.4).setDepth(10).setScrollFactor(0).setInteractive({ useHandCursor: true });
@@ -756,7 +756,7 @@ function mostrarTelaDeMorte(cena) {
 
             // Instrução de retorno ao Checkpoint
             let textoRenascer = cena.add.text(larg / 2, alt / 2 + 60, 'Pressione ENTER para voltar ao Checkpoint', {
-                fontSize: '18px',
+                fontSize: '22px',
                 fill: '#ffffff',
                 fontFamily: 'Arial',
                 backgroundColor: '#000000a0',
@@ -841,6 +841,10 @@ const config = {  //Configurações do jogo
 
 const game = new Phaser.Game(config);
 
+if (typeof TextoManager !== "undefined" && TextoManager.instalarJogo) {
+    TextoManager.instalarJogo(game);
+}
+
 game.events.once('ready', function() {
     SettingsManager.applyAll();
 });
@@ -893,7 +897,8 @@ function loadingPreload() {
 
     // Referência do versículo
     this.add.text(centroX, alturaJogo / 2 - 105, v.ref, {
-        font: '16px "Courier New", monospace',
+        fontSize: '16px',
+        fontFamily: '"Courier New", monospace',
         fill: COR_OURO,
         fontStyle: 'bold',
         letterSpacing: 1
@@ -901,7 +906,8 @@ function loadingPreload() {
 
     // Texto do versículo
     textoVersiculoRef = this.add.text(centroX, alturaJogo / 2 - 45, v.texto, {
-        font: '22px "Courier New", monospace',
+        fontSize: '22px',
+        fontFamily: '"Courier New", monospace',
         fill: COR_CLARA,
         align: 'center',
         wordWrap: { width: 820 },
@@ -910,14 +916,16 @@ function loadingPreload() {
 
     // Porcentagem
     textoPorcentagemRef = this.add.text(centroX, alturaJogo / 2 + 55, '0%', {
-        font: '18px "Courier New", monospace',
+        fontSize: '18px',
+        fontFamily: '"Courier New", monospace',
         fill: COR_OURO,
         fontStyle: 'bold'
     }).setOrigin(0.5).setDepth(10);
 
     // Dica de pular
     textoDicaRef = this.add.text(centroX, alturaJogo / 2 + 125, '', {
-        font: '12px "Courier New", monospace',
+        fontSize: '12px',
+        fontFamily: '"Courier New", monospace',
         fill: '#4a4a4a',
         align: 'center'
     }).setOrigin(0.5).setDepth(10);
@@ -1608,7 +1616,7 @@ function create() {
     createCheckpointSaveMenu();
 
     itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
-        fontSize: "16px",
+        fontSize: "18px",
         fill: "#ffffff",
         backgroundColor: "#000000",
         padding: { x: 8, y: 4 }
@@ -1688,7 +1696,7 @@ function create() {
     try {
         // player existe logo antes, então podemos criar o texto aqui
         voicesText = this.add.text(player.x, player.y - 95, "", {
-            fontSize: "14px",
+            fontSize: "16px",
             fill: "#ffcc66",
             fontFamily: "Courier New",
             backgroundColor: "rgba(0,0,0,0.55)",
@@ -1943,7 +1951,7 @@ function create() {
     paredeEscura.setScrollFactor(1);
 
     textoTransicaoFase = this.add.text(0, 0, "[ F ]  Ir para igreja", {
-        fontSize: "18px",
+        fontSize: "20px",
         fill: "#cc9944",
         backgroundColor: "#00000099",
         padding: { x: 12, y: 6 }
@@ -2415,7 +2423,7 @@ function createChest(scene, config) {
         chest.y - 70,
         "Faltam: " + chest.remainingOpens,
         {
-            fontSize: "14px",
+            fontSize: "16px",
             fill: "#ffcc66",
             backgroundColor: "#000000",
             padding: { x: 6, y: 3 }
@@ -2858,12 +2866,14 @@ function createHandHud(scene) {
     createHandHudSlot(scene, "agua_benta", 2, 1);
     createHandHudSlot(scene, "cruz", 3, 2);
 
-    handHudMessageText = scene.add.text(0, -16, "", {
-        fontSize: "11px",
+    const larguraTotalSlots = HAND_SLOT_COUNT * HAND_SLOT_CELL + (HAND_SLOT_COUNT - 1) * HAND_SLOT_GAP;
+
+    handHudMessageText = scene.add.text(larguraTotalSlots / 2, -16, "", {
+        fontSize: "13px",
         fill: "#e6d3a3",
         fontFamily: "Courier New",
-        align: "right"
-    }).setOrigin(1, 1);
+        align: "center"
+    }).setOrigin(0.5, 1);
 
     handHudContainer.add(handHudMessageText);
 
@@ -2893,14 +2903,14 @@ function createHandHudSlot(scene, itemKey, slotNumber, index) {
     let icon = scene.add.graphics();
 
     let keyText = scene.add.text(-HAND_SLOT_CELL / 2 + 5, -HAND_SLOT_CELL / 2 + 3, String(slotNumber), {
-        fontSize: "11px",
+        fontSize: "13px",
         fill: "#8a8a8a",
         fontFamily: "Courier New",
         fontStyle: "bold"
     });
 
     let countText = scene.add.text(HAND_SLOT_CELL / 2 - 5, HAND_SLOT_CELL / 2 - 4, "", {
-        fontSize: "11px",
+        fontSize: "13px",
         fill: "#8a8a8a",
         fontFamily: "Courier New",
         fontStyle: "bold"
@@ -3330,7 +3340,7 @@ function createPauseMenu(scene) {
 
     const title = scene.add.text(0, -H / 2 + 22, "PAUSADO", {
         fontFamily: "Courier New",
-        fontSize: "18px",
+        fontSize: "22px",
         fill: "#c89733",
         fontStyle: "bold"
     }).setOrigin(0.5);
@@ -3362,7 +3372,7 @@ function createPauseMenu(scene) {
     opcoes.forEach(function (opcao, indice) {
         const texto = scene.add.text(0, -42 + indice * 44, opcao.label, {
             fontFamily: "Courier New",
-            fontSize: "15px",
+            fontSize: "17px",
             fill: "#999999",
             fontStyle: "bold"
         }).setOrigin(0.5).setInteractive({ useHandCursor: true });
@@ -3381,7 +3391,7 @@ function createPauseMenu(scene) {
 
     const cursor = scene.add.text(0, 0, ">", {
         fontFamily: "Courier New",
-        fontSize: "15px",
+        fontSize: "17px",
         fill: "#c89733",
         fontStyle: "bold"
     }).setOrigin(0.5);
@@ -3551,18 +3561,18 @@ function openPauseConfig(scene) {
 
     adicionar(scene.add.text(0, -H / 2 + 22, "CONFIGURAÇÕES", {
         fontFamily: "Courier New",
-        fontSize: "16px",
+        fontSize: "20px",
         fill: "#c89733",
         fontStyle: "bold"
     }).setOrigin(0.5));
 
     // Tela cheia
     adicionar(scene.add.text(-W / 2 + 24, -55, "TELA CHEIA", {
-        fontFamily: "Courier New", fontSize: "13px", fill: "#cccccc"
+        fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
     }).setOrigin(0, 0.5));
 
     const fsValue = adicionar(scene.add.text(W / 2 - 24, -55, SettingsManager.get('fullscreen') ? "LIGADO" : "DESLIGADO", {
-        fontFamily: "Courier New", fontSize: "13px", fill: "#c89733", fontStyle: "bold"
+        fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(1, 0.5));
 
     const fsBox = adicionar(scene.add.graphics());
@@ -3589,11 +3599,11 @@ function openPauseConfig(scene) {
 
     // Volume
     adicionar(scene.add.text(-W / 2 + 24, -15, "VOLUME", {
-        fontFamily: "Courier New", fontSize: "13px", fill: "#cccccc"
+        fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
     }).setOrigin(0, 0.5));
 
     const volValue = adicionar(scene.add.text(W / 2 - 24, -15, Math.round(SettingsManager.get('volume') * 100) + "%", {
-        fontFamily: "Courier New", fontSize: "13px", fill: "#c89733", fontStyle: "bold"
+        fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(1, 0.5));
 
     const volBg = adicionar(scene.add.graphics());
@@ -3629,11 +3639,11 @@ function openPauseConfig(scene) {
 
     // FPS
     adicionar(scene.add.text(-W / 2 + 24, 32, "MOSTRAR FPS", {
-        fontFamily: "Courier New", fontSize: "13px", fill: "#cccccc"
+        fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
     }).setOrigin(0, 0.5));
 
     const fpsValue = adicionar(scene.add.text(W / 2 - 24, 32, SettingsManager.get('showFps') ? "LIGADO" : "DESLIGADO", {
-        fontFamily: "Courier New", fontSize: "13px", fill: "#c89733", fontStyle: "bold"
+        fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(1, 0.5));
 
     const fpsBox = adicionar(scene.add.graphics());
@@ -3660,7 +3670,7 @@ function openPauseConfig(scene) {
 
     // Voltar
     const voltar = adicionar(scene.add.text(0, H / 2 - 26, "VOLTAR [ESC]", {
-        fontFamily: "Courier New", fontSize: "13px", fill: "#888888", fontStyle: "bold"
+        fontFamily: "Courier New", fontSize: "15px", fill: "#888888", fontStyle: "bold"
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }));
     voltar.on('pointerdown', closePauseConfig);
 }
@@ -3737,7 +3747,7 @@ function respawnPlayer() {
             }).setOrigin(0.5).setDepth(200001).setScrollFactor(0);
 
             let textoRenascer = cenaAtual.add.text(larg / 2, alt / 2 + 60, 'Pressione ENTER para voltar ao Checkpoint', {
-                fontSize: '18px',
+                fontSize: '22px',
                 fill: '#ffffff',
                 fontFamily: 'Arial',
                 backgroundColor: '#111111',

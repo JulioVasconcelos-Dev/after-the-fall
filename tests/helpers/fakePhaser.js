@@ -177,7 +177,9 @@ function createFakeSprite(overrides = {}) {
             this.depth = value;
             return this;
         },
-        setOrigin() {
+        setOrigin(x, y) {
+            this.originX = x === undefined ? 0.5 : x;
+            this.originY = y === undefined ? this.originX : y;
             return this;
         },
         setScale() {
@@ -380,8 +382,11 @@ function createFakeScene(overrides = {}) {
             circle() {
                 return createFakeSprite();
             },
-            text() {
-                return createFakeSprite();
+            text(x, y) {
+                return createFakeSprite({
+                    x: x === undefined ? 0 : x,
+                    y: y === undefined ? 0 : y
+                });
             },
             sprite() {
                 return createFakeSprite();

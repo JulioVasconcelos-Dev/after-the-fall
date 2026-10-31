@@ -106,14 +106,14 @@ class CasaScene extends Phaser.Scene {
         InteracaoManager.limpar();
 
         this.textoPrompt = this.add.text(0, 0, "", {
-            fontSize: "16px",
+            fontSize: "18px",
             fill: "#ffcc66",
             backgroundColor: "#000000cc",
             padding: { x: 8, y: 4 }
         }).setDepth(100).setVisible(false);
 
         this.textoMensagem = this.add.text(W / 2, H / 2 - 60, "", {
-            fontSize: "18px",
+            fontSize: "20px",
             fill: "#ffcc66",
             backgroundColor: "#000000cc",
             padding: { x: 12, y: 8 },
@@ -221,7 +221,7 @@ class CasaScene extends Phaser.Scene {
         this.zonaSaidaY = H / 2;
 
         this.add.text(W - 10, H / 2, "SAÍDA\n→", {
-            fontSize: "13px",
+            fontSize: "15px",
             fill: "#886644",
             align: "right"
         }).setOrigin(1, 0.5).setDepth(5);
