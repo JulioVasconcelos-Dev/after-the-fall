@@ -13,9 +13,14 @@ function setupLoading() {
         limpou: 0,
         preencheu: 0,
         segmentos: 0,
-        clear() { this.limpou++; this.segmentos = 0; },
+        rects: [],
+        clear() { this.limpou++; this.segmentos = 0; this.rects = []; },
         fillStyle() {},
-        fillRect(x, y, width) { this.preencheu++; this.segmentos++; }
+        fillRect(x, y, width) {
+            this.preencheu++;
+            this.segmentos++;
+            this.rects.push({ x, y, width });
+        }
     };
     const fakeThis = {
         time: { now: Date.now() },
@@ -87,6 +92,20 @@ test('Loading: barra segmentada preenche proporcionalmente', () => {
     sandbox.run('progressoSuave = 0.5; loadingUpdate.call(fakeThis)');
     assert.equal(barra.limpou, 1);
     assert.equal(barra.segmentos, 10); // 50% de 20 segmentos
+});
+
+test('Loading: barra segmentada permanece centralizada', () => {
+    const { sandbox, barra, fakeThis } = setupLoading();
+    sandbox.run('barraConfig.x = 440; progressoSuave = 1; carregamentoConcluido = true; loadingUpdate.call(fakeThis)');
+
+    assert.equal(barra.rects.length, 20);
+
+    const inicio = Math.min(...barra.rects.map((rect) => rect.x));
+    const fim = Math.max(...barra.rects.map((rect) => rect.x + rect.width));
+
+    assert.equal(inicio, 440);
+    assert.ok(Math.abs(fim - 840) < 0.001, `fim esperado 840, obtido ${fim}`);
+    assert.ok(Math.abs((inicio + fim) / 2 - 640) < 0.001, `centro esperado 640, obtido ${(inicio + fim) / 2}`);
 });
 
 test('Loading: sinaliza pronto para mudar de cena ao chegar em cem', () => {

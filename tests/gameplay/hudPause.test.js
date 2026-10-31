@@ -42,6 +42,20 @@ test('HUD: mensagem de item fica centralizada sobre os slots', () => {
     assert.equal(mensagem.originY, 1);
 });
 
+test('Pause: menu centralizado na viewport independente do scroll', () => {
+    const { sandbox, scene } = setup();
+    sandbox.run('createPauseMenu(__scene)');
+
+    const camera = scene.cameras.main;
+    camera.scrollX = 1000;
+    camera.scrollY = 500;
+
+    sandbox.run('updatePauseMenuPosition(__scene)');
+
+    assert.equal(sandbox.get('pauseMenu.x'), camera.width / 2);
+    assert.equal(sandbox.get('pauseMenu.y'), camera.height / 2);
+});
+
 test('HUD: selecionar item atualiza o estado e nao lanca erro', () => {
     const { sandbox } = setup();
     sandbox.run('createHandHud(__scene)');

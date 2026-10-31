@@ -864,6 +864,7 @@ let textoVersiculoRef, textoPorcentagemRef, barraProgressoRef, textoDicaRef;
 let barraConfig = null;
 let barraFundoGfx = null;
 let larguraJogo = 1280, alturaJogo = 720;
+const DESLOCAMENTO_VERTICAL_LOADING = 26;
 
 const VERSICULOS_LOADING = [
     { ref: "Gênesis 1:3", texto: "E disse Deus: Haja luz. E houve luz." },
@@ -894,9 +895,10 @@ function loadingPreload() {
     const COR_OURO = '#c89733';
     const COR_CLARA = '#e0e0e0';
     const centroX = larguraJogo / 2;
+    const centroY = alturaJogo / 2 + DESLOCAMENTO_VERTICAL_LOADING;
 
     // Referência do versículo
-    this.add.text(centroX, alturaJogo / 2 - 105, v.ref, {
+    this.add.text(centroX, centroY - 105, v.ref, {
         fontSize: '16px',
         fontFamily: '"Courier New", monospace',
         fill: COR_OURO,
@@ -905,7 +907,7 @@ function loadingPreload() {
     }).setOrigin(0.5).setDepth(10);
 
     // Texto do versículo
-    textoVersiculoRef = this.add.text(centroX, alturaJogo / 2 - 45, v.texto, {
+    textoVersiculoRef = this.add.text(centroX, centroY - 45, v.texto, {
         fontSize: '22px',
         fontFamily: '"Courier New", monospace',
         fill: COR_CLARA,
@@ -915,7 +917,7 @@ function loadingPreload() {
     }).setOrigin(0.5).setDepth(10);
 
     // Porcentagem
-    textoPorcentagemRef = this.add.text(centroX, alturaJogo / 2 + 55, '0%', {
+    textoPorcentagemRef = this.add.text(centroX, centroY + 55, '0%', {
         fontSize: '18px',
         fontFamily: '"Courier New", monospace',
         fill: COR_OURO,
@@ -923,7 +925,7 @@ function loadingPreload() {
     }).setOrigin(0.5).setDepth(10);
 
     // Dica de pular
-    textoDicaRef = this.add.text(centroX, alturaJogo / 2 + 125, '', {
+    textoDicaRef = this.add.text(centroX, centroY + 125, '', {
         fontSize: '12px',
         fontFamily: '"Courier New", monospace',
         fill: '#4a4a4a',
@@ -937,7 +939,7 @@ function loadingPreload() {
     const gap = 2;
     barraConfig = {
         x: centroX - larguraBarra / 2,
-        y: alturaJogo / 2 + 85,
+        y: centroY + 85,
         w: larguraBarra,
         h: alturaBarra,
         segmentos: segmentos,
@@ -946,10 +948,10 @@ function loadingPreload() {
 
     barraFundoGfx = this.add.graphics().setDepth(9);
     barraFundoGfx.fillStyle(0x1a1a1a, 1);
+    const larguraSegmento = (larguraBarra - gap * (segmentos - 1)) / segmentos;
     for (let i = 0; i < segmentos; i++) {
-        const segW = larguraBarra / segmentos;
-        const sx = barraConfig.x + i * (segW + gap);
-        barraFundoGfx.fillRect(sx, barraConfig.y, segW, alturaBarra);
+        const sx = barraConfig.x + i * (larguraSegmento + gap);
+        barraFundoGfx.fillRect(sx, barraConfig.y, larguraSegmento, alturaBarra);
     }
 
     barraProgressoRef = this.add.graphics().setDepth(10);
@@ -1008,7 +1010,7 @@ function desenharProgressoLoading(valor) {
 
     if (barraProgressoRef && barraConfig) {
         const c = barraConfig;
-        const segW = c.w / c.segmentos;
+        const segW = (c.w - c.gap * (c.segmentos - 1)) / c.segmentos;
         const preenchidos = Math.floor(pct * c.segmentos);
         barraProgressoRef.clear();
         barraProgressoRef.fillStyle(0xc89733, 1);
@@ -3459,8 +3461,8 @@ function updatePauseMenuPosition(scene) {
         return;
     }
     pauseMenu.setPosition(
-        scene.cameras.main.scrollX + scene.cameras.main.width / 2,
-        scene.cameras.main.scrollY + scene.cameras.main.height / 2
+        (scene.cameras.main.x || 0) + scene.cameras.main.width / 2,
+        (scene.cameras.main.y || 0) + scene.cameras.main.height / 2
     );
 }
 
