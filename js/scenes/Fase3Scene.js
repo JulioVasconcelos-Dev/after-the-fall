@@ -258,6 +258,7 @@ class Fase3Scene extends Phaser.Scene {
             if (typeof updatePauseMenuPosition === "function" && pauseMenu) {
                 updatePauseMenuPosition(this);
             }
+            if (typeof handlePauseInput === "function") handlePauseInput(this);
             if (player && player.body) {
                 player.body.setVelocityX(0);
             }
