@@ -202,7 +202,8 @@ function createFakeSprite(overrides = {}) {
         setBlendMode() {
             return this;
         },
-        setVisible() {
+        setVisible(value = true) {
+            this.visible = value;
             return this;
         },
         setInteractive() {
@@ -243,6 +244,7 @@ function createFakeSprite(overrides = {}) {
 
 function createFakeGraphics() {
     return {
+        active: true,
         fillStyle() {
             return this;
         },
@@ -286,6 +288,14 @@ function createFakeGraphics() {
             return this;
         },
         setDepth() {
+            return this;
+        },
+        setVisible(value = true) {
+            this.visible = value;
+            return this;
+        },
+        destroy() {
+            this.active = false;
             return this;
         }
     };

@@ -148,6 +148,27 @@ z-index: 99;
     margin: 0 0 30px 0;
 }
 
+/* ==========================================
+             NOVAS SEÇÕES DE CONFIGURAÇÃO
+    ========================================== */
+
+.config-secao {
+    display: flex;
+    flex-direction: column;
+    margin: 20px 0;
+    padding: 15px 0;
+    border-top: 1px solid rgba(114, 123, 140, 0.2);
+}
+
+.config-secao-titulo {
+    color: #cc9944;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    margin: 0 0 10px 0;
+    letter-spacing: 1px;
+}
+
 .config-opcao {
     display: flex;
     align-items: center;
@@ -184,6 +205,16 @@ z-index: 99;
     text-transform: uppercase;
     border: 1px solid #cc9944;
     padding: 3px 8px;
+}
+
+.config-select {
+    background: #1a1f2c;
+    color: #d1d5db;
+    border: 1px solid #3f4756;
+    border-radius: 2px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-family: 'Courier New', Courier, monospace;
 }
 
 /* Toggle */
@@ -301,4 +332,114 @@ z-index: 99;
 .config-botao-voltar:hover {
     background: #cc9944;
     color: #0d0f12;
+}
+
+/* ==========================================
+             EXIT OVERLAY
+    ========================================== */
+
+.exit-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+}
+
+.exit-box {
+    background: #0d0f14;
+    border: 2px solid #2d333f;
+    border-left: 6px solid #cc9944;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), inset 0 0 15px rgba(0, 0, 0, 0.6);
+    padding: 35px 40px;
+    width: 360px;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 2px;
+}
+
+.exit-titulo {
+    color: #cc9944;
+    font-size: 20px;
+    text-align: center;
+    margin: 0 0 10px 0;
+    letter-spacing: 2px;
+}
+
+.exit-texto {
+    color: #888;
+    font-size: 13px;
+    text-align: center;
+    margin: 15px 0 25px 0;
+    line-height: 1.5;
+}
+
+.exit-botoes {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.exit-botao {
+    padding: 10px 30px;
+    background: #111316;
+    border: 1px solid #333;
+    border-radius: 2px;
+    color: #c89733;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.exit-botao:hover {
+    background: #1a1810;
+    border-color: #c89733;
+}
+
+.exit-botao-confirmar {
+    background: #111316;
+    border-color: #c8973355;
+    color: #c89733;
+}
+
+.exit-botao-confirmar:hover {
+    background: #1a1810;
+    border-color: #c89733;
+}
+
+.exit-botao-cancelar {
+    background: #111316;
+    border-color: #555;
+    color: #888;
+}
+
+.exit-botao-cancelar:hover {
+    background: #1a1a1d;
+    border-color: #555;
+    color: #aaa;
+}
+
+/* ==========================================
+             BOTÃO DE SAÍDA
+    ========================================== */
+
+#btn-sair {
+    color: #d1d1d1;
+    font-size: 18px;
+    letter-spacing: 5px;
+    text-decoration: none;
+    transition: 0.3s;
+    width: max-content;
+}
+
+#btn-sair:hover {
+    color: #ffffff;
+    border-left: 4px solid #cc9944;
+    padding-left: 21px;
+    transform: translateX(10px);
 }

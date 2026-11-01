@@ -52,6 +52,7 @@
         <a href="controles.html" class="botao-menu">Controles</a>
         <a href="creditos.html" class="botao-menu">Créditos</a>
         <a href="#" class="botao-menu" id="btn-config">Configurações</a>
+        <a href="#" class="botao-menu" id="btn-sair">Sair</a>
     </div>
 
     <div id="config-overlay" class="config-overlay" style="display:none;">
@@ -59,60 +60,101 @@
             <h2 class="config-titulo">CONFIGURAÇÕES</h2>
             <p class="config-subtitulo">After The Fall</p>
 
-            <div class="config-opcao">
-                <span class="config-label">Modo de Tela</span>
-                <div class="config-toggle" id="toggle-fullscreen">
-                    <div class="config-toggle-track">
-                        <div class="config-toggle-thumb"></div>
+            <div class="config-secao">
+                <h3 class="config-secao-titulo">VÍDEO</h3>
+
+                <div class="config-opcao">
+                    <span class="config-label">Modo de Tela</span>
+                    <div class="config-toggle" id="toggle-fullscreen">
+                        <div class="config-toggle-track">
+                            <div class="config-toggle-thumb"></div>
+                        </div>
+                        <span class="config-toggle-texto">Tela Cheia</span>
                     </div>
-                    <span class="config-toggle-texto">Tela Cheia</span>
                 </div>
-            </div>
 
-            <div class="config-opcao">
-                <span class="config-label">Volume Geral</span>
-                <div class="config-slider-container">
-                    <input type="range" min="0" max="100" value="70" class="config-slider" id="slider-volume">
-                    <span class="config-slider-valor" id="valor-volume">70%</span>
+                <div class="config-opcao">
+                    <span class="config-label">Resolução</span>
+                    <select class="config-select" id="select-resolution">
+                        <option value="1280x720">1280 x 720 (Padrão)</option>
+                        <option value="1600x900">1600 x 900</option>
+                        <option value="1920x1080">1920 x 1080</option>
+                    </select>
                 </div>
-            </div>
 
-            <div class="config-opcao config-em-breve">
-                <span class="config-label">Efeitos Sonoros</span>
-                <span class="config-badge">Em breve</span>
-            </div>
-
-            <div class="config-opcao config-em-breve">
-                <span class="config-label">Música</span>
-                <span class="config-badge">Em breve</span>
-            </div>
-
-            <div class="config-opcao config-em-breve">
-                <span class="config-label">Brilho</span>
-                <span class="config-badge">Em breve</span>
-            </div>
-
-            <div class="config-opcao">
-                <span class="config-label">Mostrar FPS</span>
-                <div class="config-toggle" id="toggle-fps">
-                    <div class="config-toggle-track">
-                        <div class="config-toggle-thumb"></div>
+                <div class="config-opcao">
+                    <span class="config-label">Brilho</span>
+                    <div class="config-slider-container">
+                        <input type="range" min="30" max="150" value="100" class="config-slider" id="slider-brightness">
+                        <span class="config-slider-valor" id="valor-brightness">100%</span>
                     </div>
-                    <span class="config-toggle-texto">Desligado</span>
+                </div>
+
+                <div class="config-opcao">
+                    <span class="config-label">Mostrar FPS</span>
+                    <div class="config-toggle" id="toggle-fps">
+                        <div class="config-toggle-track">
+                            <div class="config-toggle-thumb"></div>
+                        </div>
+                        <span class="config-toggle-texto">Desligado</span>
+                    </div>
                 </div>
             </div>
 
-            <div class="config-opcao config-em-breve">
-                <span class="config-label">Idioma</span>
-                <span class="config-badge">Em breve</span>
+            <div class="config-secao">
+                <h3 class="config-secao-titulo">ÁUDIO</h3>
+
+                <div class="config-opcao">
+                    <span class="config-label">Volume Geral</span>
+                    <div class="config-slider-container">
+                        <input type="range" min="0" max="100" value="70" class="config-slider" id="slider-master-volume">
+                        <span class="config-slider-valor" id="valor-master-volume">70%</span>
+                    </div>
+                </div>
+
+                <div class="config-opcao">
+                    <span class="config-label">Música</span>
+                    <div class="config-slider-container">
+                        <input type="range" min="0" max="100" value="70" class="config-slider" id="slider-music-volume">
+                        <span class="config-slider-valor" id="valor-music-volume">70%</span>
+                    </div>
+                </div>
+
+                <div class="config-opcao">
+                    <span class="config-label">Efeitos Sonoros</span>
+                    <div class="config-slider-container">
+                        <input type="range" min="0" max="100" value="70" class="config-slider" id="slider-sfx-volume">
+                        <span class="config-slider-valor" id="valor-sfx-volume">70%</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="config-opcao config-em-breve">
-                <span class="config-label">Screen Shake</span>
-                <span class="config-badge">Em breve</span>
+            <div class="config-secao">
+                <h3 class="config-secao-titulo">JOGO</h3>
+
+                <div class="config-opcao">
+                    <span class="config-label">Screen Shake</span>
+                    <div class="config-toggle" id="toggle-screen-shake">
+                        <div class="config-toggle-track">
+                            <div class="config-toggle-thumb"></div>
+                        </div>
+                        <span class="config-toggle-texto">Ligado</span>
+                    </div>
+                </div>
             </div>
 
             <button class="config-botao-voltar" id="btn-config-voltar">Voltar</button>
+        </div>
+    </div>
+
+    <div id="exit-overlay" class="exit-overlay" style="display:none;">
+        <div class="exit-box">
+            <h3 class="exit-titulo">SAIR DO JOGO?</h3>
+            <p class="exit-texto">Deseja realmente fechar o jogo?</p>
+            <div class="exit-botoes">
+                <button class="exit-botao exit-botao-cancelar" id="btn-exit-nao">Cancelar</button>
+                <button class="exit-botao exit-botao-confirmar" id="btn-exit-sim">Sair</button>
+            </div>
         </div>
     </div>
 
@@ -222,35 +264,84 @@
     </script>
     <script>
         const overlayConfig = document.getElementById('config-overlay');
+        const exitOverlay = document.getElementById('exit-overlay');
         const btnConfig = document.getElementById('btn-config');
         const btnConfigVoltar = document.getElementById('btn-config-voltar');
+        const btnSair = document.getElementById('btn-sair');
         const toggleFS = document.getElementById('toggle-fullscreen');
         const toggleFps = document.getElementById('toggle-fps');
-        const sliderVolume = document.getElementById('slider-volume');
-        const valorVolume = document.getElementById('valor-volume');
+        const toggleScreenShake = document.getElementById('toggle-screen-shake');
+        const selectResolution = document.getElementById('select-resolution');
+        const sliderMasterVolume = document.getElementById('slider-master-volume');
+        const valorMasterVolume = document.getElementById('valor-master-volume');
+        const sliderMusicVolume = document.getElementById('slider-music-volume');
+        const valorMusicVolume = document.getElementById('valor-music-volume');
+        const sliderSfxVolume = document.getElementById('slider-sfx-volume');
+        const valorSfxVolume = document.getElementById('valor-sfx-volume');
+        const sliderBrightness = document.getElementById('slider-brightness');
+        const valorBrightness = document.getElementById('valor-brightness');
+        const btnExitNao = document.getElementById('btn-exit-nao');
+        const btnExitSim = document.getElementById('btn-exit-sim');
 
-        function aplicarVisualFS() {
+        function atualizarVisualFS() {
             const ativo = SettingsManager.get('fullscreen');
             toggleFS.classList.toggle('config-toggle-ativo', ativo);
             toggleFS.querySelector('.config-toggle-texto').textContent = ativo ? 'Tela Cheia' : 'Modo Janela';
         }
 
-        function aplicarVisualFps() {
+        function atualizarVisualFps() {
             const ativo = SettingsManager.get('showFps');
             toggleFps.classList.toggle('config-toggle-ativo', ativo);
             toggleFps.querySelector('.config-toggle-texto').textContent = ativo ? 'Ligado' : 'Desligado';
         }
 
+        function atualizarVisualShake() {
+            const ativo = SettingsManager.get('screenShake');
+            toggleScreenShake.classList.toggle('config-toggle-ativo', ativo);
+            toggleScreenShake.querySelector('.config-toggle-texto').textContent = ativo ? 'Ligado' : 'Desligado';
+        }
+
+        function atualizarVisualBrightness() {
+            const brightness = SettingsManager.get('brightness');
+            sliderBrightness.value = Math.round(brightness * 100);
+            valorBrightness.textContent = Math.round(brightness * 100) + '%';
+        }
+
+        function atualizarVisualResolution() {
+            const resolution = SettingsManager.get('resolution');
+            selectResolution.value = resolution;
+        }
+
+        function atualizarVisualVolumes() {
+            sliderMasterVolume.value = Math.round(SettingsManager.get('masterVolume') * 100);
+            valorMasterVolume.textContent = sliderMasterVolume.value + '%';
+            sliderMusicVolume.value = Math.round(SettingsManager.get('musicVolume') * 100);
+            valorMusicVolume.textContent = sliderMusicVolume.value + '%';
+            sliderSfxVolume.value = Math.round(SettingsManager.get('sfxVolume') * 100);
+            valorSfxVolume.textContent = sliderSfxVolume.value + '%';
+        }
+
         function abrirConfig() {
-            aplicarVisualFS();
-            aplicarVisualFps();
-            sliderVolume.value = Math.round(SettingsManager.get('volume') * 100);
-            valorVolume.textContent = sliderVolume.value + '%';
+            atualizarVisualFS();
+            atualizarVisualFps();
+            atualizarVisualShake();
+            atualizarVisualBrightness();
+            atualizarVisualResolution();
+            atualizarVisualVolumes();
             overlayConfig.style.display = 'flex';
+            exitOverlay.style.display = 'none';
         }
 
         function fecharConfig() {
             overlayConfig.style.display = 'none';
+        }
+
+        function abrirExitConfirmacao() {
+            exitOverlay.classList.add('aberto');
+        }
+
+        function fecharExitConfirmacao() {
+            exitOverlay.classList.remove('aberto');
         }
 
         btnConfig.addEventListener('click', function(e) {
@@ -260,33 +351,82 @@
 
         btnConfigVoltar.addEventListener('click', fecharConfig);
 
+        btnSair.addEventListener('click', function(e) {
+            e.preventDefault();
+            abrirExitConfirmacao();
+        });
+
+        btnExitNao.onclick = function() {
+            fecharExitConfirmacao();
+        };
+
+        btnExitSim.onclick = function() {
+            if (typeof require !== 'undefined') {
+                require('electron').ipcRenderer.send('close-app');
+            } else {
+                window.close();
+            }
+        };
+
         toggleFS.addEventListener('click', function() {
             const atual = SettingsManager.get('fullscreen');
             SettingsManager.applyFullscreen(!atual);
-            aplicarVisualFS();
+            atualizarVisualFS();
         });
 
         toggleFps.addEventListener('click', function() {
             const atual = SettingsManager.get('showFps');
             SettingsManager.applyShowFps(!atual);
-            aplicarVisualFps();
+            atualizarVisualFps();
         });
 
-        sliderVolume.addEventListener('input', function() {
+        toggleScreenShake.addEventListener('click', function() {
+            const atual = SettingsManager.get('screenShake');
+            SettingsManager.setScreenShake(!atual);
+            atualizarVisualShake();
+        });
+
+        sliderMasterVolume.addEventListener('input', function() {
             const vol = Number(this.value) / 100;
-            SettingsManager.setVolume(vol);
-            valorVolume.textContent = this.value + '%';
+            SettingsManager.setMasterVolume(vol);
+            valorMasterVolume.textContent = this.value + '%';
+        });
+
+        sliderMusicVolume.addEventListener('input', function() {
+            const vol = Number(this.value) / 100;
+            SettingsManager.setMusicVolume(vol);
+            valorMusicVolume.textContent = this.value + '%';
+        });
+
+        sliderSfxVolume.addEventListener('input', function() {
+            const vol = Number(this.value) / 100;
+            SettingsManager.setSfxVolume(vol);
+            valorSfxVolume.textContent = this.value + '%';
+        });
+
+        sliderBrightness.addEventListener('input', function() {
+            const brightness = Number(this.value) / 100;
+            SettingsManager.setBrightness(brightness);
+            valorBrightness.textContent = Math.round(brightness * 100) + '%';
+        });
+
+        selectResolution.addEventListener('change', function() {
+            const resolution = this.value;
+            SettingsManager.setResolution(resolution);
+            atualizarVisualResolution();
         });
 
         document.addEventListener("keydown", function(e) {
-            if (e.key === "Escape" && overlayConfig.style.display === 'flex') {
-                fecharConfig();
+            if (e.key === "Escape") {
+                if (exitOverlay.classList.contains('aberto')) {
+                    fecharExitConfirmacao();
+                } else if (overlayConfig.style.display === 'flex') {
+                    fecharConfig();
+                }
             }
         });
 
         SettingsManager.applyAll();
-        aplicarVisualFS();
-        aplicarVisualFps();
     </script>
 </body>
 </html>

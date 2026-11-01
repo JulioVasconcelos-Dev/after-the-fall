@@ -3564,125 +3564,248 @@ function openPauseConfig(scene) {
     }
 
     const W = 300;
-    const H = 240;
+    const H = 460;
 
+    if (pauseMenu._bg) {
+        pauseMenu._bg.clear();
+        pauseMenu._bg.fillStyle(0x0a0a0a, 0.92);
+        pauseMenu._bg.fillRect(-W / 2, -H / 2, W, H);
+        pauseMenu._bg.lineStyle(2, 0xc89733, 1);
+        pauseMenu._bg.strokeRect(-W / 2, -H / 2, W, H);
+        pauseMenu._bg.lineStyle(1, 0x2a2a2a, 1);
+        pauseMenu._bg.strokeRect(-W / 2 + 4, -H / 2 + 4, W - 8, H - 8);
+    }
+
+    // Título
     adicionar(scene.add.text(0, -H / 2 + 22, "CONFIGURAÇÕES", {
-        fontFamily: "Courier New",
-        fontSize: "20px",
-        fill: "#c89733",
-        fontStyle: "bold"
+        fontFamily: "Courier New", fontSize: "20px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(0.5));
 
+    // Seção VÍDEO
+    adicionar(scene.add.text(0, -H / 2 + 55, "VÍDEO", {
+        fontFamily: "Courier New", fontSize: "14px", fill: "#c89733", fontStyle: "bold"
+    }).setOrigin(0.5));
+
+    let yPos = -H / 2 + 75;
+
+    // Helper: cria toggle (label + caixa com LIGADO/DESLIGADO)
+    function criarToggle(label, y, getter, setter, drawFn) {
+        adicionar(scene.add.text(-W / 2 + 24, y, label, {
+            fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
+        }).setOrigin(0, 0.5));
+
+        const valueText = adicionar(scene.add.text(W / 2 - 24, y, getter() ? "LIGADO" : "DESLIGADO", {
+            fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
+        }).setOrigin(1, 0.5));
+
+        const box = adicionar(scene.add.graphics());
+        drawFn(box, y, getter());
+
+        const hit = adicionar(scene.add.rectangle(W / 2 - 48, y, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+        hit.on('pointerover', function () { drawFn(box, y, true); });
+        hit.on('pointerout', function () { drawFn(box, y, getter()); });
+        hit.on('pointerdown', function () {
+            const novo = !getter();
+            setter(novo);
+            valueText.setText(novo ? "LIGADO" : "DESLIGADO");
+            drawFn(box, y, novo);
+        });
+    }
+
     // Tela cheia
-    adicionar(scene.add.text(-W / 2 + 24, -55, "TELA CHEIA", {
+    criarToggle("TELA CHEIA", yPos,
+        () => SettingsManager.get('fullscreen'),
+        (v) => SettingsManager.applyFullscreen(v),
+        function(box, y, ativo) {
+            box.clear();
+            box.fillStyle(0x1a1a1a, 1);
+            box.fillRect(W / 2 - 72, y - 8, 48, 16);
+            box.lineStyle(1, ativo ? 0x4a7a4a : 0x333333, 1);
+            box.strokeRect(W / 2 - 72, y - 8, 48, 16);
+            if (ativo) {
+                box.fillStyle(0xc89733, 1);
+                box.fillRect(W / 2 - 70, y - 6, 22, 12);
+            }
+        }
+    );
+
+    // Resolução - usa seta clicável (cicla)
+    yPos += 35;
+    adicionar(scene.add.text(-W / 2 + 24, yPos, "RESOLUÇÃO", {
         fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
     }).setOrigin(0, 0.5));
 
-    const fsValue = adicionar(scene.add.text(W / 2 - 24, -55, SettingsManager.get('fullscreen') ? "LIGADO" : "DESLIGADO", {
-        fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
+    const resOptions = ['1280x720', '1600x900', '1920x1080'];
+    const currentRes = SettingsManager.get('resolution');
+    const resValue = adicionar(scene.add.text(W / 2 - 24, yPos, currentRes, {
+        fontFamily: "Courier New", fontSize: "14px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(1, 0.5));
 
-    const fsBox = adicionar(scene.add.graphics());
-    function desenharFs(ativo) {
-        fsBox.clear();
-        fsBox.fillStyle(0x1a1a1a, 1);
-        fsBox.fillRect(W / 2 - 72, -63, 48, 16);
-        fsBox.lineStyle(1, 0x333333, 1);
-        fsBox.strokeRect(W / 2 - 72, -63, 48, 16);
-        if (ativo) {
-            fsBox.fillStyle(0xc89733, 1);
-            fsBox.fillRect(W / 2 - 70, -61, 22, 12);
-        }
-    }
-    desenharFs(SettingsManager.get('fullscreen'));
-
-const fsHit = adicionar(scene.add.rectangle(W / 2 - 48, -55, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
-    fsHit.on('pointerover', function () { fsBox.fillStyle(0x2a2a2a, 1); fsBox.fillRect(W / 2 - 72, -63, 48, 16); fsBox.lineStyle(1, 0x555555, 1); fsBox.strokeRect(W / 2 - 72, -63, 48, 16); });
-    fsHit.on('pointerout', function () { desenharFs(SettingsManager.get('fullscreen')); });
-    fsHit.on('pointerdown', function () {
-        const novo = !SettingsManager.get('fullscreen');
-        SettingsManager.applyFullscreen(novo);
-        fsValue.setText(novo ? "LIGADO" : "DESLIGADO");
-        desenharFs(novo);
+    const resHit = adicionar(scene.add.rectangle(W / 2 - 48, yPos, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+    let resIndex = resOptions.indexOf(currentRes);
+    resHit.on('pointerdown', function () {
+        resIndex = (resIndex + 1) % resOptions.length;
+        const novo = resOptions[resIndex];
+        SettingsManager.setResolution(novo);
+        resValue.setText(novo);
     });
 
-    // Volume
-    adicionar(scene.add.text(-W / 2 + 24, -15, "VOLUME", {
+    // Brilho (slider)
+    yPos += 35;
+    adicionar(scene.add.text(-W / 2 + 24, yPos, "BRILHO", {
         fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
     }).setOrigin(0, 0.5));
 
-    const volValue = adicionar(scene.add.text(W / 2 - 24, -15, Math.round(SettingsManager.get('volume') * 100) + "%", {
+    const brightValue = adicionar(scene.add.text(W / 2 - 24, yPos, Math.round(SettingsManager.get('brightness') * 100) + "%", {
         fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(1, 0.5));
 
-    const volBg = adicionar(scene.add.graphics());
-    const barX = -W / 2 + 24;
-    const barW = 170;
-    const barY = -4;
-    volBg.fillStyle(0x1a1a1a, 1);
-    volBg.fillRect(barX, barY, barW, 8);
-    volBg.lineStyle(1, 0x333333, 1);
-    volBg.strokeRect(barX, barY, barW, 8);
+    const brightBg = adicionar(scene.add.graphics());
+    const brightBarX = -W / 2 + 24;
+    const brightBarW = 170;
+    const brightBarY = yPos + 8;
+    brightBg.fillStyle(0x1a1a1a, 1);
+    brightBg.fillRect(brightBarX, brightBarY, brightBarW, 8);
+    brightBg.lineStyle(1, 0x333333, 1);
+    brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8);
 
-    const volFill = adicionar(scene.add.graphics());
-    function desenharVolume(pct) {
+    const brightFill = adicionar(scene.add.graphics());
+    function desenharBrilho(pct) {
         const p = Math.max(0, Math.min(1, pct));
-        volFill.clear();
-        volFill.fillStyle(0xc89733, 1);
-        volFill.fillRect(barX + 1, barY + 1, Math.floor((barW - 2) * p), 6);
-        volValue.setText(Math.round(p * 100) + "%");
+        brightFill.clear();
+        brightFill.fillStyle(0xc89733, 1);
+        brightFill.fillRect(brightBarX + 1, brightBarY + 1, Math.floor((brightBarW - 2) * p), 6);
+        brightValue.setText(Math.round(p * 100) + "%");
     }
-    desenharVolume(SettingsManager.get('volume'));
+    desenharBrilho((SettingsManager.get('brightness') - 0.3) / 1.2);
 
-const volHit = adicionar(scene.add.rectangle(barX + barW / 2, barY + 4, barW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
-    function atualizarVolume(pointer) {
-        const localX = pointer.x - pauseMenu.x - barX;
-        const pct = Phaser.Math.Clamp(localX / barW, 0, 1);
-        SettingsManager.setVolume(pct);
-        desenharVolume(pct);
+    const brightHit = adicionar(scene.add.rectangle(brightBarX + brightBarW / 2, brightBarY + 4, brightBarW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+    function atualizarBrilho(pointer) {
+        const localX = pointer.x - pauseMenu.x - brightBarX;
+        const pct = Phaser.Math.Clamp(localX / brightBarW, 0, 1);
+        const brightness = 0.3 + pct * 1.2;
+        SettingsManager.setBrightness(brightness);
+        desenharBrilho(pct);
     }
-    volHit.on('pointerover', function () { volBg.lineStyle(2, 0x555555, 1); volBg.strokeRect(barX, barY, barW, 8); });
-    volHit.on('pointerout', function () { volBg.lineStyle(1, 0x333333, 1); volBg.strokeRect(barX, barY, barW, 8); });
-    volHit.on('pointerdown', function (pointer) { atualizarVolume(pointer); });
-    volHit.on('pointermove', function (pointer) {
-        if (pointer.isDown) atualizarVolume(pointer);
-    });
+    brightHit.on('pointerover', function () { brightBg.lineStyle(2, 0x555555, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); });
+    brightHit.on('pointerout', function () { brightBg.lineStyle(1, 0x333333, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); });
+    brightHit.on('pointerdown', function (pointer) { atualizarBrilho(pointer); });
+    brightHit.on('pointermove', function (pointer) { if (pointer.isDown) atualizarBrilho(pointer); });
 
-    // FPS
-    adicionar(scene.add.text(-W / 2 + 24, 32, "MOSTRAR FPS", {
-        fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
-    }).setOrigin(0, 0.5));
-
-    const fpsValue = adicionar(scene.add.text(W / 2 - 24, 32, SettingsManager.get('showFps') ? "LIGADO" : "DESLIGADO", {
-        fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
-    }).setOrigin(1, 0.5));
-
-    const fpsBox = adicionar(scene.add.graphics());
-    function desenharFps(ativo) {
-        fpsBox.clear();
-        fpsBox.fillStyle(0x1a1a1a, 1);
-        fpsBox.fillRect(W / 2 - 72, 24, 48, 16);
-        fpsBox.lineStyle(1, 0x333333, 1);
-        fpsBox.strokeRect(W / 2 - 72, 24, 48, 16);
-        if (ativo) {
-            fpsBox.fillStyle(0xc89733, 1);
-            fpsBox.fillRect(W / 2 - 70, 26, 22, 12);
+    // Mostrar FPS
+    yPos += 45;
+    criarToggle("MOSTRAR FPS", yPos,
+        () => SettingsManager.get('showFps'),
+        (v) => SettingsManager.applyShowFps(v),
+        function(box, y, ativo) {
+            box.clear();
+            box.fillStyle(0x1a1a1a, 1);
+            box.fillRect(W / 2 - 72, y - 8, 48, 16);
+            box.lineStyle(1, ativo ? 0x4a7a4a : 0x333333, 1);
+            box.strokeRect(W / 2 - 72, y - 8, 48, 16);
+            if (ativo) {
+                box.fillStyle(0xc89733, 1);
+                box.fillRect(W / 2 - 70, y - 6, 22, 12);
+            }
         }
-    }
-    desenharFps(SettingsManager.get('showFps'));
+    );
 
-const fpsHit = adicionar(scene.add.rectangle(W / 2 - 48, 32, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
-    fpsHit.on('pointerover', function () { fpsBox.fillStyle(0x2a2a2a, 1); fpsBox.fillRect(W / 2 - 72, 24, 48, 16); fpsBox.lineStyle(1, 0x555555, 1); fpsBox.strokeRect(W / 2 - 72, 24, 48, 16); });
-    fpsHit.on('pointerout', function () { desenharFps(SettingsManager.get('showFps')); });
-    fpsHit.on('pointerdown', function () {
-        const novo = !SettingsManager.get('showFps');
-        SettingsManager.applyShowFps(novo);
-        fpsValue.setText(novo ? "LIGADO" : "DESLIGADO");
-        desenharFps(novo);
-    });
+    // Seção ÁUDIO
+    yPos += 40;
+    adicionar(scene.add.text(0, yPos, "ÁUDIO", {
+        fontFamily: "Courier New", fontSize: "14px", fill: "#c89733", fontStyle: "bold"
+    }).setOrigin(0.5));
+
+    // Helper: cria slider de volume
+    function criarSlider(label, y, getter, setter) {
+        adicionar(scene.add.text(-W / 2 + 24, y, label, {
+            fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
+        }).setOrigin(0, 0.5));
+
+        const valueText = adicionar(scene.add.text(W / 2 - 24, y, Math.round(getter() * 100) + "%", {
+            fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
+        }).setOrigin(1, 0.5));
+
+        const bg = adicionar(scene.add.graphics());
+        const barX = -W / 2 + 24;
+        const barW = 170;
+        const barY = y + 8;
+        bg.fillStyle(0x1a1a1a, 1);
+        bg.fillRect(barX, barY, barW, 8);
+        bg.lineStyle(1, 0x333333, 1);
+        bg.strokeRect(barX, barY, barW, 8);
+
+        const fill = adicionar(scene.add.graphics());
+        function desenhar(pct) {
+            const p = Math.max(0, Math.min(1, pct));
+            fill.clear();
+            fill.fillStyle(0xc89733, 1);
+            fill.fillRect(barX + 1, barY + 1, Math.floor((barW - 2) * p), 6);
+            valueText.setText(Math.round(p * 100) + "%");
+        }
+        desenhar(getter());
+
+        const hit = adicionar(scene.add.rectangle(barX + barW / 2, barY + 4, barW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+        function atualizar(pointer) {
+            const localX = pointer.x - pauseMenu.x - barX;
+            const pct = Phaser.Math.Clamp(localX / barW, 0, 1);
+            setter(pct);
+            desenhar(pct);
+        }
+        hit.on('pointerover', function () { bg.lineStyle(2, 0x555555, 1); bg.strokeRect(barX, barY, barW, 8); });
+        hit.on('pointerout', function () { bg.lineStyle(1, 0x333333, 1); bg.strokeRect(barX, barY, barW, 8); });
+        hit.on('pointerdown', function (pointer) { atualizar(pointer); });
+        hit.on('pointermove', function (pointer) { if (pointer.isDown) atualizar(pointer); });
+    }
+
+    // Volume Geral
+    yPos += 30;
+    criarSlider("VOLUME GERAL", yPos,
+        () => SettingsManager.get('masterVolume'),
+        (v) => SettingsManager.setMasterVolume(v)
+    );
+
+    // Volume Música
+    yPos += 35;
+    criarSlider("MÚSICA", yPos,
+        () => SettingsManager.get('musicVolume'),
+        (v) => SettingsManager.setMusicVolume(v)
+    );
+
+    // Volume Efeitos
+    yPos += 35;
+    criarSlider("EFEITOS", yPos,
+        () => SettingsManager.get('sfxVolume'),
+        (v) => SettingsManager.setSfxVolume(v)
+    );
+
+    // Seção JOGO
+    yPos += 40;
+    adicionar(scene.add.text(0, yPos, "JOGO", {
+        fontFamily: "Courier New", fontSize: "14px", fill: "#c89733", fontStyle: "bold"
+    }).setOrigin(0.5));
+
+    // Screen Shake
+    yPos += 30;
+    criarToggle("SCREEN SHAKE", yPos,
+        () => SettingsManager.get('screenShake'),
+        (v) => SettingsManager.setScreenShake(v),
+        function(box, y, ativo) {
+            box.clear();
+            box.fillStyle(0x1a1a1a, 1);
+            box.fillRect(W / 2 - 72, y - 8, 48, 16);
+            box.lineStyle(1, ativo ? 0x4a7a4a : 0x333333, 1);
+            box.strokeRect(W / 2 - 72, y - 8, 48, 16);
+            if (ativo) {
+                box.fillStyle(0xc89733, 1);
+                box.fillRect(W / 2 - 70, y - 6, 22, 12);
+            }
+        }
+    );
 
     // Voltar
-    const voltar = adicionar(scene.add.text(0, H / 2 - 26, "VOLTAR [ESC]", {
+    yPos += 45;
+    const voltar = adicionar(scene.add.text(0, yPos, "VOLTAR [ESC]", {
         fontFamily: "Courier New", fontSize: "15px", fill: "#888888", fontStyle: "bold"
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }));
     voltar.on('pointerdown', closePauseConfig);

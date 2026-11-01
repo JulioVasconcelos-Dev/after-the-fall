@@ -49,6 +49,12 @@ ipcMain.on("set-fullscreen", (event, enabled) => {
     }
 });
 
+ipcMain.on("close-app", () => {
+    if (mainWindow) {
+        mainWindow.close();
+    }
+});
+
 app.whenReady().then(() => {
     console.log("Electron pronto");
     createWindow();
