@@ -238,3 +238,16 @@
 [28/06]
     (20:04) Orbes de almas adicionadas
     (20:08) Orbes melhoradas
+
+[01/11]
+    (22:13) Reformulação do inventário e sistema de progressão
+        -> InventarioManager unificado: itens, almas e progressão em fonte única
+        -> Progressão linear de 5 níveis para Arma, Vida e Stamina gastando almas
+        -> Cada nó de progressão tem descrição e lore próprios
+        -> ITEM_DATA expandido com descrição, lore, ícone e limite de pilha
+        -> Overlay do inventário redesenhado em pixel art (fonte Press Start 2P)
+        -> Navegação por teclado: TAB alterna abas, setas navegam, ENTER confirma
+        -> Tooltips com descrição prática e lore de cada item
+        -> Novos ícones de progressão em assets/ui (placeholders SVG)
+        -> SaveManager sincronizado com itens, almas e bônus de progressão
+        -> Testes de progressão adicionados e suíte completa atualizada

@@ -1,588 +1,697 @@
 // ============================================================
-// INVENTÁRIO NOVO — After The Fall
-// Como usar:
-//   1. Substitua as variáveis globais do inventário pelas abaixo
-//   2. Dentro de create(), troque o bloco do inventário antigo
-//      pela chamada: criarInventario(this);
-//   3. As funções collectItem, updateInventoryText e
-//      inventoryKey já estão cobertas aqui — apague as antigas.
+// INVENTÁRIO VIEW — Overlay HTML pixel art
+// Consome InventarioManager, não tem estado próprio
 // ============================================================
 
-// ── Variáveis globais (substitua/adicione no topo do seu arquivo) ──────────
-let inventory = [];          // { name, key, qty } por item
-let inventoryOpen = false;
+let invDOM = null;
+let invTooltipDOM = null;
+let abaAtiva = 'arma'; // 'arma' | 'vida' | 'stamina'
+let nodoSelecionado = { categoria: 'arma', index: 0 };
+
+// Globais compartilhadas com main.js e cenas
 let inventoryKey;
-let inventoryContainer;
+let inventoryOpen = false;
 
-// Arma
+// Espelhos legados (SaveManager, Enemy, Boss e debug usam estas globais)
+let inventory = [];
+let souls = 0;
 let weaponDamage = 25;
-let weaponUpgradeCost = 100; // almas necessárias para upar
 let weaponLevel = 1;
-
-// Almas
-let souls = 0;               // incremente souls++ ao matar inimigos
-
+let weaponUpgradeCost = 100;
 let hpLevel = 1;
 let hpMax = 100;
 let hpUpgradeCost = 80;
-
 let spLevel = 1;
 let spMax = 100;
 let spUpgradeCost = 60;
 
-
-// Imagens dos itens em base64 (já com fundo removido)
-const ITEM_IMAGES = {
-    "cruz": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAADrklEQVR42u2bv2slVRTHP+f+mMnLKmIaOy0sdkHRTrCL4hYBK0ux8g8QC7EwtoZgJ9hZu1iIjWWaWGbZwrBZYqEQVixcWFglJHlzfxyLl5m8SWLhW8hE7pzq8njv3jnf+Z5z7vnxRFUpWQyFywjACMAIwAhA0eKGOFRE9Jv1D7n9ygoA7378NXuPTlBVKYIBnoqXnzti5/4+O/f3+eDtW8O8iaEAkAqcVngMNoMxhqqy5QAQm4CqknNGBbImTkIqyQkasswUFgVUMEpJAGSMziivAlmULJTLAFMeAwq/B3hvqWyNtRYVEDvBeCkHgBACOUdSmplBykekoGX5gKhnYc+oICWZQF17KlvjvUcFnHPUtSsHgOl0SoyREAIqEFPguInjReh/w4Dt7e3ucXPOGGMwxpBzvqjq3OciwtraGq++YLDuzARWVp7hxedrqqrSra0t2kKtiHBZ0bb9vD27ldXV1f/sSmSRqrCI6MGdTxCZnaeqPUWdc8QYT0OeJ4TQA+Pe7n7v++1695cDnHM0TXNhn3kw2rUxhpQSIsIXP+4vlE4vxICH337K3d0HiAg5Z0Sk97DW2i7EnVcihIBzlx/72s2XsNb2GHMZG1rA2rNFhM/kCk3A1RVLS0uICCmljoatYvNv11rbU9h7f8Fk2nVKCWvtv7HugjnM/355efnqAJiGhpOTk6diQKu0Clg5XasuzICjo6PFahOjD1hANjY2uHNAp5j3vkffEALe+7n1s7Mrb0psbm7y0Xvv8NatZQ4PD1GBx3894fudP/lp7yHr6+vcmNvnRm8f3+1jrZ2x6fT8jTe5OgY8rVgxuv3l+zx6/AQV+O3gDz7/7mdCKUVRMKSWzgP3Zge5Ck8mNZWtMcbMnKC1TCZVOQAcH09p0rRzgikljo+bsmqC16UwNVA6XOPEz5mAlJYOB6KGnglMp7EsE7DtJUoYVAZhgHEWI74rijpX4VxBRdEclZCbLl+IsSFGLcsEep0hqsFMYJjusAhurg9gXURKao2pCk2b5SlozOjYGisoCogo3lSoKiqQ1KOmIABUhZCbWTUHsBKQXJQJ9KMApc0HtEXRjhEZvCkIgJwhauiiwKy6XJgJ2FP3M/SIzDBOEEVEz7LBaAYrjQ0TBrFEPWuoeKuDzQeMw9LXIhkax+QKH5Qs0ATOTYiUBoAhd28+2UAebFh+qGlxlF//XuKN12+yu/c7X/1wjzgQADLUHyfPzxPN5wZFAFD4PWAEYARgBGAE4HrIP0khMOCQV27YAAAAAElFTkSuQmCC",
-    "agua_benta": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAABUklEQVR42u2b3RHBQBSF7xrviQpEBzpQiwYkHRgdUIFadKADUQEasB7MNcOQCZvdbOQ7bwYZ8+2Zc392GGut9FkD6bkAAAAAAAAAAAAAAADQVw1//aIxJqohwlprcEBIB6gmy4OIiCyKREREinRUeRLZsfzKOYNt9fuH1YQMaNUBridMFWhZxnUjpNUgTYugP/x8XjulPw5o2gFaDa7z95+7TDdPr5N97lQFNP1xQGxV4JPqnjhV4F8cUI4z04U+gXEYAAAAAFXAh7oyFeIA1wdoL/6YCaR6JnBVUzMADggNoBxn5lN3SAb0YRpsehuMA8gAHAAAAAAAAPH1Aafdff+fzHMvz8UBXekEtZPTqTDW/QB3g03/X+D1rlBVdz/g+y4QB4TKAE3t0Sx/mwl1pz1f6Y8DQu8DQs/5OAAAAGi3D/Al+oDYHUAGAAAAAABAh3QDbrtvMiy0OZ4AAAAASUVORK5CYII="
-};
-
-// ── Nomes de exibição por chave de textura ─────────────────────────────────
-const ITEM_NAMES = {
-    "cruz":       "Cruz Sagrada",
-    "agua_benta": "Água Benta"
-};
-
-const ITEM_DESCRIPTIONS = {
-    "cruz": "Item sagrado. Ao ser usado, restaura parte da vida do jogador.",
-    "agua_benta": "Frasco abençoado. Pode ser arremessado contra inimigos."
-};
-
-// Cor de destaque por item
-const ITEM_COLORS = {
-    "cruz":       { border: 0xc89733, hex: "#c89733" },
-    "agua_benta": { border: 0x2d7fc1, hex: "#6ab4f5" }
-};
-
-// ── DOM overlay do inventário ──────────────────────────────────────────────
-let invDOM = null;   // elemento raiz do inventário HTML
-let invTooltipDOM = null; // descrição do item ao passar o mouse
-
 // ============================================================
-// criarInventario(scene)
-//   Chame no final do create() da sua CenaJogo
+// criarInventario(scene) — chame no create() da CenaJogo
 // ============================================================
 function criarInventario(scene) {
-    inventoryKey = scene.input.keyboard.addKey(
-        Phaser.Input.Keyboard.KeyCodes.E
-    );
+    // Evita duplicar overlay/listeners se a cena reiniciar
+    if (invDOM && invDOM.parentNode) {
+        invDOM.parentNode.removeChild(invDOM);
+        invDOM = null;
+    }
+    if (invTooltipDOM && invTooltipDOM.parentNode) {
+        invTooltipDOM.parentNode.removeChild(invTooltipDOM);
+        invTooltipDOM = null;
+    }
 
-    // Cria o overlay HTML por cima do canvas do Phaser
-    invDOM = document.createElement("div");
-    invDOM.id = "inv-overlay";
+    // Carrega fonte pixel se não carregada
+    if (!document.getElementById('pixel-font')) {
+        const link = document.createElement('link');
+        link.id = 'pixel-font';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap';
+        document.head.appendChild(link);
+    }
+
+    // Tecla E
+    inventoryKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    inventoryOpen = false;
+
+    // Overlay raiz
+    invDOM = document.createElement('div');
+    invDOM.id = 'inv-overlay';
     invDOM.style.cssText = `
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(0,0,0,0.72);
+        background: rgba(0,0,0,0.85);
         z-index: 9999;
         align-items: center;
         justify-content: center;
-        font-family: 'Courier New', monospace;
+        font-family: 'Press Start 2P', 'Courier New', monospace;
+        font-size: 8px;
+        line-height: 1.4;
+        color: #d1d5db;
     `;
 
-invDOM.innerHTML = `
-<div style="
-    background:#0d0f14;
-    border:1px solid #2a2d35;
-    border-radius:16px;
-    width:680px;
-    overflow:hidden;
-    box-shadow:0 0 40px #00000088;
-    font-family:'Courier New',monospace;
-">
-    <div style="display:flex;min-height:380px;">
+    invDOM.innerHTML = `
+    <div id="inv-panel" style="
+        background: #0d0f14;
+        border: 2px solid #c89733;
+        border-radius: 4px;
+        width: 880px;
+        max-width: 95vw;
+        max-height: 90vh;
+        overflow: hidden;
+        box-shadow:
+            0 0 0 1px #000 inset,
+            0 0 40px #000000cc,
+            0 0 0 2px #c8973333 inset;
+        display: flex;
+        flex-direction: column;
+    ">
+        <!-- Header: Almas + Fechar -->
+        <div id="inv-header" style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #1a1c22 0%, #0d0f14 100%);
+            border-bottom: 2px solid #c89733;
+        ">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 10px; color: #b48ef0;">&#128123;</span>
+                <span id="inv-almas-count" style="font-size: 12px; color: #b48ef0; font-weight: bold; letter-spacing: 1px;">0</span>
+                <span style="font-size: 7px; color: #666; text-transform: uppercase; letter-spacing: 1px;">ALMAS</span>
+            </div>
+            <span id="inv-close-hint" style="font-size: 7px; color: #555; letter-spacing: 1px;">[E] FECHAR &bull; [TAB] ABA &bull; [SETAS] NAVEGA &bull; [ENTER] CONFIRMA</span>
+        </div>
 
-        <!-- Coluna esquerda: itens -->
-        <div style="flex:1;padding:20px;border-right:1px solid #1e2028;">
-            <p style="color:#666;font-size:10px;letter-spacing:2px;margin:0 0 14px;text-transform:uppercase;">Itens</p>
-            <div id="inv-slots" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+        <!-- Body: Itens (esquerda) + Progressão (direita) -->
+        <div id="inv-body" style="display: flex; flex: 1; overflow: hidden; min-height: 420px;">
 
-            <p style="color:#666;font-size:10px;letter-spacing:2px;margin:20px 0 10px;text-transform:uppercase;">Vida Máxima</p>
-            <div style="background:#161820;border:1px solid #e2535333;border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;">
-                <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-                    <span style="color:#e05555;font-size:10px;letter-spacing:2px;">❤ VIDA</span>
-                    <span style="color:#e05555;font-size:13px;">Nv. <span id="inv-hp-level">${hpLevel}</span></span>
+            <!-- Coluna Esquerda: ITENS -->
+            <div id="inv-items-col" style="
+                flex: 0 0 280px;
+                padding: 16px;
+                border-right: 2px solid #c8973333;
+                overflow-y: auto;
+                background: #0d0f14;
+            ">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #c8973333;">
+                    <span style="font-size: 7px; color: #c89733; text-transform: uppercase; letter-spacing: 2px;">ITENS</span>
+                    <span id="inv-items-count" style="font-size: 7px; color: #555;">0/20</span>
                 </div>
-                <div style="width:100%;height:6px;background:#1f2130;border-radius:3px;">
-                    <div style="width:100%;height:100%;background:#e05555;border-radius:3px;"></div>
-                </div>
-                <div style="width:100%;display:flex;justify-content:space-between;font-size:10px;color:#555;">
-                    <span>Máx: <span style="color:#e05555;" id="inv-hp-max">${hpMax}</span></span>
-                    <span>Custo: <span id="inv-hp-cost">${hpUpgradeCost}</span> almas</span>
-                </div>
-                <button onclick="uparVida()" style="width:100%;background:#1a1c22;border:1px solid #e2535355;border-radius:8px;padding:8px 0;color:#e05555;font-size:10px;font-family:'Courier New',monospace;letter-spacing:1.5px;cursor:pointer;text-transform:uppercase;">⬆ Upar vida máxima</button>
-                <span id="inv-hp-msg" style="font-size:10px;color:#e05555;min-height:14px;display:block;"></span>
+                <div id="inv-slots" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;"></div>
+                <div id="inv-empty-msg" style="display: none; color: #444; font-size: 7px; text-align: center; margin-top: 20px;">Nenhum item</div>
             </div>
 
-            <p style="color:#666;font-size:10px;letter-spacing:2px;margin:16px 0 10px;text-transform:uppercase;">Stamina Máxima</p>
-            <div style="background:#161820;border:1px solid #3b8bd433;border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;">
-                <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-                    <span style="color:#6ab4f5;font-size:10px;letter-spacing:2px;">⚡ STAMINA</span>
-                    <span style="color:#6ab4f5;font-size:13px;">Nv. <span id="inv-sp-level">${spLevel}</span></span>
+            <!-- Coluna Direita: PROGRESSÃO -->
+            <div id="inv-prog-col" style="
+                flex: 1;
+                padding: 16px;
+                overflow-y: auto;
+                background: #0d0f14;
+                display: flex;
+                flex-direction: column;
+            ">
+                <!-- Abas -->
+                <div id="inv-tabs" style="display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 2px solid #c8973333; padding-bottom: 8px;">
+                    <button class="inv-tab" data-tab="arma" style="flex:1;">ARMA</button>
+                    <button class="inv-tab" data-tab="vida" style="flex:1;">VIDA</button>
+                    <button class="inv-tab" data-tab="stamina" style="flex:1;">STAMINA</button>
                 </div>
-                <div style="width:100%;height:6px;background:#1f2130;border-radius:3px;">
-                    <div style="width:100%;height:100%;background:#3b8bd4;border-radius:3px;"></div>
+
+                <!-- Árvore de nodos -->
+                <div id="inv-tree" style="flex: 1; position: relative; min-height: 300px;"></div>
+
+                <!-- Painel de detalhes do nodo -->
+                <div id="inv-node-detail" style="
+                    margin-top: 16px;
+                    padding: 14px;
+                    background: #161820;
+                    border: 1px solid #c8973333;
+                    border-radius: 4px;
+                    min-height: 100px;
+                ">
+                    <div id="inv-node-title" style="font-size: 8px; color: #c89733; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;"></div>
+                    <div id="inv-node-desc" style="font-size: 7px; color: #aaa; line-height: 1.6; margin-bottom: 8px;"></div>
+                    <div id="inv-node-lore" style="font-size: 6px; color: #666; font-style: italic; line-height: 1.5; margin-bottom: 10px; border-top: 1px solid #c8973311; padding-top: 8px;"></div>
+                    <div id="inv-node-action" style="display: flex; gap: 8px; align-items: center;"></div>
                 </div>
-                <div style="width:100%;display:flex;justify-content:space-between;font-size:10px;color:#555;">
-                    <span>Máx: <span style="color:#6ab4f5;" id="inv-sp-max">${spMax}</span></span>
-                    <span>Custo: <span id="inv-sp-cost">${spUpgradeCost}</span> almas</span>
-                </div>
-                <button onclick="uparStamina()" style="width:100%;background:#1a1c22;border:1px solid #3b8bd455;border-radius:8px;padding:8px 0;color:#6ab4f5;font-size:10px;font-family:'Courier New',monospace;letter-spacing:1.5px;cursor:pointer;text-transform:uppercase;">⬆ Upar stamina máxima</button>
-                <span id="inv-sp-msg" style="font-size:10px;color:#6ab4f5;min-height:14px;display:block;"></span>
             </div>
         </div>
 
-        <!-- Coluna direita: arma + almas -->
-        <div style="width:210px;padding:20px;display:flex;flex-direction:column;gap:0;">
-
-            <div style="flex:1;border-bottom:1px solid #1e2028;padding-bottom:18px;margin-bottom:18px;">
-                <p style="color:#666;font-size:10px;letter-spacing:2px;margin:0 0 10px;text-transform:uppercase;">Arma</p>
-                <div style="background:#161820;border:1px solid #e8c97a33;border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;">
-                    <div style="width:72px;height:72px;background:#1f2130;border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid #e8c97a33;font-size:36px;">⚔️</div>
-                    <span style="font-size:11px;color:#e8c97a;text-align:center;letter-spacing:0.5px;line-height:1.5;">A Palavra<br>de Deus</span>
-                    <div style="display:flex;gap:8px;align-items:center;">
-                        <span style="font-size:10px;color:#555;">Dano:</span>
-                        <span id="inv-dano" style="font-size:12px;color:#e8c97a;">${weaponDamage}</span>
-                        <span style="font-size:10px;color:#555;">· Nv.</span>
-                        <span id="inv-nivel" style="font-size:12px;color:#e8c97a;">${weaponLevel}</span>
-                    </div>
-                    <button id="inv-btn-upar" onclick="uparArma()" style="width:100%;background:#1a1c22;border:1px solid #e8c97a55;border-radius:8px;padding:8px 0;color:#e8c97a;font-size:10px;font-family:'Courier New',monospace;letter-spacing:1.5px;cursor:pointer;text-transform:uppercase;">⬆ Upar (${weaponUpgradeCost} almas)</button>
-                    <span id="inv-upar-msg" style="font-size:10px;color:#e05555;min-height:14px;display:block;"></span>
-                </div>
-            </div>
-
-            <div>
-                <p style="color:#666;font-size:10px;letter-spacing:2px;margin:0 0 10px;text-transform:uppercase;">Almas</p>
-                <div style="background:#161820;border:1px solid #b48ef033;border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:6px;">
-                    <span style="font-size:26px;">👻</span>
-                    <span id="inv-almas" style="font-size:30px;font-weight:500;color:#b48ef0;letter-spacing:3px;line-height:1;">${souls}</span>
-                    <span style="font-size:9px;color:#555;letter-spacing:2px;text-transform:uppercase;">almas coletadas</span>
-                </div>
-            </div>
-
+        <!-- Footer -->
+        <div style="
+            padding: 8px 16px;
+            border-top: 1px solid #c8973333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 6px;
+            color: #444;
+            letter-spacing: 1px;
+        ">
+            <span>AFTER THE FALL</span>
+            <span id="inv-version">v1.0</span>
         </div>
     </div>
-
-    <div style="border-top:1px solid #1e2028;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:10px;color:#383c44;letter-spacing:2px;">[ E ] fechar</span>
-        <span style="font-size:10px;color:#383c44;letter-spacing:2px;">AFTER THE FALL</span>
-    </div>
-</div>
-`;
+    `;
 
     document.body.appendChild(invDOM);
-    invTooltipDOM = document.createElement("div");
-    invTooltipDOM.id = "inv-tooltip";
+
+    // Tooltip
+    invTooltipDOM = document.createElement('div');
+    invTooltipDOM.id = 'inv-tooltip';
     invTooltipDOM.style.cssText = `
         display: none;
         position: fixed;
-        max-width: 240px;
-        background: rgba(8, 10, 14, 0.96);
-        border: 1px solid #c8973355;
-        border-radius: 8px;
+        max-width: 260px;
+        background: rgba(8, 10, 14, 0.98);
+        border: 2px solid #c89733;
+        border-radius: 4px;
         padding: 10px 12px;
         color: #d1d5db;
-        font-family: 'Courier New', monospace;
-        font-size: 11px;
+        font-family: 'Press Start 2P', 'Courier New', monospace;
+        font-size: 7px;
         line-height: 1.5;
         z-index: 10000;
         pointer-events: none;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.6);
     `;
-
     document.body.appendChild(invTooltipDOM);
 
-    // Fecha clicando no fundo escuro
-    invDOM.addEventListener("click", function(e) {
+    _setupEventListeners();
+    _setupKeyboardNav();
+}
+
+// ============================================================
+// Event Listeners (mouse/touch)
+// ============================================================
+function _setupEventListeners() {
+    invDOM.addEventListener('click', (e) => {
         if (e.target === invDOM) fecharInventario();
+    });
+
+    invDOM.querySelectorAll('.inv-tab').forEach(btn => {
+        btn.addEventListener('click', () => trocarAba(btn.dataset.tab));
+    });
+
+    invDOM.addEventListener('mouseover', (e) => {
+        const slot = e.target.closest && e.target.closest('.inv-slot');
+        if (slot) mostrarTooltipItem(e, slot.dataset.key, slot.dataset.qty);
+    });
+    invDOM.addEventListener('mousemove', (e) => {
+        if (invTooltipDOM.style.display === 'block') moverTooltip(e);
+    });
+    invDOM.addEventListener('mouseout', (e) => {
+        if (!e.relatedTarget || !(e.relatedTarget.closest && e.relatedTarget.closest('.inv-slot'))) esconderTooltip();
+    });
+
+    invDOM.addEventListener('click', (e) => {
+        const nodo = e.target.closest && e.target.closest('.inv-nodo');
+        if (nodo) selecionarNodo(nodo.dataset.cat, parseInt(nodo.dataset.idx, 10));
     });
 }
 
 // ============================================================
-// Abre / fecha o inventário
+// Navegação por Teclado
+// ============================================================
+function _setupKeyboardNav() {
+    if (window.__invKeyboardNavInstalado) return;
+    window.__invKeyboardNavInstalado = true;
+    document.addEventListener('keydown', (e) => {
+        if (!inventoryOpen) return;
+
+        const info = InventarioManager.getProgressaoInfo();
+        const catInfo = info[abaAtiva];
+        const maxIdx = catInfo.nodos.length - 1;
+
+        switch (e.key) {
+            case 'Tab': {
+                e.preventDefault();
+                const tabs = ['arma', 'vida', 'stamina'];
+                const next = tabs[(tabs.indexOf(abaAtiva) + (e.shiftKey ? -1 : 1) + 3) % 3];
+                trocarAba(next);
+                break;
+            }
+            case 'ArrowUp':
+            case 'w':
+            case 'W':
+                e.preventDefault();
+                if (nodoSelecionado.index > 0) selecionarNodo(abaAtiva, nodoSelecionado.index - 1);
+                break;
+            case 'ArrowDown':
+            case 's':
+            case 'S':
+                e.preventDefault();
+                if (nodoSelecionado.index < maxIdx) selecionarNodo(abaAtiva, nodoSelecionado.index + 1);
+                break;
+            case 'Enter':
+            case ' ': {
+                e.preventDefault();
+                const nodo = catInfo.nodos[nodoSelecionado.index];
+                if (nodo && !nodo.desbloqueado && nodo.nivel > 1) _tentarUpar(abaAtiva);
+                break;
+            }
+            case 'Escape':
+                fecharInventario();
+                break;
+        }
+    });
+}
+
+// ============================================================
+// Abrir / Fechar
 // ============================================================
 function abrirInventario() {
     inventoryOpen = true;
-    invDOM.style.display = "flex";
-    renderizarSlots();
-
-    // Garante sincronização com SaveManager antes de renderizar
-    if (typeof SaveManager !== "undefined" && SaveManager.estadoAtual) {
-        souls = Math.max(0, souls, SaveManager.estadoAtual.souls ?? 0);
-        SaveManager.estadoAtual.souls = souls;
-        weaponLevel = SaveManager.estadoAtual.weaponLevel ?? weaponLevel;
-        weaponDamage = SaveManager.estadoAtual.weaponDamage ?? weaponDamage;
-        weaponUpgradeCost = SaveManager.estadoAtual.weaponUpgradeCost ?? weaponUpgradeCost;
-        hpLevel = SaveManager.estadoAtual.hpLevel ?? hpLevel;
-        hpMax = SaveManager.estadoAtual.hpMax ?? hpMax;
-        hpUpgradeCost = SaveManager.estadoAtual.hpUpgradeCost ?? hpUpgradeCost;
-        spLevel = SaveManager.estadoAtual.spLevel ?? spLevel;
-        spMax = SaveManager.estadoAtual.spMax ?? spMax;
-        spUpgradeCost = SaveManager.estadoAtual.spUpgradeCost ?? spUpgradeCost;
-    }
-
-    atualizarPainelArma();
-    atualizarPainelAtributos();
+    if (!invDOM) return;
+    invDOM.style.display = 'flex';
+    renderizarItens();
+    renderizarArvore();
+    atualizarAlmas();
+    trocarAba('arma');
 }
 
 function fecharInventario() {
     inventoryOpen = false;
-    invDOM.style.display = "none";
-    esconderDescricaoItem();
-}
-
-function mostrarDescricaoItem(event, itemKey) {
-    if (!invTooltipDOM) return;
-
-    let nome = ITEM_NAMES[itemKey] || itemKey;
-    let descricao = ITEM_DESCRIPTIONS[itemKey] || "Sem descrição.";
-
-    invTooltipDOM.innerHTML = `
-        <div style="color:#ffcc66;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">
-            ${nome}
-        </div>
-        <div>
-            ${descricao}
-        </div>
-    `;
-
-    invTooltipDOM.style.display = "block";
-    moverDescricaoItem(event);
-}
-
-function moverDescricaoItem(event) {
-    if (!invTooltipDOM) return;
-
-    invTooltipDOM.style.left = (event.clientX + 16) + "px";
-    invTooltipDOM.style.top = (event.clientY + 16) + "px";
-}
-
-function esconderDescricaoItem() {
-    if (!invTooltipDOM) return;
-
-    invTooltipDOM.style.display = "none";
+    if (invDOM) invDOM.style.display = 'none';
+    esconderTooltip();
 }
 
 // ============================================================
-// Renderiza os slots de item
+// Renderização: ITENS
 // ============================================================
-function renderizarSlots() {
-    let container = document.getElementById("inv-slots");
+function renderizarItens() {
+    const container = document.getElementById('inv-slots');
+    const emptyMsg = document.getElementById('inv-empty-msg');
+    const countEl = document.getElementById('inv-items-count');
     if (!container) return;
 
-    container.innerHTML = "";
+    const agrupado = InventarioManager.getItensAgrupados();
+    const chaves = Object.keys(agrupado);
+    const totalSlots = Object.values(agrupado).reduce((a, b) => a + b, 0);
 
-    // Agrupa por chave de textura
-    let agrupado = {};
-    inventory.forEach(function(itemKey) {
-        agrupado[itemKey] = (agrupado[itemKey] || 0) + 1;
-    });
-
-    let chaves = Object.keys(agrupado);
+    container.innerHTML = '';
 
     if (chaves.length === 0) {
-        container.innerHTML = `<p style="color:#444;font-size:12px;grid-column:span 2;text-align:center;margin-top:20px;">Nenhum item</p>`;
+        if (emptyMsg) emptyMsg.style.display = 'block';
+        if (countEl) countEl.textContent = '0/20';
         return;
     }
+    if (emptyMsg) emptyMsg.style.display = 'none';
+    if (countEl) countEl.textContent = `${totalSlots}/20`;
 
-    chaves.forEach(function(key) {
-        let qty       = agrupado[key];
-        let nome      = ITEM_NAMES[key]      || key;
-        let imgSrc    = ITEM_IMAGES[key]     || "";
-        let cor       = ITEM_COLORS[key]     || { border: 0x888888, hex: "#888888" };
+    chaves.forEach(key => {
+        const qty = agrupado[key];
+        const data = ITEM_DATA[key];
+        if (!data) return;
 
-        let slot = document.createElement("div");
+        const isArma = key === 'espada';
+        const slot = document.createElement('div');
+        slot.className = 'inv-slot';
+        slot.dataset.key = key;
+        slot.dataset.qty = qty;
         slot.style.cssText = `
-            background:#161820;
-            border:1px solid ${cor.hex}55;
-            border-radius:10px;
-            padding:14px;
-            display:flex;
-            flex-direction:column;
-            align-items:center;
-            gap:8px;
-            position:relative;
+            background: #161820;
+            border: 2px solid ${isArma ? '#c89733' : '#333'};
+            border-radius: 4px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: transform 0.08s, border-color 0.08s, box-shadow 0.08s;
         `;
 
+        const iconSrc = _getIconSrc(data.icon);
         slot.innerHTML = `
-            <div style="width:64px;height:64px;background:#1f2130;border-radius:8px;display:flex;align-items:center;justify-content:center;border:1px solid ${cor.hex}33;">
-                <img src="${imgSrc}" style="width:52px;height:52px;image-rendering:pixelated;" alt="${nome}">
+            <div style="width: 40px; height: 40px; background: #1f2130; border: 1px solid #333; border-radius: 2px; display: flex; align-items: center; justify-content: center; position: relative;">
+                <img src="${iconSrc}" style="width: 32px; height: 32px; image-rendering: pixelated;" alt="${data.name}">
+                ${qty > 1 ? `<span style="position: absolute; bottom: -6px; right: -6px; background: #0d0f14; border: 1px solid #c89733; border-radius: 2px; padding: 0 4px; font-size: 6px; color: #c89733;">x${qty}</span>` : ''}
             </div>
-            <span style="font-size:11px;color:${cor.hex};text-align:center;">${nome}</span>
-            <div style="position:absolute;top:7px;right:7px;background:#0d0f14;border:1px solid ${cor.hex}44;border-radius:4px;padding:1px 5px;">
-                <span style="font-size:10px;color:${cor.hex};">x${qty}</span>
-            </div>
+            <span style="font-size: 7px; color: ${isArma ? '#c89733' : '#aaa'}; text-align: center; text-transform: uppercase; letter-spacing: 0.5px;">${data.name}</span>
         `;
 
-        slot.addEventListener("mouseenter", function(event) {
-            mostrarDescricaoItem(event, key);
+        slot.addEventListener('mouseenter', () => {
+            slot.style.transform = 'scale(1.03)';
+            slot.style.borderColor = '#c89733';
+            slot.style.boxShadow = '0 0 12px #c8973344';
         });
-
-        slot.addEventListener("mousemove", function(event) {
-            moverDescricaoItem(event);
-        });
-
-        slot.addEventListener("mouseleave", function() {
-            esconderDescricaoItem();
+        slot.addEventListener('mouseleave', () => {
+            slot.style.transform = 'scale(1)';
+            slot.style.borderColor = isArma ? '#c89733' : '#333';
+            slot.style.boxShadow = 'none';
         });
 
         container.appendChild(slot);
     });
 }
 
-function atualizarPainelArma() {
-    let elDano  = document.getElementById("inv-dano");
-    let elNivel = document.getElementById("inv-nivel");
-    let elBtn   = document.getElementById("inv-btn-upar");
-    let elMsg   = document.getElementById("inv-upar-msg");
-
-    if (elDano)  elDano.textContent  = weaponDamage;
-    if (elNivel) elNivel.textContent = weaponLevel;
-    if (elBtn)   elBtn.textContent   = `⬆ Upar (${weaponUpgradeCost} almas)`;
-    if (elMsg)   elMsg.textContent   = "";
-}
-
-function atualizarPainelAtributos() {
-    let elHpLevel = document.getElementById("inv-hp-level");
-    let elHpMax = document.getElementById("inv-hp-max");
-    let elHpCost = document.getElementById("inv-hp-cost");
-
-    let elSpLevel = document.getElementById("inv-sp-level");
-    let elSpMax = document.getElementById("inv-sp-max");
-    let elSpCost = document.getElementById("inv-sp-cost");
-
-    let elAlmas = document.getElementById("inv-almas");
-    let elDano = document.getElementById("inv-dano");
-    let elNivel = document.getElementById("inv-nivel");
-
-    if (elHpLevel) elHpLevel.textContent = hpLevel;
-    if (elHpMax) elHpMax.textContent = hpMax;
-    if (elHpCost) elHpCost.textContent = hpUpgradeCost;
-
-    if (elSpLevel) elSpLevel.textContent = spLevel;
-    if (elSpMax) elSpMax.textContent = spMax;
-    if (elSpCost) elSpCost.textContent = spUpgradeCost;
-
-    if (elAlmas) elAlmas.textContent = souls;
-    if (elDano) elDano.textContent = weaponDamage;
-    if (elNivel) elNivel.textContent = weaponLevel;
-
-    // Trava botões no nível máximo
-    let btnHp = document.querySelector("button[onclick='uparVida()']");
-    let btnSp = document.querySelector("button[onclick='uparStamina()']");
-    let btnArma = document.getElementById("inv-btn-upar");
-
-    if (btnHp) {
-        if (hpLevel >= 5) {
-            btnHp.textContent = "✦  MÁXIMO";
-            btnHp.disabled = true;
-            btnHp.style.color = "#cc994488";
-            btnHp.style.borderColor = "#cc994433";
-            btnHp.style.cursor = "default";
-        }
-    }
-
-    if (btnSp) {
-        if (spLevel >= 5) {
-            btnSp.textContent = "✦  MÁXIMO";
-            btnSp.disabled = true;
-            btnSp.style.color = "#6ab4f588";
-            btnSp.style.borderColor = "#6ab4f533";
-            btnSp.style.cursor = "default";
-        }
-    }
-
-    if (btnArma) {
-        if (weaponLevel >= 5) {
-            btnArma.textContent = "✦  MÁXIMO";
-            btnArma.disabled = true;
-            btnArma.style.color = "#e8c97a88";
-            btnArma.style.borderColor = "#e8c97a33";
-            btnArma.style.cursor = "default";
-        }
-    }
-}
-
-
-
-    // ============================================================
-// Upgrades
 // ============================================================
-function salvarEstadoInventario() {
-    if (typeof SaveManager === "undefined") return;
+// Renderização: ÁRVORE DE NODOS (Progressão)
+// ============================================================
+function renderizarArvore() {
+    const container = document.getElementById('inv-tree');
+    const info = InventarioManager.getProgressaoInfo();
+    const catInfo = info[abaAtiva];
+    if (!container || !catInfo) return;
 
-    if (SaveManager.estadoAtual) {
-        SaveManager.estadoAtual.souls = souls;
-        SaveManager.estadoAtual.weaponLevel = weaponLevel;
-        SaveManager.estadoAtual.weaponDamage = weaponDamage;
-        SaveManager.estadoAtual.weaponUpgradeCost = weaponUpgradeCost;
-        SaveManager.estadoAtual.hpLevel = hpLevel;
-        SaveManager.estadoAtual.hpMax = hpMax;
-        SaveManager.estadoAtual.hpUpgradeCost = hpUpgradeCost;
-        SaveManager.estadoAtual.spLevel = spLevel;
-        SaveManager.estadoAtual.spMax = spMax;
-        SaveManager.estadoAtual.spUpgradeCost = spUpgradeCost;
-        SaveManager.estadoAtual.playerMaxHealth = playerMaxHealth;
-        SaveManager.estadoAtual.playerHealth = playerHealth;
-        SaveManager.estadoAtual.maxStamina = maxStamina;
-        SaveManager.estadoAtual.stamina = stamina;
-        SaveManager.estadoAtual.staminaRegen = staminaRegen;
-    }
+    const nodoCount = catInfo.nodos.length;
+    const spacing = 70;
+    const startY = 20;
+    const centerX = 14;
 
-    SaveManager.salvarAuto();
-}
+    let html = `
+        <svg id="inv-tree-lines" style="position: absolute; left: ${centerX}px; top: 0; width: 4px; height: ${startY + (nodoCount - 1) * spacing + 20}px; pointer-events: none;">
+            <line x1="2" y1="${startY + 16}" x2="2" y2="${startY + (nodoCount - 1) * spacing + 16}" stroke="${catInfo.cor}55" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div style="position: relative; padding-left: 40px;">
+    `;
 
-function mostrarMensagemUpgrade(id, texto) {
-    let elMsg = document.getElementById(id);
-    if (elMsg) elMsg.textContent = texto;
-    setTimeout(() => { if (elMsg) elMsg.textContent = ""; }, 2000);
-}
+    catInfo.nodos.forEach((nodo, idx) => {
+        const y = startY + idx * spacing;
+        const desbloqueado = nodo.desbloqueado;
+        const atual = nodo.atual;
+        const podeDesbloquear = !desbloqueado && idx === catInfo.nivelAtual;
 
-function temAlmasSuficientes(custo, msgId) {
-    if (souls >= custo) return true;
+        html += `
+            <div class="inv-nodo" data-cat="${abaAtiva}" data-idx="${idx}" style="
+                position: absolute;
+                left: 0;
+                top: ${y}px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                cursor: ${podeDesbloquear ? 'pointer' : 'default'};
+                opacity: ${desbloqueado || podeDesbloquear ? '1' : '0.45'};
+                transition: opacity 0.15s;
+            ">
+                <div style="
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 50%;
+                    border: 3px solid ${desbloqueado ? catInfo.cor : (podeDesbloquear ? catInfo.cor + '88' : '#333')};
+                    background: ${desbloqueado ? catInfo.cor : (atual ? catInfo.cor + '33' : '#161820')};
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    box-shadow: ${desbloqueado ? `0 0 12px ${catInfo.cor}88` : 'none'};
+                    position: relative;
+                    z-index: 2;
+                ">
+                    ${desbloqueado ? `<span style="font-size: 10px; color: #0d0f13;">&#10022;</span>` : `<span style="font-size: 9px; color: ${podeDesbloquear ? catInfo.cor : '#555'};">${nodo.nivel}</span>`}
+                </div>
+                <div style="min-width: 0;">
+                    <div style="font-size: 7px; color: ${desbloqueado ? catInfo.cor : (podeDesbloquear ? '#fff' : '#666')}; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        ${nodo.descricao}
+                    </div>
+                    <div style="font-size: 6px; color: #555; margin-top: 2px;">
+                        ${desbloqueado ? '&#10022; DESBLOQUEADO' : (podeDesbloquear ? `CUSTO: ${nodo.custo} ALMAS` : 'BLOQUEADO')}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
 
-    mostrarMensagemUpgrade(msgId, "Almas insuficientes!");
-    atualizarPainelAtributos();
-    return false;
-}
+    html += '</div>';
+    container.innerHTML = html;
 
-function descontarAlmas(custo) {
-    souls = Math.max(0, souls - custo);
-}
-
-function uparArma() {
-    if (weaponLevel >= 5) {
-        mostrarMensagemUpgrade("inv-upar-msg", "Nivel maximo atingido!");
-        return;
-    }
-
-    if (!temAlmasSuficientes(weaponUpgradeCost, "inv-upar-msg")) return;
-
-    descontarAlmas(weaponUpgradeCost);
-
-    weaponLevel += 1;
-    weaponDamage += 10;
-    weaponUpgradeCost = Math.floor(weaponUpgradeCost * 1.6);
-    attackCooldown = Math.max(200, attackCooldown - 20);
-
-    atualizarPainelArma();
-    atualizarPainelAtributos();
-    mostrarMensagemUpgrade("inv-upar-msg", "Upado!");
-
-    salvarEstadoInventario();
-}
-
-function uparVida() {
-    if (hpLevel >= 5) {
-        mostrarMensagemUpgrade("inv-hp-msg", "Nivel maximo atingido!");
-        return;
-    }
-
-    if (!temAlmasSuficientes(hpUpgradeCost, "inv-hp-msg")) return;
-
-    descontarAlmas(hpUpgradeCost);
-
-    hpLevel += 1;
-    hpMax += 25;
-    hpUpgradeCost = Math.floor(hpUpgradeCost * 1.5);
-
-    playerMaxHealth = hpMax;
-    playerHealth = Math.min(playerHealth, playerMaxHealth);
-
-    let hudFrame = document.getElementById("hud-jogo");
-    if (hudFrame && hudFrame.contentWindow) {
-        if (hudFrame.contentWindow.atualizarVidaMaxima) {
-            hudFrame.contentWindow.atualizarVidaMaxima(hpMax);
-        }
-        if (hudFrame.contentWindow.atualizarVida) {
-            hudFrame.contentWindow.atualizarVida(playerHealth);
-        }
-    }
-
-    atualizarPainelAtributos();
-    mostrarMensagemUpgrade("inv-hp-msg", "Upado! Vida maxima: " + hpMax);
-
-    salvarEstadoInventario();
-}
-
-function uparStamina() {
-    if (spLevel >= 5) {
-        mostrarMensagemUpgrade("inv-sp-msg", "Nivel maximo atingido!");
-        return;
-    }
-
-    if (!temAlmasSuficientes(spUpgradeCost, "inv-sp-msg")) return;
-
-    descontarAlmas(spUpgradeCost);
-
-    spLevel += 1;
-    spMax += 25;
-    spUpgradeCost = Math.floor(spUpgradeCost * 1.5);
-
-    maxStamina = spMax;
-    stamina = Math.min(stamina, maxStamina);
-    staminaRegen += 3;
-
-    let hudFrame = document.getElementById("hud-jogo");
-    if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStaminaMaxima) {
-        hudFrame.contentWindow.atualizarStaminaMaxima(spMax);
-    }
-
-    atualizarPainelAtributos();
-    mostrarMensagemUpgrade("inv-sp-msg", "Upado! Stamina maxima: " + spMax);
-
-    salvarEstadoInventario();
+    const alvoIdx = catInfo.nodos.findIndex(n => !n.desbloqueado && n.nivel > 1);
+    const idx = alvoIdx === -1 ? catInfo.nivelAtual - 1 : alvoIdx;
+    selecionarNodo(abaAtiva, Math.max(0, idx));
 }
 
 // ============================================================
-// collectItem
+// Seleção de Nodo + Painel de Detalhes
 // ============================================================
-function collectItem(item) {
-    if (!item || !item.active) return;
-    inventory.push(item.itemKey);
-    updateSelectedItemText();
-    itemPromptText.setVisible(false);
-    nearbyItem = null;
-    item.destroy();
+function selecionarNodo(categoria, index) {
+    abaAtiva = categoria;
+    nodoSelecionado = { categoria, index };
+
+    document.querySelectorAll('.inv-tab').forEach(btn => {
+        const ativo = btn.dataset.tab === categoria;
+        btn.style.background = ativo ? '#c8973322' : 'transparent';
+        btn.style.borderColor = ativo ? '#c89733' : '#333';
+        btn.style.color = ativo ? '#c89733' : '#888';
+        btn.style.padding = '6px 0';
+        btn.style.fontFamily = 'inherit';
+        btn.style.fontSize = '7px';
+        btn.style.borderRadius = '4px';
+        btn.style.cursor = 'pointer';
+        btn.style.border = '2px solid';
+    });
+
+    document.querySelectorAll('.inv-nodo').forEach(el => {
+        const isSel = el.dataset.cat === categoria && parseInt(el.dataset.idx, 10) === index;
+        el.style.outline = isSel ? '2px solid #c89733' : 'none';
+        el.style.outlineOffset = '2px';
+        el.style.borderRadius = '4px';
+    });
+
+    const info = InventarioManager.getProgressaoInfo();
+    const catInfo = info[categoria];
+    const nodo = catInfo.nodos[index];
+    if (!nodo) return;
+
+    document.getElementById('inv-node-title').textContent = `${catInfo.nome} - NÍVEL ${nodo.nivel}`;
+    document.getElementById('inv-node-desc').textContent = nodo.descricao;
+    document.getElementById('inv-node-lore').textContent = `"${nodo.lore}"`;
+
+    const actionDiv = document.getElementById('inv-node-action');
+    const almas = InventarioManager.almas;
+
+    if (nodo.desbloqueado) {
+        actionDiv.innerHTML = `
+            <span style="color: #44ff44; font-size: 7px;">&#10022; NODO ATIVO</span>
+            <span style="margin-left: auto; color: #666; font-size: 6px;">Bônus aplicado</span>
+        `;
+    } else if (index === catInfo.nivelAtual) {
+        const pode = almas >= nodo.custo;
+        actionDiv.innerHTML = `
+            <button id="inv-upgrade-btn" style="
+                flex: 1;
+                background: ${pode ? '#1a1c22' : '#161820'};
+                border: 2px solid ${pode ? catInfo.cor : '#333'};
+                border-radius: 4px;
+                padding: 8px 0;
+                color: ${pode ? catInfo.cor : '#555'};
+                font-family: inherit;
+                font-size: 7px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                cursor: ${pode ? 'pointer' : 'not-allowed'};
+            ">DESBLOQUEAR (${nodo.custo} ALMAS)</button>
+            <span style="font-size: 7px; color: ${pode ? catInfo.cor : '#e05555'}; min-width: 80px; text-align: right;">
+                ${pode ? '' : 'ALMAS INSUFICIENTES'}
+            </span>
+        `;
+        if (pode) {
+            document.getElementById('inv-upgrade-btn').onclick = () => _tentarUpar(categoria);
+        }
+    } else {
+        actionDiv.innerHTML = `<span style="color: #555; font-size: 7px;">Complete o nodo anterior para prosseguir.</span>`;
+    }
 }
 
 // ============================================================
-// Adicionar almas
+// Tentar Upgrade
+// ============================================================
+function _tentarUpar(categoria) {
+    const resultado = InventarioManager.uparCategoria(categoria);
+    if (resultado.ok) {
+        const btn = document.getElementById('inv-upgrade-btn');
+        if (btn) {
+            btn.textContent = 'DESBLOQUEADO!';
+            btn.style.background = '#c89733';
+            btn.style.color = '#0d0f14';
+            btn.disabled = true;
+        }
+        setTimeout(() => {
+            renderizarArvore();
+            atualizarAlmas();
+            if (typeof atualizarHUDProgressao === 'function') atualizarHUDProgressao();
+        }, 300);
+    } else {
+        const btn = document.getElementById('inv-upgrade-btn');
+        if (btn) {
+            btn.style.animation = 'shake 0.3s';
+            setTimeout(() => { btn.style.animation = ''; }, 300);
+        }
+    }
+}
+
+// ============================================================
+// Tooltip de Item
+// ============================================================
+function mostrarTooltipItem(event, key, qty) {
+    const data = ITEM_DATA[key];
+    if (!data) return;
+
+    const isArma = key === 'espada';
+    invTooltipDOM.innerHTML = `
+        <div style="color: ${isArma ? '#c89733' : '#fff'}; font-size: 7px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; border-bottom: 1px solid #c8973333; padding-bottom: 4px;">
+            ${data.name} ${qty > 1 ? `<span style="color: #888;">x${qty}</span>` : ''}
+        </div>
+        <div style="font-size: 6px; color: #ccc; margin-bottom: 6px;">${data.description || ''}</div>
+        <div style="font-size: 6px; color: #777; line-height: 1.4;">${data.lore || ''}</div>
+    `;
+    invTooltipDOM.style.display = 'block';
+    moverTooltip(event);
+}
+
+function moverTooltip(event) {
+    if (!invTooltipDOM) return;
+    const x = event.clientX + 16;
+    const y = event.clientY + 16;
+    const w = invTooltipDOM.offsetWidth || 0;
+    const h = invTooltipDOM.offsetHeight || 0;
+    invTooltipDOM.style.left = (x + w > window.innerWidth ? x - w - 32 : x) + 'px';
+    invTooltipDOM.style.top = (y + h > window.innerHeight ? y - h - 16 : y) + 'px';
+}
+
+function esconderTooltip() {
+    if (invTooltipDOM) invTooltipDOM.style.display = 'none';
+}
+
+// ============================================================
+// Trocar Aba
+// ============================================================
+function trocarAba(categoria) {
+    abaAtiva = categoria;
+    renderizarArvore();
+}
+
+// ============================================================
+// Atualizar Contador de Almas
+// ============================================================
+function atualizarAlmas() {
+    const el = document.getElementById('inv-almas-count');
+    if (el) el.textContent = InventarioManager.almas.toLocaleString('pt-BR');
+}
+
+// ============================================================
+// Adicionar almas (compatibilidade com Enemy/Boss/debug/orbs)
 // ============================================================
 function adicionarAlmas(quantidade) {
-    souls = Math.max(0, souls + quantidade);
-
-    let el = document.getElementById("inv-almas");
-    if (el) el.textContent = souls;
-
-    if (inventoryOpen) {
-        atualizarPainelAtributos();
-    }
-
-    salvarEstadoInventario();
+    InventarioManager.adicionarAlmas(quantidade);
+    souls = InventarioManager.almas;
+    atualizarAlmas();
+    InventarioManager.salvar();
 }
 
-
-
 // ============================================================
-// TRECHO PARA O update() — substitui a verificação do inventoryKey
-//   Cole isso dentro da função update(), no lugar do bloco antigo
+// Sincroniza espelhos legados <-> InventarioManager
+// Chamado após SaveManager.aplicarEstadoPendente()
 // ============================================================
-/*
-    if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-        if (inventoryOpen) {
-            fecharInventario();
-        } else {
-            abrirInventario();
-        }
+function sincronizarInventarioManager() {
+    if (typeof InventarioManager === 'undefined') return;
+
+    if (Array.isArray(inventory)) {
+        InventarioManager.restaurarItens(inventory);
     }
-*/
+    if (typeof souls === 'number') {
+        InventarioManager.restaurarAlmas(souls);
+    }
+
+    atualizarHUDProgressao();
+}
 
 // ============================================================
-// TRECHO PARA damageEnemy() — adiciona almas ao matar inimigo
-//   Dentro do if (enemy.health <= 0), adicione:
+// Aplica bônus da progressão aos atributos do jogador
 // ============================================================
-/*
-    adicionarAlmas(50);   // 50 almas por inimigo — ajuste à vontade
-*/
+function atualizarHUDProgressao() {
+    if (typeof InventarioManager === 'undefined') return;
+
+    const bonus = InventarioManager.getBonusCalculados();
+    const info = InventarioManager.getProgressaoInfo();
+
+    weaponDamage = bonus.weaponDamage;
+    weaponLevel = info.arma.nivelAtual;
+    hpLevel = info.vida.nivelAtual;
+    spLevel = info.stamina.nivelAtual;
+
+    if (typeof playerMaxHealth !== 'undefined') {
+        const novoMax = bonus.playerMaxHealth;
+        if (novoMax !== playerMaxHealth) {
+            const ratio = playerMaxHealth > 0 ? playerHealth / playerMaxHealth : 1;
+            playerMaxHealth = novoMax;
+            playerHealth = Math.round(playerMaxHealth * ratio);
+        }
+        hpMax = playerMaxHealth;
+    }
+
+    if (typeof maxStamina !== 'undefined') {
+        maxStamina = bonus.maxStamina;
+        if (typeof stamina !== 'undefined') {
+            stamina = Math.min(stamina, maxStamina);
+        }
+        spMax = maxStamina;
+    }
+
+    if (typeof staminaRegen !== 'undefined') {
+        staminaRegen = bonus.staminaRegen;
+    }
+
+    const hudFrame = document.getElementById('hud-jogo');
+    if (hudFrame && hudFrame.contentWindow) {
+        if (hudFrame.contentWindow.atualizarVidaMaxima) hudFrame.contentWindow.atualizarVidaMaxima(playerMaxHealth);
+        if (hudFrame.contentWindow.atualizarVida) hudFrame.contentWindow.atualizarVida(playerHealth);
+        if (hudFrame.contentWindow.atualizarStaminaMaxima) hudFrame.contentWindow.atualizarStaminaMaxima(maxStamina);
+        if (hudFrame.contentWindow.atualizarStamina) hudFrame.contentWindow.atualizarStamina(stamina);
+    }
+}
+
+// ============================================================
+// Helper: obter src do ícone
+// ============================================================
+function _getIconSrc(iconKey) {
+    if (typeof game !== 'undefined' && game && game.textures && game.textures.exists(iconKey)) {
+        const tex = game.textures.get(iconKey);
+        const source = tex.getSourceImage();
+        if (source && typeof source.toDataURL === 'function') return source.toDataURL();
+    }
+    const assetPath = {
+        'icon_arma': '../assets/ui/icon_arma.svg',
+        'icon_vida': '../assets/ui/icon_vida.svg',
+        'icon_stamina': '../assets/ui/icon_stamina.svg',
+        'agua_benta': '../assets/agua_benta.png',
+        'cruz': '../assets/cruz.png'
+    };
+    return assetPath[iconKey] || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><text x="16" y="24" font-size="16" text-anchor="middle">?</text></svg>';
+}
+
+// CSS para shake animation
+if (!document.getElementById('inv-shake-style')) {
+    const style = document.createElement('style');
+    style.id = 'inv-shake-style';
+    style.textContent = `
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-4px); }
+            40% { transform: translateX(4px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+    `;
+    document.head.appendChild(style);
+}

@@ -572,12 +572,13 @@ function aplicarDropInimigo() {
 
     if (!itemDropado) return;
 
-    if (typeof inventory !== "undefined" && Array.isArray(inventory)) {
-        inventory.push(itemDropado);
+    let adicionouAoManager = true;
+    if (typeof InventarioManager !== "undefined" && InventarioManager.adicionarItem) {
+        adicionouAoManager = InventarioManager.adicionarItem(itemDropado);
     }
 
-    if (typeof InventarioManager !== "undefined" && InventarioManager.adicionar) {
-        InventarioManager.adicionar(itemDropado);
+    if (adicionouAoManager && typeof inventory !== "undefined" && Array.isArray(inventory)) {
+        inventory.push(itemDropado);
     }
 
     if (typeof updateSelectedItemText === "function") {

@@ -111,18 +111,34 @@ let selectedItemText;
 
 const ITEM_DATA = {
     espada: {
-        name: "A Palavra de Deus",
-        consumable: false
+        key: 'espada',
+        name: 'A Palavra de Deus',
+        icon: 'icon_arma',
+        consumable: false,
+        permanent: true,
+        description: 'Sua arma. Sempre equipada. Não pode ser removida.',
+        lore: 'Forjada na queda. Corta a mentira e a carne. Dizem que foi a espada que guardou o Éden. Agora guarda o fim.'
     },
     agua_benta: {
-        name: "Água Benta",
-        consumable: true
+        key: 'agua_benta',
+        name: 'Água Benta',
+        icon: 'agua_benta',
+        consumable: true,
+        maxStack: 5,
+        description: 'Arremessável (tecla 2). Purifica corrupção em área. Dano sagrado.',
+        lore: 'Benta por mãos que não tremiam. Ainda arde na pele dos ímpios. Cada frasco carrega uma prece silenciosa.'
     },
     cruz: {
-        name: "Cruz",
+        key: 'cruz',
+        name: 'Cruz Sagrada',
+        icon: 'cruz',
         consumable: true,
-        healAmount: 40
-    }
+        maxStack: 3,
+        healAmount: 40,
+        description: 'Usável (tecla 3). Restaura 40 de vida. Não funciona com vida cheia.',
+        lore: 'Feita de pregos da crucificação. O peso da redenção cura. Mas a fé não se gasta à toa — só cura quem precisa.'
+    },
+    // FUTURO: novos itens seguem este padrão exato
 };
 let handHudContainer;
 let handHudSlots = {};
@@ -970,6 +986,10 @@ function loadingPreload() {
     // Assets do jogo
     this.load.image("cruz", "../assets/cruz.png");
     this.load.image("agua_benta", "../assets/agua_benta.png");
+    // Ícones de progressão (inventário)
+    this.load.image("icon_arma", "../assets/ui/icon_arma.svg");
+    this.load.image("icon_vida", "../assets/ui/icon_vida.svg");
+    this.load.image("icon_stamina", "../assets/ui/icon_stamina.svg");
     this.load.spritesheet("player_jogando_agua_benta", "../assets/sprites/player/player_jogando_agua_benta.png", { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet("aguabentajogada", "../assets/sprites/player/aguabentajogada.png", { frameWidth: 80, frameHeight: 80 });
     this.load.image("mapa_fundo", "../assets/maps/cidade_fundo.png?v=10");
@@ -1325,8 +1345,17 @@ function create() {
     ground = this.add.rectangle(mapWorldWidth / 2, 680, mapWorldWidth, 80, 0xffffff, 0);
     this.physics.add.existing(ground, true);
 
-    // ── Player ───────────────────────────────────────────────
-    // Se existir um estado pendente (save carregado), nasce na posição salva
+// ── Player ───────────────────────────────────────────────
+// Se existir um estado pendente (save carregado), nasce na posição salva
+
+// ==================== INVENTÁRIO ====================
+// Inicializa o gerenciador de inventário e a view HTML
+if (typeof InventarioManager === 'undefined') {
+    console.error("InventarioManager não carregado!");
+} else {
+    InventarioManager.carregar(); // Carrega dados salvos
+    criarInventario(this); // Cria a view do inventário
+}
     var _posInicial = { x: 120, y: 560 };
     if (
         typeof SaveManager !== "undefined" &&
@@ -1678,6 +1707,11 @@ function create() {
     }
 
     SaveManager.aplicarEstadoPendente();
+
+    // Espelha itens/almas do save para o InventarioManager e aplica bônus
+    if (typeof sincronizarInventarioManager === "function") {
+        sincronizarInventarioManager();
+    }
 
     // =========================
     // LOUCURA 10%: frases acima da cabeça + som fake (sem assets)
@@ -2513,12 +2547,17 @@ function giveChestRewards(chest) {
     let cruzGained = Phaser.Math.Between(0, rewards.maxCruz);
     let aguaGained = Phaser.Math.Between(0, rewards.maxAguaBenta);
 
-    for (let i = 0; i < cruzGained; i++) {
-        inventory.push("cruz");
+    if (cruzGained > 0) {
+        const antes = InventarioManager.quantidade("cruz");
+        InventarioManager.adicionarItem("cruz", cruzGained);
+        const add = InventarioManager.quantidade("cruz") - antes;
+        for (let i = 0; i < add; i++) inventory.push("cruz");
     }
-
-    for (let i = 0; i < aguaGained; i++) {
-        inventory.push("agua_benta");
+    if (aguaGained > 0) {
+        const antes = InventarioManager.quantidade("agua_benta");
+        InventarioManager.adicionarItem("agua_benta", aguaGained);
+        const add = InventarioManager.quantidade("agua_benta") - antes;
+        for (let i = 0; i < add; i++) inventory.push("agua_benta");
     }
 
     updateSelectedItemText();
@@ -2841,15 +2880,17 @@ function collectItem(item) {
         return;
     }
 
-    inventory.push(itemKey);
-    updateSelectedItemText("+" + ITEM_DATA[itemKey].name);
+    if (InventarioManager.adicionarItem(itemKey)) {
+        inventory.push(itemKey);
+        updateSelectedItemText("+" + ITEM_DATA[itemKey].name);
 
-    if (typeof debugLog === "function") {
-        debugLog("Item coletado: " + ITEM_DATA[itemKey].name);
+        if (typeof debugLog === "function") {
+            debugLog("Item coletado: " + ITEM_DATA[itemKey].name);
+        }
+
+        item.destroy();
+        nearbyItem = null;
     }
-
-    item.destroy();
-    nearbyItem = null;
 }
 
 const HAND_SLOT_CELL = 64;
@@ -2937,11 +2978,10 @@ function createHandHudSlot(scene, itemKey, slotNumber, index) {
 }
 
 function getInventoryCount(itemKey) {
-    let count = 0;
-    inventory.forEach(function(item) {
-        if (item === itemKey) count++;
-    });
-    return count;
+    const doManager = InventarioManager.quantidade(itemKey);
+    if (doManager > 0) return doManager;
+    if (!Array.isArray(inventory)) return 0;
+    return inventory.filter((item) => item === itemKey).length;
 }
 
 function updateSelectedItemText(extraMessage = "") {
@@ -3039,7 +3079,8 @@ function drawItemIcon(g, itemKey, hasItem, size) {
 }
 
 function hasInventoryItem(itemKey) {
-    return inventory.includes(itemKey);
+    if (InventarioManager.temItem(itemKey)) return true;
+    return Array.isArray(inventory) && inventory.includes(itemKey);
 }
 
 function selectHandItem(itemKey) {
@@ -3076,15 +3117,24 @@ function cycleSelectedHandItem(direction) {
 }
 
 function removeInventoryItem(itemKey) {
-    let index = inventory.indexOf(itemKey);
-    if (index === -1) return false;
-    inventory.splice(index, 1);
-    updateSelectedItemText();
-    if (selectedHandItem === itemKey && !hasInventoryItem(itemKey)) {
-        selectedHandItem = "espada";
+    const removeuManager = InventarioManager.removerItem(itemKey);
+    let removeuArray = false;
+    if (Array.isArray(inventory)) {
+        const idx = inventory.indexOf(itemKey);
+        if (idx !== -1) {
+            inventory.splice(idx, 1);
+            removeuArray = true;
+        }
     }
-    updateSelectedItemText();
-    return true;
+    if (removeuManager || removeuArray) {
+        updateSelectedItemText();
+        if (selectedHandItem === itemKey && !hasInventoryItem(itemKey)) {
+            selectedHandItem = "espada";
+        }
+        updateSelectedItemText();
+        return true;
+    }
+    return false;
 }
 
 function useSelectedHandItem(scene) {
