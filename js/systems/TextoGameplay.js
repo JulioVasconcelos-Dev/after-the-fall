@@ -2,15 +2,27 @@ var TextoGameplay = (function () {
     var COR = {
         texto: "#ffffff",
         contorno: "#000000",
-        pipAtivo: 0xffffff,
-        pipVazio: 0x666666,
-        pipBorda: 0x000000
+        seloPreenchido: 0xffffff,
+        seloVazio: 0x000000,
+        seloBorda: 0x000000
     };
 
     var DURACAO_ENTRADA = 140;
     var DURACAO_SAIDA = 120;
-    var PIP_TAMANHO = 6;
-    var PIP_ESPACO = 5;
+    var SELO_QUADRADO = 8;
+    var SELO_ESPACO = 10;
+    var SELO_BORDA = 1;
+
+    var ESTILO_SELO = {
+        fontFamily: "Courier New",
+        fontSize: "14px",
+        fontStyle: "bold",
+        color: COR.texto,
+        fill: COR.texto,
+        align: "center",
+        stroke: COR.contorno,
+        strokeThickness: 1
+    };
 
     function estiloPrompt(tamanho, expessura) {
         return {
@@ -164,6 +176,7 @@ var TextoGameplay = (function () {
     function criarIndicadorBau(cena) {
         var graficos = cena.add.graphics().setDepth(209);
         graficos.setVisible(false);
+
         return {
             graficos: graficos,
             restantes: 0,
@@ -174,12 +187,12 @@ var TextoGameplay = (function () {
         };
     }
 
-    function atualizarIndicadorBau(indicador, restantes, total, x, y, visivel) {
+    function atualizarIndicadorBau(indicador, restantes, total, x, y, visivel, textoPrompt) {
         if (!indicador || !indicador.graficos || indicador.graficos.active === false) {
             return;
         }
 
-        if (!visivel) {
+        if (!visivel || restantes <= 0) {
             if (indicador.visivel) {
                 indicador.visivel = false;
                 indicador.graficos.setVisible(false);
@@ -207,22 +220,22 @@ var TextoGameplay = (function () {
         var graficos = indicador.graficos;
         graficos.clear();
 
-        var largura = total * PIP_TAMANHO + (total - 1) * PIP_ESPACO;
+        var largura = restantes * SELO_QUADRADO + (restantes - 1) * SELO_ESPACO;
         var inicioX = Math.round(x - largura / 2);
         var baseY = Math.round(y);
 
-        for (var i = 0; i < total; i++) {
-            var px = inicioX + i * (PIP_TAMANHO + PIP_ESPACO);
-            var preenchido = i < restantes;
-            graficos.fillStyle(COR.pipBorda, 1);
-            graficos.fillRect(px - 1, baseY - 1, PIP_TAMANHO + 2, PIP_TAMANHO + 2);
-            graficos.fillStyle(preenchido ? COR.pipAtivo : COR.pipVazio, 1);
-            graficos.fillRect(px, baseY, PIP_TAMANHO, PIP_TAMANHO);
+        for (var i = 0; i < restantes; i++) {
+            var px = inicioX + i * (SELO_QUADRADO + SELO_ESPACO);
+            graficos.lineStyle(SELO_BORDA, COR.seloPreenchido, 1);
+            graficos.strokeRect(px, baseY, SELO_QUADRADO, SELO_QUADRADO);
         }
     }
 
     function destruirIndicadorBau(indicador) {
-        if (indicador && indicador.graficos && typeof indicador.graficos.destroy === "function") {
+        if (!indicador) {
+            return;
+        }
+        if (indicador.graficos && typeof indicador.graficos.destroy === "function") {
             indicador.graficos.destroy();
         }
     }

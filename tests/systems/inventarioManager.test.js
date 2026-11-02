@@ -135,6 +135,13 @@ test('InventarioManager: carregar migra save antigo sem progressao', () => {
     assert.equal(info.stamina.nivelAtual, 2);
 });
 
+test('InventarioManager: carregado marca que o estado ja foi lido', () => {
+    const sandbox = setup();
+    assert.equal(sandbox.evaluate('InventarioManager.carregado'), false);
+    assert.equal(sandbox.evaluate('InventarioManager.carregar()'), false);
+    assert.equal(sandbox.evaluate('InventarioManager.carregado'), true);
+});
+
 test('InventarioManager: resetar limpa estado e remove save', () => {
     const sandbox = setup({ atf_save: '{}' });
     sandbox.evaluate('InventarioManager.adicionarItem("cruz"); InventarioManager.adicionarAlmas(9); InventarioManager.resetar()');

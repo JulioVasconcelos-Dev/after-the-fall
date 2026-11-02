@@ -133,6 +133,14 @@ test('Estrutura: main.js registra todas as cenas do jogo', () => {
     });
 });
 
+test('Estrutura: Fase2Scene inicializa inventario e tecla E', () => {
+    const source = read('js/scenes/Fase2Scene.js');
+    assert.match(source, /inventoryKey\s*=\s*this\.input\.keyboard\.addKey\(Phaser\.Input\.Keyboard\.KeyCodes\.E\)/);
+    assert.match(source, /criarInventario\(this\)/);
+    assert.match(source, /sincronizarInventarioManager\(\)/);
+    assert.match(source, /_atualizarPausaInventario\(\)/);
+});
+
 test('Estrutura: tela de tutorial com ENTER foi removida', () => {
     const source = read('js/main.js');
     assert.doesNotMatch(source, /filtroControles/);

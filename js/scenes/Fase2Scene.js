@@ -401,11 +401,33 @@ class Fase2Scene extends Phaser.Scene {
             cruz: Phaser.Input.Keyboard.KeyCodes.THREE
         });
 
-        //inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+        inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
 
-        //if (typeof criarInventario === "function") {
-        //    criarInventario(this);
-        //}
+        if (typeof InventarioManager !== "undefined") {
+            if (!InventarioManager.carregado) {
+                InventarioManager.carregar();
+            }
+        }
+
+        if (typeof criarInventario === "function") {
+            criarInventario(this);
+            if (typeof atualizarPainelArma === "function") {
+                atualizarPainelArma();
+            }
+            if (typeof atualizarPainelAtributos === "function") {
+                atualizarPainelAtributos();
+            }
+            if (typeof atualizarHUDProgressao === "function") {
+                atualizarHUDProgressao();
+            }
+        }
+
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            if (typeof fecharInventario === "function") {
+                fecharInventario();
+            }
+            this._inventarioPausouFisica = false;
+        });
 
         itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
             fontSize: "18px", fill: "#ffffff", backgroundColor: "#000000", padding: { x: 8, y: 4 }
@@ -506,6 +528,13 @@ class Fase2Scene extends Phaser.Scene {
         if (typeof SaveManager !== "undefined") {
             SaveManager.aplicarEstadoPendente();
             SaveManager.salvarSnapshotBoss("fase1");
+        }
+
+        if (typeof sincronizarInventarioManager === "function") {
+            sincronizarInventarioManager();
+        }
+        if (typeof atualizarHUDProgressao === "function") {
+            atualizarHUDProgressao();
         }
 
         this.scale.on("resize", function() {
@@ -671,8 +700,44 @@ try {
         });
     }
 
+    _atualizarPausaInventario() {
+        if (inventoryOpen) {
+            if (!this._inventarioPausouFisica) {
+                this._inventarioPausouFisica = true;
+                this.physics.pause();
+                if (this.time) this.time.paused = true;
+            }
+            if (player && player.body) {
+                player.body.setVelocityX(0);
+            }
+            return true;
+        }
+
+        if (this._inventarioPausouFisica) {
+            this._inventarioPausouFisica = false;
+            if (this.time) this.time.paused = false;
+            if (!gamePaused) {
+                this.physics.resume();
+            }
+        }
+
+        return false;
+    }
+
     update() {
         if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
+
+        if (!gamePaused && Phaser.Input.Keyboard.JustDown(inventoryKey)) {
+            if (inventoryOpen) {
+                fecharInventario();
+            } else {
+                abrirInventario();
+            }
+        }
+
+        if (this._atualizarPausaInventario()) {
+            return;
+        }
 
         if (Phaser.Input.Keyboard.JustDown(escKey)) {
             togglePauseMenu();
@@ -767,18 +832,8 @@ try {
         }
     } catch (e) {}
 
-    // ── Tecla E — Abre/fecha inventário ─────────────────────
-    if (Phaser.Input.Keyboard.JustDown(inventoryKey)) {
-        if (inventoryOpen) {
-            fecharInventario();
-        } else {
-            abrirInventario();
-        }
-    }
-
-        // ── Tecla ESC — Pausa o jogo ───────────────────────────
-        // Exatamente como na Fase 1 (main.js linha 730-733)
-
+    // ── Tecla E tratada no início do update ─────────────────
+    // Pausa a física antes do boss agir enquanto o inventário estiver aberto.
 
         // ── Teclas 1/2/3 — Selecionar item na mão ──────────────
         // Mesmo padrão da Fase 1 (main.js linhas 691-701)

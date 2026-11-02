@@ -519,6 +519,8 @@ function selecionarNodo(categoria, index) {
 function _tentarUpar(categoria) {
     const resultado = InventarioManager.uparCategoria(categoria);
     if (resultado.ok) {
+        if (typeof atualizarHUDProgressao === 'function') atualizarHUDProgressao();
+        InventarioManager.salvar();
         const btn = document.getElementById('inv-upgrade-btn');
         if (btn) {
             btn.textContent = 'DESBLOQUEADO!';

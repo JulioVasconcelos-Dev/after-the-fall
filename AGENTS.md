@@ -19,10 +19,22 @@ Regras:
 1. Nunca considerar uma tarefa concluída com teste falhando.
 2. Toda nova mecânica, correção de bug ou mudança de balanceamento deve vir acompanhada de teste.
 3. Se um comportamento existente mudar de propósito, atualize o teste e explique a mudança.
-4. Não altere um teste apenas para “fazer passar” sem corrigir o comportamento ou justificar a nova regra.
+4. Não altere um teste apenas para "fazer passar" sem corrigir o comportamento ou justificar a nova regra.
 5. Rode a suíte completa antes de commit, push ou entrega.
 6. Testes não devem abrir o jogo real nem depender de Electron; use o harness em `tests/helpers`.
 7. A suíte atual usa apenas o test runner nativo do Node.js, sem dependências externas.
+8. Antes de qualquer `git commit`, atualize o `README.txt` com as alterações realizadas. Formato:
+   - Data no formato `[DD/MM]`
+   - Hora no formato `(HH:MM)`
+   - Descrição sucinta da alteração
+   - Sub-itens com `->` quando necessário
+   Exemplo:
+   ```
+   [01/11]
+       (14:30) Correção no sistema de esquiva
+           -> Ajuste no tempo de invencibilidade
+           -> Knockback do boss balanceado
+   ```
 
 Comando direto para um arquivo ou mecânica:
 

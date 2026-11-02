@@ -75,6 +75,8 @@ const InventarioManager = (function() {
         hudVisivel: false
     };
 
+    let _carregado = false;
+
     // Helpers internos
     function _calcularCusto(categoria, nivelAlvo) {
         const def = PROGRESSAO_DEFINICAO[categoria];
@@ -123,6 +125,7 @@ const InventarioManager = (function() {
         // --- Itens ---
         get itens() { return [..._estado.itens]; },
         get almas() { return _estado.almas; },
+        get carregado() { return _carregado; },
 
         adicionarItem(key, qty = 1) {
             const data = (typeof ITEM_DATA !== 'undefined') ? ITEM_DATA[key] : null;
@@ -263,7 +266,10 @@ const InventarioManager = (function() {
 
         carregar() {
             let save = localStorage.getItem('atf_save');
-            if (!save) return false;
+            if (!save) {
+                _carregado = true;
+                return false;
+            }
 
             try {
                 const dados = JSON.parse(save);
@@ -286,6 +292,7 @@ const InventarioManager = (function() {
                     _estado.progressao.stamina.nivel = dados.staminaMaxima ? Math.min(5, Math.floor((dados.staminaMaxima - 100) / 25) + 1) : 1;
                     _estado.progressao.stamina.nodosDesbloqueados = Array.from({length: _estado.progressao.stamina.nivel}, (_,i) => i+1);
                 }
+                _carregado = true;
                 return true;
             } catch (e) {
                 console.error('Erro ao carregar inventário:', e);

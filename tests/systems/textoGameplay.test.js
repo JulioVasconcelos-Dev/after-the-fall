@@ -27,7 +27,7 @@ function sceneComTweens() {
 
 function sceneComGraficos() {
     const scene = createFakeScene();
-    const chamadas = { fillRect: 0, fillStyle: [] };
+    const chamadas = { fillRect: 0, strokeRect: 0, fillStyle: [] };
     const graficos = createFakeGraphics();
     graficos.fillStyle = function (cor) {
         chamadas.fillStyle.push(cor);
@@ -35,6 +35,10 @@ function sceneComGraficos() {
     };
     graficos.fillRect = function () {
         chamadas.fillRect++;
+        return this;
+    };
+    graficos.strokeRect = function () {
+        chamadas.strokeRect++;
         return this;
     };
     scene.add.graphics = () => graficos;
@@ -97,14 +101,36 @@ test('TextoGameplay: atualizarProximidade esconde com fade de saida', () => {
     assert.equal(scene._tweens[1].alpha, 0);
 });
 
-test('TextoGameplay: indicador de bau desenha um pip por tentativa', () => {
+test('TextoGameplay: indicador de bau mostra tres quadrados vazios', () => {
+    const sandbox = setup();
+    const scene = sceneComGraficos();
+    sandbox.set('__scene', scene);
+    const indicador = sandbox.run('TextoGameplay.criarIndicadorBau(__scene)');
+    sandbox.set('__ind', indicador);
+    sandbox.evaluate('TextoGameplay.atualizarIndicadorBau(__ind, 3, 3, 100, 200, true)');
+    assert.equal(scene._chamadas.strokeRect, 3);
+    assert.equal(indicador.visivel, true);
+});
+
+test('TextoGameplay: indicador mostra dois quadrados apos romper um', () => {
     const sandbox = setup();
     const scene = sceneComGraficos();
     sandbox.set('__scene', scene);
     const indicador = sandbox.run('TextoGameplay.criarIndicadorBau(__scene)');
     sandbox.set('__ind', indicador);
     sandbox.evaluate('TextoGameplay.atualizarIndicadorBau(__ind, 2, 3, 100, 200, true)');
-    assert.equal(scene._chamadas.fillRect, 6);
+    assert.equal(scene._chamadas.strokeRect, 2);
+    assert.equal(indicador.visivel, true);
+});
+
+test('TextoGameplay: indicador mostra um quadrado no ultimo selo', () => {
+    const sandbox = setup();
+    const scene = sceneComGraficos();
+    sandbox.set('__scene', scene);
+    const indicador = sandbox.run('TextoGameplay.criarIndicadorBau(__scene)');
+    sandbox.set('__ind', indicador);
+    sandbox.evaluate('TextoGameplay.atualizarIndicadorBau(__ind, 1, 3, 100, 200, true)');
+    assert.equal(scene._chamadas.strokeRect, 1);
     assert.equal(indicador.visivel, true);
 });
 

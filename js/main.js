@@ -2349,18 +2349,21 @@ if (!isDodging) player.body.setVelocityX(0);
     if (nearbyTransicao) {
         itemPromptText.setVisible(false);
     } else if (nearbyChest) {
-        itemPromptText.setPosition(nearbyChest.x - 70, nearbyChest.y - 95);
-        itemPromptText.setText("[ F ] Abrir baú");
+        itemPromptText.setPosition(nearbyChest.x - 12, nearbyChest.y - 70);
+        itemPromptText.setOrigin(0.5, 0.5);
+        itemPromptText.setText("F");
         itemPromptText.setVisible(true);
     } else if (nearbyCheckpoint) {
         itemPromptText.setPosition(
-            nearbyCheckpoint.x - 95,
+            nearbyCheckpoint.x,
             nearbyCheckpoint.y - 170
         );
+        itemPromptText.setOrigin(0.5, 0.5);
         itemPromptText.setText("[ F ] Salvar checkpoint");
         itemPromptText.setVisible(true);
     } else if (nearbyItem) {
-        itemPromptText.setPosition(nearbyItem.x - 60, nearbyItem.y - 70);
+        itemPromptText.setPosition(nearbyItem.x, nearbyItem.y - 70);
+        itemPromptText.setOrigin(0.5, 0.5);
         itemPromptText.setText("[ F ] Interagir");
         itemPromptText.setVisible(true);
     } else {
@@ -2454,20 +2457,27 @@ function createChest(scene, config) {
         maxAguaBenta: config.maxAguaBenta || 5
     };
 
-    chest.counterText = scene.add.text(
-        chest.x,
-        chest.y - 70,
-        "Faltam: " + chest.remainingOpens,
-        {
-            fontSize: "16px",
-            fill: "#ffcc66",
-            backgroundColor: "#000000",
-            padding: { x: 6, y: 3 }
-        }
-    );
-
-    chest.counterText.setOrigin(0.5);
-    chest.counterText.setDepth(210);
+    if (typeof TextoGameplay !== "undefined" && typeof TextoGameplay.criarIndicadorBau === "function") {
+        chest.indicadorBau = TextoGameplay.criarIndicadorBau(scene);
+        TextoGameplay.atualizarIndicadorBau(chest.indicadorBau, chest.remainingOpens, chest.opensAfter, chest.x, chest.y - 50, true);
+    } else {
+        chest.counterText = scene.add.text(
+            chest.x,
+            chest.y - 70,
+            "",
+            {
+                fontFamily: "Courier New",
+                fontSize: "14px",
+                fontStyle: "bold",
+                fill: "#ffffff",
+                stroke: "#000000",
+                strokeThickness: 1,
+                padding: { x: 4, y: 2 }
+            }
+        );
+        chest.counterText.setOrigin(0.5);
+        chest.counterText.setDepth(210);
+    }
 
     return chest;
 }
@@ -2480,7 +2490,10 @@ function interactWithChest(chest) {
     chest.remainingOpens--;
 
     if (chest.remainingOpens > 0) {
-        chest.counterText.setText("Faltam: " + chest.remainingOpens);
+        if (chest.indicadorBau && typeof TextoGameplay !== "undefined" && typeof TextoGameplay.atualizarIndicadorBau === "function") {
+            TextoGameplay.atualizarIndicadorBau(chest.indicadorBau, chest.remainingOpens, chest.opensAfter, chest.x, chest.y - 50, true);
+        }
+        updateSelectedItemText("Selo rompido.");
         playLockedChestAnimation(chest);
         return;
     }
@@ -2507,7 +2520,12 @@ function openChest(chest) {
     chest.opened = true;
     chest.isAnimating = true;
 
-    chest.counterText.setText("Abrindo...");
+    if (chest.indicadorBau && typeof TextoGameplay !== "undefined" && typeof TextoGameplay.atualizarIndicadorBau === "function") {
+        TextoGameplay.atualizarIndicadorBau(chest.indicadorBau, 0, chest.opensAfter, chest.x, chest.y - 50, false);
+    }
+    if (chest.counterText) {
+        chest.counterText.setText("Abrindo baú...");
+    }
 
     chest.setTexture("bau_abrindo");
     chest.play("bau_abrindo_anim");
@@ -2522,8 +2540,13 @@ function openChest(chest) {
         giveChestRewards(chest);
         SaveManager.salvarAuto();
 
+        if (chest.indicadorBau && typeof TextoGameplay !== "undefined" && typeof TextoGameplay.destruirIndicadorBau === "function") {
+            TextoGameplay.destruirIndicadorBau(chest.indicadorBau);
+            chest.indicadorBau = null;
+        }
         if (chest.counterText) {
             chest.counterText.destroy();
+            chest.counterText = null;
         }
 
         chest.destroy();
@@ -2560,19 +2583,20 @@ function giveChestRewards(chest) {
         for (let i = 0; i < add; i++) inventory.push("agua_benta");
     }
 
-    updateSelectedItemText();
-
-    let mensagem = "+" + soulsGained + " almas";
-
+    let partes = [soulsGained + (soulsGained === 1 ? " alma" : " almas")];
     if (cruzGained > 0) {
-        mensagem += " | +" + cruzGained + " cruz";
+        partes.push(cruzGained + (cruzGained === 1 ? " cruz" : " cruzes"));
     }
-
     if (aguaGained > 0) {
-        mensagem += " | +" + aguaGained + " água benta";
+        partes.push(aguaGained + (aguaGained === 1 ? " água benta" : " águas bentas"));
     }
 
+    let mensagem = partes.join(" · ");
     updateSelectedItemText(mensagem);
+
+    if (typeof TextoGameplay !== "undefined" && typeof TextoGameplay.mostrarToast === "function" && chest.scene) {
+        TextoGameplay.mostrarToast(chest.scene, "Baú aberto", mensagem, 2300);
+    }
 
     if (typeof debugLog === "function") {
         debugLog("Baú aberto: " + mensagem);

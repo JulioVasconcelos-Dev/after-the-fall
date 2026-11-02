@@ -108,3 +108,13 @@ test('Progressao: salvar sincroniza SaveManager quando existe', () => {
     assert.equal(sandbox.evaluate('SaveManager.estadoAtual.weaponLevel'), 2);
     assert.equal(sandbox.evaluate('SaveManager.estadoAtual.weaponDamage'), 35);
 });
+
+test('Progressao: _tentarUpar aplica bonus e persiste a progressao no localStorage', () => {
+    const sandbox = setup();
+    sandbox.evaluate('InventarioManager.adicionarAlmas(200); _tentarUpar("arma")');
+
+    const dados = JSON.parse(sandbox.localStorage.getItem('atf_save'));
+    assert.equal(dados.progressao.arma.nivel, 2);
+    assert.equal(sandbox.evaluate('weaponDamage'), 35);
+    assert.equal(sandbox.evaluate('InventarioManager.almas'), 100);
+});
