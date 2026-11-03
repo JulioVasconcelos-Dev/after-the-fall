@@ -1,3 +1,6 @@
+const CASA_PROMPT_INTERAGIR = "F";
+const CASA_MENSAGEM_Y_RATIO = 0.15;
+
 class CasaScene extends Phaser.Scene {
 
     constructor() {
@@ -111,13 +114,15 @@ class CasaScene extends Phaser.Scene {
         InteracaoManager.limpar();
 
         this.textoPrompt = this.add.text(0, 0, "", {
-            fontSize: "18px",
+            fontFamily: "Courier New",
+            fontSize: "20px",
+            fontStyle: "bold",
             fill: "#ffcc66",
             backgroundColor: "#000000cc",
-            padding: { x: 8, y: 4 }
+            padding: { x: 10, y: 5 }
         }).setDepth(100).setVisible(false);
 
-        this.textoMensagem = this.add.text(W / 2, H / 2 - 60, "", {
+        this.textoMensagem = this.add.text(W / 2, H * CASA_MENSAGEM_Y_RATIO, "", {
             fontSize: "20px",
             fill: "#ffcc66",
             backgroundColor: "#000000cc",
@@ -246,6 +251,7 @@ class CasaScene extends Phaser.Scene {
     }
 
     mostrarMensagem(texto) {
+        this.textoMensagem.setPosition(this.W / 2, this.H * CASA_MENSAGEM_Y_RATIO);
         this.textoMensagem.setText(texto);
         this.textoMensagem.setVisible(true);
         this.time.delayedCall(2500, () => {
@@ -316,7 +322,7 @@ class CasaScene extends Phaser.Scene {
                 this.espada.x - this.textoPrompt.width / 2,
                 this.espada.y - 80
             );
-            this.textoPrompt.setText("[ F ] Interagir");
+            this.textoPrompt.setText(CASA_PROMPT_INTERAGIR);
             this.textoPrompt.setVisible(true);
 
         // Prompt na borda direita, meio da tela

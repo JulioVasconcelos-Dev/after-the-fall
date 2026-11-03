@@ -223,6 +223,11 @@ class Fase3Scene extends Phaser.Scene {
         if (typeof createPauseMenu === "function") createPauseMenu(this);
         if (typeof createVignette === "function") createVignette(this);
 
+        if (typeof LightingSystem !== "undefined") {
+            LightingSystem.init(this);
+            registrarIluminacaoCena(this);
+        }
+
         if (typeof criarDebug === "function" && !debugDOM) {
             criarDebug(this);
         }
@@ -373,6 +378,10 @@ class Fase3Scene extends Phaser.Scene {
                 stamina = Math.max(0, stamina - 20);
                 if (stamina === 0) isExhausted = true;
             }
+        }
+
+        if (typeof LightingSystem !== "undefined") {
+            LightingSystem.update(this, game.loop.delta);
         }
     }
 

@@ -80,8 +80,9 @@ let attackBox;
 // =========================
 let playerIsAttacking = false;
 let comboStep = 0;          // 0 = sem combo ativo, 1/2/3 = golpe atual
-let comboQueued = false;     // jogador já apertou de novo durante a animação atual
-let comboResetTimer = null;  // janela de tolerância pra continuar o combo
+let comboQueued = false;     // jogador j� apertou de novo durante a anima��o atual
+let comboResetTimer = null;  // janela de toler�ncia pra continuar o combo
+let attackStartTime = 0;     // timestamp do in��cio do ataque atual (para sincronizar luzes)
 
 const COMBO_DATA = [
     null, // índice 0 não usado
@@ -1975,6 +1976,11 @@ if (typeof InventarioManager === 'undefined') {
     criarParticulasPoeira(this); // partículas só na Fase 1
     createSoulOrbTexture(this);
 
+    if (typeof LightingSystem !== "undefined") {
+        LightingSystem.init(this);
+        registrarIluminacaoCena(this);
+    }
+
     // Inicializa o sistema de FX
     if (typeof FXSystem !== 'undefined') {
         FXSystem.init(this);
@@ -2675,7 +2681,9 @@ if (!isDodging) player.body.setVelocityX(0);
         }
     }
 
-
+    if (typeof LightingSystem !== "undefined") {
+        LightingSystem.update(this, game.loop.delta);
+    }
 
     let hudFrameInicial = document.getElementById("hud-jogo");
     if (hudFrameInicial && hudFrameInicial.contentWindow) {
@@ -3477,6 +3485,41 @@ function useCruz() {
     }
 
     removeInventoryItem("cruz");
+}
+
+function registrarIluminacaoCena(scene) {
+    if (typeof LightingSystem === "undefined") return;
+
+    LightingSystem.addSource({
+        id: "player_rig",
+        getItems: function() {
+            return LightingSystem.computePlayerLights({
+                x: player ? player.x : 0,
+                y: player ? player.y : 0,
+                direction: playerDirection,
+                comboStep: comboStep,
+                attacking: playerIsAttacking,
+                defending: isDefending,
+                defendingRelease: isDefesaRelease,
+                jumpCount: jumpCount,
+                onGround: !!(player && player.body && player.body.blocked.down),
+                attackStartTime: attackStartTime,
+                time: game && game.loop ? game.loop.now : Date.now()
+            });
+        }
+    });
+
+    LightingSystem.addSource({
+        id: "soul_orbs",
+        color: LightingSystem.config.soulColor,
+        radius: LightingSystem.config.soulRadius,
+        intensity: LightingSystem.config.soulIntensity,
+        flicker: 0.08,
+        maxItems: LightingSystem.config.maxItemsPerSource,
+        getItems: function() {
+            return (typeof _soulOrbs !== "undefined" && Array.isArray(_soulOrbs)) ? _soulOrbs : [];
+        }
+    });
 }
 
 function createVignette(scene) {
@@ -4378,6 +4421,7 @@ function iniciarGolpeCombo(scene) {
     comboQueued = false;
     isDefending = false;
     isDefesaRelease = false;
+    attackStartTime = game && game.loop ? game.loop.now : Date.now();
 
     if (typeof window.__hudFadeManager !== 'undefined') {
         window.__hudFadeManager.onActivity();

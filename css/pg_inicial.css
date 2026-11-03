@@ -348,6 +348,10 @@ z-index: 99;
     justify-content: center;
 }
 
+.exit-overlay.aberto {
+    display: flex;
+}
+
 .exit-box {
     background: #0d0f14;
     border: 2px solid #2d333f;

@@ -522,6 +522,11 @@ class Fase2Scene extends Phaser.Scene {
             createSoulOrbTexture(this);
         }
 
+        if (typeof LightingSystem !== "undefined") {
+            LightingSystem.init(this);
+            registrarIluminacaoCena(this);
+        }
+
         if (typeof SaveManager !== "undefined") {
             SaveManager.aplicarEstadoPendente();
             SaveManager.salvarSnapshotBoss("fase1");
@@ -995,6 +1000,10 @@ try {
                 stamina = Math.max(0, stamina - 20);
                 if (stamina === 0) isExhausted = true;
             }
+        }
+
+        if (typeof LightingSystem !== "undefined") {
+            LightingSystem.update(this, game.loop.delta);
         }
 
         if (typeof atualizarFilmGrain === "function") atualizarFilmGrain();

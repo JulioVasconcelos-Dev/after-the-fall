@@ -39,6 +39,7 @@ test('Carregamento: globais esperados existem apos carregar tudo', () => {
         'InteracaoManager',
         'SaveManager',
         'FXSystem',
+        'LightingSystem',
         'LoucuraSystem',
         'spawnSoulOrbs',
         'createSoulOrbTexture',

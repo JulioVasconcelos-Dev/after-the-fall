@@ -82,6 +82,9 @@ test('Estrutura: scripts respeitam ordem de dependencia', () => {
     assert.ok(index('../js/systems/SaveManager.js') < index('../js/main.js'));
     assert.ok(index('../js/entities/Enemy.js') < index('../js/main.js'));
     assert.ok(index('../js/entities/Boss.js') < index('../js/main.js'));
+    assert.ok(index('../js/systems/SoulOrbManager.js') < index('../js/systems/LightingSystem.js'));
+    assert.ok(index('../js/systems/LightingSystem.js') < index('../js/scenes/Fase2Scene.js'));
+    assert.ok(index('../js/systems/LightingSystem.js') < index('../js/main.js'));
     assert.ok(index('../js/systems/LoucuraSystem.js') < index('../js/main.js'));
     assert.ok(index('../js/main.js') < index('../js/systems/LoucuraOverlay.js'));
 });
@@ -177,4 +180,13 @@ test('Estrutura: README.txt contem historico de desenvolvimento', () => {
     assert.match(source, /\[20\/05\]/);
     assert.match(source, /\[28\/06\]/);
     assert.match(source, /Orbes de almas/);
+});
+
+test('Estrutura: botao Sair exibe o overlay de confirmacao', () => {
+    const html = read('html/Pg_inicial.html');
+    const css = read('css/pg_inicial.css');
+    assert.doesNotMatch(html, /id="exit-overlay"[^>]*style="display:\s*none/);
+    assert.match(css, /\.exit-overlay\.aberto\s*\{[^}]*display:\s*flex/);
+    assert.match(html, /function abrirExitConfirmacao\(\)[^{]*\{[^}]*classList\.add\(['"]aberto['"]\)/);
+    assert.match(html, /function fecharExitConfirmacao\(\)[^{]*\{[^}]*classList\.remove\(['"]aberto['"]\)/);
 });

@@ -29,7 +29,8 @@ function createPhaserStub() {
     return {
         AUTO: 'AUTO',
         Scene: class FakeScene {},
-        BlendModes: { ADD: 1, NORMAL: 0 },
+        BlendModes: { ADD: 1, NORMAL: 0, ERASE: 2 },
+        Textures: { FilterMode: { LINEAR: 0, NEAREST: 1 } },
         Scale: { FIT: 'FIT', CENTER_BOTH: 'CENTER_BOTH' },
         Input: {
             Keyboard: {
@@ -182,13 +183,16 @@ function createFakeSprite(overrides = {}) {
             this.originY = y === undefined ? this.originX : y;
             return this;
         },
-        setScale() {
+        setScale(sx, sy) {
+            this.scaleX = sx;
+            this.scaleY = sy === undefined ? sx : sy;
             return this;
         },
         setDisplaySize() {
             return this;
         },
-        setAlpha() {
+        setAlpha(value) {
+            this.alpha = value;
             return this;
         },
         setText(value) {
@@ -411,6 +415,43 @@ function createFakeScene(overrides = {}) {
                 const container = createFakeSprite();
                 container.add = () => {};
                 return container;
+            },
+            renderTexture(x, y, width, height) {
+                const texture = { filterMode: null, setFilter(value) { this.filterMode = value; } };
+                return createFakeSprite({
+                    x,
+                    y,
+                    width,
+                    height,
+                    texture,
+                    clearCalls: 0,
+                    fillCalls: 0,
+                    eraseCalls: 0,
+                    clear() {
+                        this.clearCalls++;
+                        return this;
+                    },
+                    fill() {
+                        this.fillCalls++;
+                        return this;
+                    },
+                    erase() {
+                        this.eraseCalls++;
+                        return this;
+                    },
+                    draw() {
+                        return this;
+                    }
+                });
+            }
+        },
+        make: {
+            image(config = {}) {
+                return createFakeSprite({
+                    x: config.x || 0,
+                    y: config.y || 0,
+                    textureKey: config.key || null
+                });
             }
         },
         tweens: {
@@ -440,7 +481,8 @@ function createFakeScene(overrides = {}) {
             exists(key) {
                 return this._keys.has(key);
             },
-            createCanvas() {
+            createCanvas(key) {
+                if (key !== undefined) this._keys.add(key);
                 return {
                     getContext() {
                         return {
