@@ -1100,6 +1100,10 @@ class Boss {
         this.isDead = true;
         if (window.LoucuraOverlay) window.LoucuraOverlay.desativar();
 
+        if (typeof window.__hudFadeManager !== 'undefined') {
+            window.__hudFadeManager.onBossFight(false);
+        }
+
         // ── Blood FX na morte do boss ─────────────────────────
         if (typeof FXSystem !== 'undefined') {
             FXSystem.showBloodDeath(this.sprite);

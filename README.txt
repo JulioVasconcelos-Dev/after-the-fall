@@ -251,3 +251,74 @@
         -> Novos ícones de progressão em assets/ui (placeholders SVG)
         -> SaveManager sincronizado com itens, almas e bônus de progressão
         -> Testes de progressão adicionados e suíte completa atualizada
+
+[02/11]
+    (14:30) Redesign completo do HUD (Vida, Vigor, Loucura)
+        -> Estética pixel-art industrial/decadente condizente com o tema pós-apocalíptico bíblico
+        -> Painel com cantos decorativos, borda dourada (#c89733) e textura de scanline sutil
+        -> Barras com gradientes temáticos: sangue seco (Vida), âmbar/dourado (Vigor), vinho corrompido (Loucura)
+        -> Marcadores de threshold visuais na barra de Loucura (10%, 30%, 45%) que pulsam ao serem atingidos
+        -> Estado crítico (≤30% vida) com pulso vermelho e label alerta
+        -> Modo Loucura 100% (boss final): painel corrompe, borda pulsa vermelho, barra queima
+        -> Integração nativa com LoucuraOverlay: vida/vigor somem suavemente, loucura ganha foco
+        -> Suporte a prefers-reduced-motion para acessibilidade
+        -> API preservada (atualizarVida, atualizarStamina, atualizarLoucura, setLoucuraOverlayActive)
+        -> LoucuraOverlay simplificado: delega controle visual para CSS do HUD
+
+[02/11]
+    (16:45) HUD: controle de visibilidade por cena + painel mais largo e funcional
+        -> HUD só aparece em cenas de gameplay (CenaJogo, Fase2Scene, Fase3Scene)
+        -> Oculto em Loading, CenaCutscene, CasaScene, CenaFinal
+        -> Controlador centralizado em main.js escuta scenestart/scenestop
+        -> Painel expandido (min-width 280px, max-width 340px) com header "STATUS"
+        -> Ícones decorativos por stat (coração, hexágono, círculo corrompido)
+        -> Animação de entrada suave (slide-in) ao aparecer
+        -> Inicialização automática de valores máximos ao entrar na gameplay
+
+[02/11]
+    (18:20) HUD: correção de overflow + estética orgânica/atmosférica
+        -> HUD oculto em CenaCutscene e CasaScene (lista de cenas bloqueadas expandida)
+        -> Barras internas contidas: overflow:hidden + border-radius no fundo e preenchimento
+        -> Removidos marcadores de threshold da Vida (visual noise)
+        -> Cores mais terrosas/decadentes: sangue seco, âmbar envelhecido, vinho corrompido
+        -> Scanlines mais sutis, cantos menores, bordas mais orgânicas
+        -> Sombras e brilhos internos suavizados para sensação de "peso" e idade
+
+[02/11]
+    (20:15) HUD: sistema de fade automático por inatividade
+        -> HUD some após 5s sem atacar, tomar dano, boss fight ou apertar Tab
+        -> Fade out suave (800ms) e fade in rápido (400ms)
+        -> Mostra HUD ao: atacar (combo), tomar dano (hitPlayer), iniciar boss fight, apertar Tab
+        -> Mantém HUD visível durante boss fights (força visível)
+        -> Controlador centralizado em main.js (__hudFadeManager)
+        -> API no iframe HUD: hudFadeCommand('fadeIn'|'fadeOut')
+        -> Não afeta cenas onde HUD já é oculto (Loading, Cutscene, Casa, Final)
+
+[02/11]
+    (22:30) HUD: correção do sistema de fade - unificação de controle de visibilidade
+        -> Removido sistema antigo setHudVisible/setHudVisible que conflitava com fade system
+        -> Agora apenas __hudFadeManager controla visibilidade (onSceneAllowsHud, onActivity, onBossFight)
+        -> Atraso de auto-hide corrigido para 15 segundos (era 5s)
+        -> hudFadeCommand no HUD.html atualiza corretamente estado hudVisible
+        -> Painel HUD inicia oculto (display: none) sem animação de entrada forçada
+        -> Removida animação CSS .entering obsoleta
+        -> 5 testes automatizados adicionados em tests/gameplay/hudFade.test.js
+
+[02/11]
+    (23:45) HUD: correção de fila de comandos para iframe não pronto
+        -> Restaurado rastreamento de prontidão do iframe (_hudIframeReady, _pendingHudFadeCommands)
+        -> Comandos de fade agora são enfileirados se iframe ainda não carregou
+        -> HUD.html notifica parent via __hudController.markIframeReady() no onload
+        -> _checkIframeReady() verifica prontidão na inicialização do jogo
+        -> Flush automático da fila quando iframe sinaliza ready
+
+[02/11]
+    (23:59) HUD: causa raiz corrigida - eventos de cena do Phaser
+        -> Removida assinatura inválida game.events.on("scenestart"/"scenestop") (nunca disparava)
+        -> Phaser emite START/SHUTDOWN no emitter de cada cena (scene.events), não em game.events
+        -> _attachHudSceneListeners() anexa listeners start/shutdown/destroy em todas as cenas no ready
+        -> Sync inicial aplica o estado da cena já ativa (CenaLoading inicia antes do hook)
+        -> Como sceneAllowsHud ficava false, onActivity() (ataque/dano/Tab) retornava cedo e não mostrava HUD
+        -> _markIframeReady() agora também exibe o iframe no parent (não depende de window.frameElement)
+        -> _setupHudIframe() adiciona listener de load + retry de 100ms até o iframe ficar pronto
+        -> Testes: tests/gameplay/hudSceneEvents.test.js (diagnóstico + integração scene start -> fadeIn)

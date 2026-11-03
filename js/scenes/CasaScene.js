@@ -29,6 +29,11 @@ class CasaScene extends Phaser.Scene {
             this.scene.stop("CenaJogo");
         }
 
+        // Ensure HUD is hidden in CasaScene
+        if (window.__hudController && typeof window.__hudController.setVisible === 'function') {
+            window.__hudController.setVisible(false);
+        }
+
         const W = this.scale.width;
         const H = this.scale.height;
         this.W = W;

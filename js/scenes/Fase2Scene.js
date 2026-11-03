@@ -50,9 +50,6 @@ class Fase2Scene extends Phaser.Scene {
 
         this.cameras.main.fadeIn(800, 0, 0, 0);
 
-        let hud = document.getElementById("hud-jogo");
-        if (hud) hud.style.display = "block";
-
         // ==============================================================
         // 1. CONFIGURAÇÃO DOS CENÁRIOS (FUNDO E FRENTE)
         // ==============================================================
@@ -576,6 +573,10 @@ class Fase2Scene extends Phaser.Scene {
             speed: 150,
             worldWidth: this.worldWidth
         });
+
+        if (typeof window.__hudFadeManager !== 'undefined') {
+            window.__hudFadeManager.onBossFight(true);
+        }
 
         // Collide Boss com as plataformas
         this.physics.add.collider(this.boss.sprite, plataforma1);

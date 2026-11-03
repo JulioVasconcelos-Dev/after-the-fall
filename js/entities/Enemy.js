@@ -781,6 +781,10 @@ function hitPlayer(playerObject, enemy) {
 
     playerHealth = Math.max(0, playerHealth - (enemy.damage || 25));
 
+    if (typeof window.__hudFadeManager !== 'undefined') {
+        window.__hudFadeManager.onActivity();
+    }
+
     let hudFrame = document.getElementById("hud-jogo");
     if (
         hudFrame &&

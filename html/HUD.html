@@ -5,158 +5,613 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>After The Fall - HUD</title>
     <style>
+        @font-face {
+            font-family: 'Pixel';
+            src: url('../assets/fonts/Pixel.ttf') format('truetype');
+            font-display: swap;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             padding: 0;
             background: transparent;
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'Pixel', 'Courier New', Courier, monospace;
             user-select: none;
             overflow: hidden;
             width: 100vw;
             height: 100vh;
+            -webkit-font-smoothing: none;
+            -moz-osx-font-smoothing: grayscale;
+            image-rendering: pixelated;
         }
 
-        #hud-container {
+        #hud-root {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        /* ─── HUD CONTAINER ─── */
+        .hud-panel {
+            position: relative;
+            background:
+                linear-gradient(180deg, rgba(22,18,16,0.95) 0%, rgba(16,12,10,0.95) 100%),
+                radial-gradient(ellipse at top left, rgba(200,151,51,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at bottom right, rgba(139,69,19,0.03) 0%, transparent 50%);
+            border: 1px solid #2a221a;
+            border-left: 3px solid #a67c2e;
+            box-shadow:
+                0 0 0 1px rgba(166,124,46,0.1) inset,
+                2px 2px 0 rgba(0,0,0,0.7),
+                0 0 15px rgba(166,124,46,0.05);
+            padding: 12px 14px;
+            min-width: 260px;
+            max-width: 320px;
+        }
+
+        .hud-panel::before {
+            content: '';
             position: absolute;
-            top: 18px;
-            left: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            background: rgba(8, 8, 8, 0.55);
-            padding: 10px 12px;
-            border: 1px solid #2a2a2a;
-            border-left: 3px solid #c89733;
-            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
-            border-radius: 0;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #a67c2e 25%, #a67c2e 75%, transparent);
+            opacity: 0.5;
         }
 
+        .hud-panel::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(166,124,46,0.2), transparent);
+        }
+
+        /* ─── SUBTLE CORNER MARKS ─── */
+        .hud-corner {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border: 1px solid #a67c2e;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+        .hud-corner.tl { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .hud-corner.tr { top: -1px; right: -1px; border-left: none; border-bottom: none; }
+        .hud-corner.bl { bottom: -1px; left: -1px; border-right: none; border-top: none; }
+        .hud-corner.br { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+        /* ─── HEADER ─── */
+        .hud-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(166,124,46,0.1);
+        }
+
+        .hud-title {
+            color: #a67c2e;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 6px rgba(166,124,46,0.3);
+        }
+
+        .hud-divider {
+            width: 30px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #a67c2e, transparent);
+            opacity: 0.4;
+        }
+
+        /* ─── STATUS ROW ─── */
         .hud-status {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            margin-bottom: 8px;
+            position: relative;
         }
+        .hud-status:last-child { margin-bottom: 0; }
 
         .hud-label {
-            color: #9a9a9a;
-            font-size: 10px;
-            font-weight: bold;
+            color: #9a845a;
+            font-size: 8px;
+            font-weight: 700;
             letter-spacing: 1px;
-            width: 66px;
             text-transform: uppercase;
+            width: 56px;
+            flex-shrink: 0;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.7);
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hud-label::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            background: #1a1510;
+            border: 1px solid #3a2f22;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .barra-wrapper {
+            flex: 1;
+            position: relative;
+            height: 14px;
+            min-width: 160px;
         }
 
         .barra-fundo {
-            width: 170px;
-            height: 10px;
-            background-color: #141414;
-            border: 1px solid #333333;
+            width: 100%;
+            height: 100%;
+            background: #0a0806;
+            border: 1px solid #221c14;
             position: relative;
-            box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.7);
-            padding: 1px;
-            box-sizing: border-box;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.02),
+                inset 0 -1px 0 rgba(0,0,0,0.4),
+                0 0 6px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border-radius: 1px;
+        }
+
+        .barra-fundo::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 1px,
+                rgba(255,255,255,0.01) 1px,
+                rgba(255,255,255,0.01) 3px
+            );
+            pointer-events: none;
+            border-radius: 1px;
         }
 
         .barra-preenchimento {
             height: 100%;
             width: 100%;
-            transition: width 0.12s linear;
+            position: relative;
+            transition: width 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform-origin: left center;
+            border-radius: 0;
         }
 
+        .barra-preenchimento::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(
+                180deg,
+                rgba(255,255,255,0.08) 0%,
+                transparent 50%,
+                rgba(0,0,0,0.1) 100%
+            );
+            pointer-events: none;
+        }
+
+        .barra-preenchimento::before {
+            content: '';
+            position: absolute;
+            top: 1px; left: 1px; right: 1px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            pointer-events: none;
+        }
+
+        /* VIDA — sangue seco, terroso */
         #barra-vida {
-            background: #8b0000;
+            background: linear-gradient(90deg, #4a0a0a 0%, #6b1212 35%, #8b1a1a 65%, #a32222 100%);
+            box-shadow:
+                inset 0 0 8px rgba(140,25,25,0.3),
+                0 0 6px rgba(140,25,25,0.15);
+        }
+        .hud-status[data-stat="vida"] .barra-fundo {
+            border-color: #2d1010;
+            box-shadow:
+                inset 0 1px 0 rgba(140,25,25,0.05),
+                inset 0 -1px 0 rgba(0,0,0,0.4),
+                0 0 8px rgba(140,25,25,0.1);
         }
 
+        /* STAMINA — âmbar envelhecido */
         #barra-stamina {
-            background: #b8860b;
+            background: linear-gradient(90deg, #5a3e08 0%, #7a580c 35%, #a67c2e 65%, #c49a3e 100%);
+            box-shadow:
+                inset 0 0 8px rgba(166,124,46,0.25),
+                0 0 6px rgba(166,124,46,0.12);
+        }
+        .hud-status[data-stat="stamina"] .barra-fundo {
+            border-color: #2d2408;
+            box-shadow:
+                inset 0 1px 0 rgba(166,124,46,0.05),
+                inset 0 -1px 0 rgba(0,0,0,0.4),
+                0 0 8px rgba(166,124,46,0.08);
         }
 
+        /* LOUCURA — vinho corrompido, doentio */
         #barra-loucura {
-            background: #6b1038;
+            background: linear-gradient(90deg, #2d0818 0%, #4a0c28 35%, #6b1038 65%, #8b1a50 100%);
+            box-shadow:
+                inset 0 0 8px rgba(110,20,60,0.3),
+                0 0 8px rgba(110,20,60,0.18);
+        }
+        .hud-status[data-stat="loucura"] .barra-fundo {
+            border-color: #1d0810;
+            box-shadow:
+                inset 0 1px 0 rgba(110,20,60,0.05),
+                inset 0 -1px 0 rgba(0,0,0,0.4),
+                0 0 10px rgba(110,20,60,0.12);
         }
 
         .hud-valores {
-            color: #cfcfcf;
-            font-size: 10px;
-            font-weight: bold;
-            min-width: 54px;
+            color: #d4c4a0;
+            font-size: 8px;
+            font-weight: 700;
+            min-width: 52px;
             text-align: right;
             letter-spacing: 0.5px;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.7);
+            font-variant-numeric: tabular-nums;
         }
 
-        .vida-critica {
-            animation: piscarCritico 0.5s infinite alternate;
-            border-color: #8b0000;
+        /* ─── THRESHOLD MARKERS (apenas loucura) ─── */
+        .threshold-marker {
+            position: absolute;
+            top: -2px;
+            bottom: -2px;
+            width: 1px;
+            background: rgba(255,204,102,0.3);
+            box-shadow: 0 0 3px rgba(255,204,102,0.3);
+            pointer-events: none;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+        .threshold-marker::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 5px;
+            background: inherit;
+            border: 1px solid rgba(0,0,0,0.7);
+            border-radius: 50%;
+            box-shadow: 0 0 2px rgba(255,204,102,0.2);
+        }
+        .threshold-marker.t10 { left: 10%; }
+        .threshold-marker.t30 { left: 30%; }
+        .threshold-marker.t45 { left: 45%; }
+
+        .threshold-marker.active {
+            opacity: 1;
+            animation: thresholdPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes thresholdPulse {
+            0%, 100% { transform: scaleY(1); box-shadow: 0 0 3px currentColor; }
+            50% { transform: scaleY(1.5); box-shadow: 0 0 10px currentColor, 0 0 16px currentColor; }
         }
 
-        @keyframes piscarCritico {
-            0% { background-color: #141414; }
-            100% { background-color: #2a0d0d; }
+        /* ─── ORGANIC ICONS ─── */
+        .stat-icon {
+            width: 12px;
+            height: 12px;
+            position: absolute;
+            left: -18px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.7;
+            filter: drop-shadow(0 0 1px rgba(0,0,0,0.8));
+        }
+        .stat-icon.vida {
+            background: linear-gradient(135deg, #6b1212 0%, #a32222 100%);
+            clip-path: polygon(50% 2%, 95% 25%, 95% 75%, 50% 98%, 5% 75%, 5% 25%);
+        }
+        .stat-icon.stamina {
+            background: linear-gradient(135deg, #7a580c 0%, #c49a3e 100%);
+            clip-path: polygon(20% 0%, 80% 0%, 100% 50%, 80% 100%, 20% 100%, 0% 50%);
+        }
+        .stat-icon.loucura {
+            background: linear-gradient(135deg, #4a0c28 0%, #8b1a50 100%);
+            border-radius: 50%;
+            box-shadow: inset 0 0 3px rgba(0,0,0,0.5);
+        }
+
+        /* ─── CRITICAL STATES ─── */
+        .hud-status.critical .barra-preenchimento {
+            animation: criticalPulse 0.8s ease-in-out infinite alternate;
+        }
+        @keyframes criticalPulse {
+            0% { filter: brightness(1) saturate(1); }
+            100% { filter: brightness(1.25) saturate(1.4); }
+        }
+
+        .hud-status.critical .hud-label {
+            animation: labelWarn 0.8s ease-in-out infinite alternate;
+        }
+        @keyframes labelWarn {
+            0% { color: #c49a3e; text-shadow: 1px 1px 0 rgba(0,0,0,0.7), 0 0 4px #c49a3e; }
+            100% { color: #cc3333; text-shadow: 1px 1px 0 rgba(0,0,0,0.7), 0 0 8px #cc3333; }
+        }
+
+        .hud-status.critical .stat-icon.vida {
+            animation: iconPulse 0.8s ease-in-out infinite alternate;
+        }
+        @keyframes iconPulse {
+            0% { filter: drop-shadow(0 0 1px rgba(0,0,0,0.8)) brightness(1); }
+            100% { filter: drop-shadow(0 0 4px #cc3333) brightness(1.3); }
+        }
+
+        .hud-status.draining .barra-preenchimento {
+            animation: drainShimmer 2s linear infinite;
+            background-size: 200% 100%;
+        }
+        @keyframes drainShimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        #barra-vida.draining {
+            background: linear-gradient(90deg, #4a0a0a 0%, #6b1212 40%, #8b1a1a 70%, #a32222 100%);
+            background-size: 200% 100%;
+        }
+
+        /* ─── LOUCURA 100% / OVERLAY INTEGRATION ─── */
+        .hud-panel.loucura-max {
+            animation: panelCorrupt 3s ease-in-out infinite;
+            border-left-color: #cc3333;
+        }
+        .hud-panel.loucura-max::before {
+            background: linear-gradient(90deg, transparent, #cc3333 25%, #cc3333 75%, transparent);
+        }
+        @keyframes panelCorrupt {
+            0%, 100% { box-shadow: 0 0 0 1px rgba(204,51,51,0.1) inset, 2px 2px 0 rgba(0,0,0,0.7), 0 0 15px rgba(204,51,51,0.08); }
+            50% { box-shadow: 0 0 0 1px rgba(204,51,51,0.25) inset, 2px 2px 0 rgba(0,0,0,0.7), 0 0 25px rgba(204,51,51,0.2); }
+        }
+
+        .hud-panel.loucura-max .hud-status[data-stat="loucura"] .barra-preenchimento {
+            animation: loucuraMaxBurn 1s ease-in-out infinite alternate;
+        }
+        @keyframes loucuraMaxBurn {
+            0% { filter: hue-rotate(0deg) brightness(1); }
+            100% { filter: hue-rotate(-10deg) brightness(1.3); }
+        }
+
+        .hud-panel.loucura-max .hud-title {
+            animation: titleCorrupt 2s ease-in-out infinite alternate;
+        }
+        @keyframes titleCorrupt {
+            0% { color: #a67c2e; text-shadow: 0 0 6px rgba(166,124,46,0.3); }
+            100% { color: #cc3333; text-shadow: 0 0 10px rgba(204,51,51,0.5); }
+        }
+
+        /* Hide vida/stamina rows when loucura overlay active */
+        .hud-panel.overlay-active .hud-status[data-stat="vida"],
+        .hud-panel.overlay-active .hud-status[data-stat="stamina"] {
+            animation: hudFadeOut 4s ease forwards;
+        }
+        @keyframes hudFadeOut {
+            0% { opacity: 1; transform: translateX(0); }
+            75% { opacity: 0.08; transform: translateX(-8px); }
+            100% { opacity: 0; transform: translateX(-12px); pointer-events: none; }
+        }
+
+        .hud-panel.overlay-active .hud-status[data-stat="loucura"] {
+            animation: loucuraFocus 1.5s ease-in-out infinite;
+        }
+        @keyframes loucuraFocus {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.01); }
+        }
+
+        /* ─── REDUCED MOTION ─── */
+        @media (prefers-reduced-motion: reduce) {
+            .barra-preenchimento,
+            .threshold-marker,
+            .hud-status.critical .barra-preenchimento,
+            .hud-status.critical .hud-label,
+            .hud-status.critical .stat-icon,
+            .hud-panel.loucura-max,
+            .hud-panel.loucura-max .hud-status[data-stat="loucura"] .barra-preenchimento,
+            .hud-panel.loucura-max .hud-title,
+            .hud-panel.overlay-active .hud-status[data-stat="vida"],
+            .hud-panel.overlay-active .hud-status[data-stat="stamina"],
+            .hud-panel.overlay-active .hud-status[data-stat="loucura"] {
+                animation: none !important;
+                transition: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
         }
     </style>
 </head>
 <body>
+    <div id="hud-root">
+        <div class="hud-panel" id="hud-panel" style="display: none;">
+            <div class="hud-corner tl"></div>
+            <div class="hud-corner tr"></div>
+            <div class="hud-corner bl"></div>
+            <div class="hud-corner br"></div>
 
-    <div id="hud-container">
-        <div class="hud-status">
-            <span class="hud-label">Vida</span>
-            <div class="barra-fundo" id="status-vida-box">
-                <div id="barra-vida" class="barra-preenchimento"></div>
+            <div class="hud-header">
+                <span class="hud-title" id="hud-title">STATUS</span>
+                <div class="hud-divider"></div>
             </div>
-            <span class="hud-valores" id="texto-vida">100/100</span>
-        </div>
 
-        <div class="hud-status">
-            <span class="hud-label">Stamina</span>
-            <div class="barra-fundo">
-                <div id="barra-stamina" class="barra-preenchimento"></div>
+            <!-- VIDA -->
+            <div class="hud-status" data-stat="vida">
+                <div class="stat-icon vida" aria-hidden="true"></div>
+                <span class="hud-label">VIDA</span>
+                <div class="barra-wrapper">
+                    <div class="barra-fundo" id="status-vida-box">
+                        <div class="barra-preenchimento" id="barra-vida" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <span class="hud-valores" id="texto-vida">100/100</span>
             </div>
-            <span class="hud-valores" id="texto-stamina">100/100</span>
-        </div>
 
-        <div class="hud-status">
-            <span class="hud-label">Loucura</span>
-            <div class="barra-fundo">
-                <div id="barra-loucura" class="barra-preenchimento" style="width: 0%;"></div>
+            <!-- STAMINA -->
+            <div class="hud-status" data-stat="stamina">
+                <div class="stat-icon stamina" aria-hidden="true"></div>
+                <span class="hud-label">VIGOR</span>
+                <div class="barra-wrapper">
+                    <div class="barra-fundo">
+                        <div class="barra-preenchimento" id="barra-stamina" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <span class="hud-valores" id="texto-stamina">100/100</span>
             </div>
-            <span class="hud-valores" id="texto-loucura">0/100</span>
+
+            <!-- LOUCURA -->
+            <div class="hud-status" data-stat="loucura">
+                <div class="stat-icon loucura" aria-hidden="true"></div>
+                <span class="hud-label">LOUCURA</span>
+                <div class="barra-wrapper">
+                    <div class="barra-fundo" id="status-loucura-box">
+                        <div class="barra-preenchimento" id="barra-loucura" style="width: 0%;"></div>
+                        <div class="threshold-marker t10" id="loucura-t10"></div>
+                        <div class="threshold-marker t30" id="loucura-t30"></div>
+                        <div class="threshold-marker t45" id="loucura-t45"></div>
+                    </div>
+                </div>
+                <span class="hud-valores" id="texto-loucura">0/100</span>
+            </div>
         </div>
     </div>
 
     <script>
+        // ─── CONFIG ───
         let vidaMaxima = 100;
         let staminaMaxima = 100;
         let loucuraMaxima = 100;
 
-        window.atualizarVida = function (vidaAtual) {
-            let vida = Math.max(0, Math.min(vidaMaxima, vidaAtual));
-            let pct = (vida / vidaMaxima) * 100;
-            document.getElementById('barra-vida').style.width = pct + '%';
-            document.getElementById('texto-vida').textContent = Math.round(vida) + '/' + vidaMaxima;
-            if (vida <= 30) {
-                document.getElementById('status-vida-box').classList.add('vida-critica');
+        let loucuraThresholdsTriggered = { t10: false, t30: false, t45: false };
+        let loucuraOverlayActive = false;
+        let hudVisible = false;
+
+        const panel = document.getElementById('hud-panel');
+        const barraVida = document.getElementById('barra-vida');
+        const barraStamina = document.getElementById('barra-stamina');
+        const barraLoucura = document.getElementById('barra-loucura');
+        const textoVida = document.getElementById('texto-vida');
+        const textoStamina = document.getElementById('texto-stamina');
+        const textoLoucura = document.getElementById('texto-loucura');
+        const statusVidaBox = document.getElementById('status-vida-box');
+        const statusLoucuraBox = document.getElementById('status-loucura-box');
+        const hudTitle = document.getElementById('hud-title');
+
+        const loucuraMarkers = {
+            t10: document.getElementById('loucura-t10'),
+            t30: document.getElementById('loucura-t30'),
+            t45: document.getElementById('loucura-t45')
+        };
+
+        // ─── HELPERS ───
+        function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+        function setWidth(el, pct) { el.style.width = clamp(pct, 0, 100) + '%'; }
+
+        function updateThresholdMarkers(percent) {
+            const thresholds = [10, 30, 45];
+            thresholds.forEach((t, i) => {
+                const key = ['t10', 't30', 't45'][i];
+                const marker = loucuraMarkers[key];
+                if (marker) {
+                    if (percent >= t && !loucuraThresholdsTriggered[key]) {
+                        loucuraThresholdsTriggered[key] = true;
+                        marker.classList.add('active');
+                    } else if (percent < t) {
+                        loucuraThresholdsTriggered[key] = false;
+                        marker.classList.remove('active');
+                    }
+                }
+            });
+        }
+
+        function checkCriticalVida(vida) {
+            const statusRow = document.querySelector('.hud-status[data-stat="vida"]');
+            if (vida <= 30 && vida > 0) {
+                statusRow.classList.add('critical');
+                statusRow.classList.remove('draining');
+                barraVida.classList.add('draining');
+            } else if (vida <= 0) {
+                statusRow.classList.remove('critical', 'draining');
+                barraVida.classList.remove('draining');
             } else {
-                document.getElementById('status-vida-box').classList.remove('vida-critica');
+                statusRow.classList.remove('critical', 'draining');
+                barraVida.classList.remove('draining');
             }
+        }
+
+        function setLoucuraMaxMode(enabled) {
+            if (enabled) {
+                panel.classList.add('loucura-max');
+            } else {
+                panel.classList.remove('loucura-max');
+                loucuraThresholdsTriggered = { t10: false, t30: false, t45: false };
+                Object.values(loucuraMarkers).forEach(m => m?.classList.remove('active'));
+            }
+        }
+
+        function setOverlayActive(enabled) {
+            loucuraOverlayActive = enabled;
+            panel.classList.toggle('overlay-active', enabled);
+        }
+
+        // ─── PUBLIC API ───
+        window.atualizarVida = function (vidaAtual) {
+            const vida = clamp(vidaAtual, 0, vidaMaxima);
+            const pct = (vida / vidaMaxima) * 100;
+            setWidth(barraVida, pct);
+            textoVida.textContent = Math.round(vida) + '/' + vidaMaxima;
+            checkCriticalVida(vida);
         };
 
         window.atualizarStamina = function (staminaAtual) {
-            let stamina = Math.max(0, Math.min(staminaMaxima, staminaAtual));
-            let pct = (stamina / staminaMaxima) * 100;
-            document.getElementById('barra-stamina').style.width = pct + '%';
-            document.getElementById('texto-stamina').textContent = Math.round(stamina) + '/' + staminaMaxima;
+            const stamina = clamp(staminaAtual, 0, staminaMaxima);
+            const pct = (stamina / staminaMaxima) * 100;
+            setWidth(barraStamina, pct);
+            textoStamina.textContent = Math.round(stamina) + '/' + staminaMaxima;
         };
 
         window.atualizarLoucura = function (loucuraAtual) {
-            let valor = Number(loucuraAtual);
-            if (!isFinite(valor)) valor = 0;
-            const pct = Math.max(0, Math.min(100, valor));
-            document.getElementById('barra-loucura').style.width = pct + '%';
-            document.getElementById('texto-loucura').textContent = Math.round(pct) + '/' + loucuraMaxima;
+            const valor = Number(loucuraAtual);
+            if (!isFinite(valor)) return;
+            const pct = clamp(valor, 0, 100);
+            setWidth(barraLoucura, pct);
+            textoLoucura.textContent = Math.round(pct) + '/' + loucuraMaxima;
+            updateThresholdMarkers(pct);
+
+            if (pct >= 100) {
+                setLoucuraMaxMode(true);
+            } else if (pct < 70) {
+                setLoucuraMaxMode(false);
+            }
         };
 
         window.atualizarLoucuraMaxima = function (novoMax) {
-            let m = Number(novoMax);
+            const m = Number(novoMax);
             if (!isFinite(m) || m <= 0) return;
             loucuraMaxima = m;
         };
@@ -168,6 +623,44 @@
         window.atualizarStaminaMaxima = function (novoMax) {
             staminaMaxima = novoMax;
         };
+
+        window.setLoucuraOverlayActive = function (enabled) {
+            setOverlayActive(enabled);
+        };
+
+        // ─── HUD FADE COMMAND ───
+        window.hudFadeCommand = function (command, data = {}) {
+            if (command === 'fadeIn') {
+                hudVisible = true;
+                panel.style.display = 'block';
+                panel.style.transition = 'opacity ' + (data.immediate ? '0ms' : '400ms') + ' ease-out, transform ' + (data.immediate ? '0ms' : '400ms') + ' ease-out';
+                panel.style.opacity = '1';
+                panel.style.transform = 'translateX(0)';
+                panel.classList.remove('entering');
+            } else if (command === 'fadeOut') {
+                hudVisible = false;
+                panel.style.transition = 'opacity 800ms ease-in, transform 800ms ease-in';
+                panel.style.opacity = '0';
+                panel.style.transform = 'translateX(-20px)';
+                setTimeout(() => {
+                    if (!hudVisible) {
+                        panel.style.display = 'none';
+                    }
+                }, data.immediate ? 0 : 800);
+            }
+        };
+
+        window.addEventListener('load', () => {
+            const iframe = window.frameElement;
+            if (iframe) iframe.style.display = 'block';
+            // Notify parent controller that iframe is ready
+            try {
+                if (window.parent && window.parent.__hudController && typeof window.parent.__hudController.markIframeReady === 'function') {
+                    window.parent.__hudController.markIframeReady();
+                }
+            } catch (e) {}
+            // Don't auto-hide; parent controls visibility
+        });
     </script>
 </body>
 </html>

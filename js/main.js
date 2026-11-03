@@ -148,6 +148,250 @@ let handHudWidth = 390;
 let handHudHeight = 155;
 let handHudMargin = 22;
 
+// =========================
+// HUD CONTROLLER (uses fade system)
+// =========================
+const HUD_GAMEPLAY_SCENES = new Set(["CenaJogo", "Fase2Scene", "Fase3Scene"]);
+const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "CenaFinal", "MenuScene", "PgInicialScene"]);
+let _hudInitialized = false;
+let _hudIframeReady = false;
+let _pendingHudFadeCommands = [];
+
+function _isGameplayScene(sceneKey) {
+    return HUD_GAMEPLAY_SCENES.has(sceneKey) && !HUD_HIDDEN_SCENES.has(sceneKey);
+}
+
+function _hudFadeSend(command, data = {}) {
+    if (!_hudIframeReady) {
+        _pendingHudFadeCommands.push({ command, data });
+        return;
+    }
+    try {
+        const iframe = document.getElementById("hud-jogo");
+        if (iframe && iframe.contentWindow && typeof iframe.contentWindow.hudFadeCommand === "function") {
+            iframe.contentWindow.hudFadeCommand(command, data);
+        }
+    } catch (e) {}
+}
+
+function _flushPendingHudCommands() {
+    _pendingHudFadeCommands.forEach(({ command, data }) => {
+        _hudFadeSend(command, data);
+    });
+    _pendingHudFadeCommands = [];
+}
+
+function _markIframeReady() {
+    const iframe = document.getElementById("hud-jogo");
+    if (iframe) {
+        try { iframe.style.display = "block"; } catch (e) {}
+    }
+    _hudIframeReady = true;
+    _flushPendingHudCommands();
+}
+
+function _checkIframeReady() {
+    try {
+        const iframe = document.getElementById("hud-jogo");
+        if (iframe && iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+            if (iframe.contentWindow && typeof iframe.contentWindow.hudFadeCommand === "function") {
+                _markIframeReady();
+                return true;
+            }
+        }
+    } catch (e) {}
+    return false;
+}
+
+// Garante que o iframe seja reconhecido como pronto mesmo com a corrida de
+// carregamento (HUD.html é o primeiro elemento do body; main.js é o último script).
+let _hudIframeRetryTimer = null;
+
+function _setupHudIframe() {
+    try {
+        const iframe = document.getElementById("hud-jogo");
+        if (!iframe) return;
+
+        iframe.addEventListener("load", _markIframeReady);
+
+        if (_checkIframeReady()) return;
+
+        if (_hudIframeRetryTimer) clearInterval(_hudIframeRetryTimer);
+        _hudIframeRetryTimer = setInterval(() => {
+            if (_checkIframeReady()) {
+                clearInterval(_hudIframeRetryTimer);
+                _hudIframeRetryTimer = null;
+            }
+        }, 100);
+    } catch (e) {}
+}
+
+function _initHudValues() {
+    try {
+        const iframe = document.getElementById("hud-jogo");
+        if (iframe && iframe.contentWindow) {
+            const win = iframe.contentWindow;
+            if (typeof win.atualizarVidaMaxima === "function") win.atualizarVidaMaxima(playerMaxHealth);
+            if (typeof win.atualizarStaminaMaxima === "function") win.atualizarStaminaMaxima(maxStamina);
+            if (typeof win.atualizarLoucuraMaxima === "function") win.atualizarLoucuraMaxima(100);
+            if (typeof win.atualizarVida === "function") win.atualizarVida(playerHealth);
+            if (typeof win.atualizarStamina === "function") win.atualizarStamina(maxStamina);
+            if (typeof win.atualizarLoucura === "function") win.atualizarLoucura(0);
+        }
+    } catch (e) {}
+}
+
+function _handleHudSceneStart(sceneKey) {
+    const isGameplay = _isGameplayScene(sceneKey);
+    if (typeof window.__hudFadeManager !== 'undefined') {
+        window.__hudFadeManager.onSceneAllowsHud(isGameplay);
+    }
+    if (isGameplay && !_hudInitialized) {
+        _hudInitialized = true;
+        _initHudValues();
+    } else if (isGameplay && _hudInitialized) {
+        _initHudValues();
+    }
+}
+
+function _handleHudSceneStop(sceneKey) {
+    if (_isGameplayScene(sceneKey)) {
+        const activeScenes = game.scene.getScenes(true);
+        const hasOtherGameplay = activeScenes.some(s => _isGameplayScene(s.sys.settings.key));
+        if (!hasOtherGameplay) {
+            if (typeof window.__hudFadeManager !== 'undefined') {
+                window.__hudFadeManager.onSceneAllowsHud(false);
+            }
+        }
+    }
+}
+
+// Phaser emite START/SHUTDOWN no emitter de cada cena (scene.events),
+// não em game.events. Escutamos em todas as cenas e fazemos um sync inicial,
+// pois CenaLoading inicia antes de o listener ser registrado.
+function _attachHudSceneListeners() {
+    if (!game || !game.scene || !Array.isArray(game.scene.scenes)) return;
+
+    game.scene.scenes.forEach((scene) => {
+        if (!scene || !scene.events || scene.__hudHooked) return;
+        scene.__hudHooked = true;
+        scene.events.on("start", () => _handleHudSceneStart(scene.sys.settings.key));
+        scene.events.on("shutdown", () => _handleHudSceneStop(scene.sys.settings.key));
+        scene.events.on("destroy", () => _handleHudSceneStop(scene.sys.settings.key));
+    });
+
+    // Sync inicial: aplica o estado da cena já ativa no momento do hook.
+    try {
+        const activeScenes = game.scene.getScenes(true);
+        if (activeScenes.length) {
+            _handleHudSceneStart(activeScenes[activeScenes.length - 1].sys.settings.key);
+        }
+    } catch (e) {}
+}
+
+// Expose for iframe to call when ready
+window.__hudController = {
+    markIframeReady: _markIframeReady,
+    setVisible: function() {} // no-op, handled by fade system
+};
+
+// =========================
+// HUD FADE SYSTEM
+// =========================
+const HUD_FADE_CONFIG = {
+    autoHideDelayMs: 15000,
+    fadeOutDurationMs: 800,
+    fadeInDurationMs: 400,
+    minVisibleTimeMs: 2000
+};
+
+let _hudFadeState = {
+    isVisible: false,
+    isFading: false,
+    lastActivityTime: 0,
+    autoHideTimer: null,
+    forceVisible: false,
+    sceneAllowsHud: false
+};
+
+function _hudFadeSend(command, data = {}) {
+    try {
+        const iframe = document.getElementById("hud-jogo");
+        if (iframe && iframe.contentWindow && typeof iframe.contentWindow.hudFadeCommand === "function") {
+            iframe.contentWindow.hudFadeCommand(command, data);
+        }
+    } catch (e) {}
+}
+
+function _hudFadeSetVisible(visible, immediate = false) {
+    if (_hudFadeState.isVisible === visible && !immediate) return;
+    _hudFadeState.isVisible = visible;
+    _hudFadeSend(visible ? 'fadeIn' : 'fadeOut', { immediate });
+}
+
+function _hudFadeOnActivity() {
+    const now = Date.now();
+    _hudFadeState.lastActivityTime = now;
+
+    if (!_hudFadeState.sceneAllowsHud) return;
+
+    if (!_hudFadeState.isVisible) {
+        _hudFadeSetVisible(true);
+    }
+
+    if (_hudFadeState.autoHideTimer) {
+        clearTimeout(_hudFadeState.autoHideTimer);
+        _hudFadeState.autoHideTimer = null;
+    }
+
+    if (!_hudFadeState.forceVisible) {
+        _hudFadeState.autoHideTimer = setTimeout(() => {
+            if (!_hudFadeState.forceVisible && _hudFadeState.sceneAllowsHud) {
+                _hudFadeSetVisible(false);
+            }
+        }, HUD_FADE_CONFIG.autoHideDelayMs);
+    }
+}
+
+function _hudFadeSetSceneAllows(allows) {
+    _hudFadeState.sceneAllowsHud = allows;
+    if (!allows) {
+        if (_hudFadeState.autoHideTimer) {
+            clearTimeout(_hudFadeState.autoHideTimer);
+            _hudFadeState.autoHideTimer = null;
+        }
+        _hudFadeSetVisible(false, true);
+    } else if (!_hudFadeState.forceVisible) {
+        _hudFadeOnActivity();
+    }
+}
+
+function _hudFadeSetForceVisible(force) {
+    _hudFadeState.forceVisible = force;
+    if (force) {
+        if (_hudFadeState.autoHideTimer) {
+            clearTimeout(_hudFadeState.autoHideTimer);
+            _hudFadeState.autoHideTimer = null;
+        }
+        if (_hudFadeState.sceneAllowsHud) {
+            _hudFadeSetVisible(true);
+        }
+    } else if (_hudFadeState.sceneAllowsHud) {
+        _hudFadeOnActivity();
+    }
+}
+
+function _hudFadeOnBossFight(isBossFight) {
+    _hudFadeSetForceVisible(isBossFight);
+}
+
+window.__hudFadeManager = {
+    onActivity: _hudFadeOnActivity,
+    onSceneAllowsHud: _hudFadeSetSceneAllows,
+    onBossFight: _hudFadeOnBossFight,
+    setForceVisible: _hudFadeSetForceVisible
+};
+
 let vignetteOverlay;
 let filmGrainOverlay;
 let filmGrainIntensidade = 0.03; // 0 = desligado. Valores leves: 0.03–0.08
@@ -294,6 +538,11 @@ function cutscenePreload() {
 function cutsceneCreate() {
     // Força o fundo a ser preto para evitar o quadrado verde de asset faltando
     this.cameras.main.setBackgroundColor('#000000');
+
+    // Ensure HUD is hidden in cutscene
+    if (window.__hudController && typeof window.__hudController.setVisible === 'function') {
+        window.__hudController.setVisible(false);
+    }
 
     indiceFraseAtual = 0;
     mudandoDeCenaCutscene = false;
@@ -482,6 +731,11 @@ function finalPreload() {
 
 function finalCreate() {
     this.cameras.main.setBackgroundColor('#000000');
+
+    // Ensure HUD is hidden in final scene
+    if (window.__hudController && typeof window.__hudController.setVisible === 'function') {
+        window.__hudController.setVisible(false);
+    }
 
     indiceFraseFinal = 0;
     mudandoDeCenaFinal = false;
@@ -861,6 +1115,15 @@ if (typeof TextoManager !== "undefined" && TextoManager.instalarJogo) {
     TextoManager.instalarJogo(game);
 }
 
+// HUD visibility management
+// Phaser emite start/shutdown no emitter de cada cena (scene.events), não em game.events.
+// Anexamos os listeners quando o jogo termina de inicializar as cenas.
+game.events.once('ready', _attachHudSceneListeners);
+
+// Garante que o iframe do HUD seja reconhecido como pronto (sem corrida de carregamento).
+_setupHudIframe();
+_checkIframeReady();
+
 game.events.once('ready', function() {
     SettingsManager.applyAll();
 });
@@ -1069,6 +1332,11 @@ function loadingUpdate() {
 function loadingCreate() {
     this.prontoParaMudarCena = false;
     this._jaMudou = false;
+
+    // Ensure HUD is hidden in loading
+    if (window.__hudController && typeof window.__hudController.setVisible === 'function') {
+        window.__hudController.setVisible(false);
+    }
 
     this.input.keyboard.on('keydown', () => {
         if (loadingPodePular && this.prontoParaMudarCena && !this._jaMudou) {
@@ -1472,6 +1740,13 @@ if (typeof InventarioManager === 'undefined') {
     interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
     inventoryKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     escKey     = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    // Tab key para mostrar HUD temporariamente
+    let tabKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TAB);
+    tabKey.on("down", () => {
+        if (typeof window.__hudFadeManager !== 'undefined') {
+            window.__hudFadeManager.onActivity();
+        }
+    });
     // Libera o F9 para o debug.js conseguir capturar
     this.input.keyboard.removeCapture(Phaser.Input.Keyboard.KeyCodes.F9);
 
@@ -2013,12 +2288,6 @@ if (typeof InventarioManager === 'undefined') {
 //=========================
 function update() {
     atualizarFpsCounter();
-
-    if (!InventarioManager.hudVisivel) {
-        InventarioManager.hudVisivel = true;
-        let hud = document.getElementById("hud-jogo");
-        if (hud) hud.style.display = "block";
-    }
 
     // LOUCURA 10%: fade out + stop suave do sussurro
     try {
@@ -4109,6 +4378,10 @@ function iniciarGolpeCombo(scene) {
     comboQueued = false;
     isDefending = false;
     isDefesaRelease = false;
+
+    if (typeof window.__hudFadeManager !== 'undefined') {
+        window.__hudFadeManager.onActivity();
+    }
 
     let dadosGolpe = COMBO_DATA[comboStep];
     player.play(dadosGolpe.animKey, true);
