@@ -18,10 +18,22 @@ const LIGHTING_CONFIG = {
     doubleJumpRadius: 130,
     soulRadius: 60,
     soulIntensity: 0.15,
+    cruzRadius: 180,
+    cruzIntensity: 0.85,
     swordOffsets: {
         1: [{ dx: 58, dy: 0 }],
         2: [{ dx: 54, dy: -38 }],
         3: [{ dx: 68, dy: 0 }, { dx: -54, dy: 0 }]
+    },
+    fade: {
+        attackFadeInMs: 30,
+        attackFadeOutMs: 180,
+        defenseFadeInMs: 80,
+        defenseFadeOutMs: 200,
+        doubleJumpFadeInMs: 40,
+        doubleJumpFadeOutMs: 250,
+        cruzFadeInMs: 60,
+        cruzFadeOutMs: 350
     }
 };
 
@@ -43,12 +55,13 @@ function computePlayerLights(state) {
         const offsets = LIGHTING_CONFIG.swordOffsets[state.comboStep];
         if (offsets) {
             if (state.comboStep === 3) {
-                // Ataque 3: frente primeiro, traseira depois de 0.3s
                 const elapsed = now - attackStart;
                 if (elapsed >= 0) {
                     const front = offsets[0];
                     lights.push({
                         id: `sword_3_front`,
+                        lightId: `player_sword_3_front`,
+                        fadeConfig: 'attack',
                         x: x + front.dx * direction,
                         y: y + front.dy,
                         radius: LIGHTING_CONFIG.swordRadius,
@@ -62,6 +75,8 @@ function computePlayerLights(state) {
                     const rear = offsets[1];
                     lights.push({
                         id: `sword_3_rear`,
+                        lightId: `player_sword_3_rear`,
+                        fadeConfig: 'attack',
                         x: x + rear.dx * direction,
                         y: y + rear.dy,
                         radius: LIGHTING_CONFIG.swordRadius * 0.7,
@@ -75,6 +90,8 @@ function computePlayerLights(state) {
                 offsets.forEach((offset, index) => {
                     lights.push({
                         id: `sword_${state.comboStep}_${index}`,
+                        lightId: `player_sword_${state.comboStep}_${index}`,
+                        fadeConfig: 'attack',
                         x: x + offset.dx * direction,
                         y: y + offset.dy,
                         radius: LIGHTING_CONFIG.swordRadius,
@@ -91,6 +108,8 @@ function computePlayerLights(state) {
     if (state.defending || state.defendingRelease) {
         lights.push({
             id: "defense",
+            lightId: "player_defense",
+            fadeConfig: state.defending ? 'defenseIn' : 'defenseOut',
             x: x,
             y: y - 8,
             radius: LIGHTING_CONFIG.defenseRadius,
@@ -104,6 +123,8 @@ function computePlayerLights(state) {
     if (state.jumpCount >= 2 && !state.onGround) {
         lights.push({
             id: "double_jump",
+            lightId: "player_double_jump",
+            fadeConfig: 'doubleJump',
             x: x,
             y: y - 6,
             radius: LIGHTING_CONFIG.doubleJumpRadius,
@@ -111,6 +132,21 @@ function computePlayerLights(state) {
             intensity: 0.65,
             flicker: 0.04,
             glowAlpha: LIGHTING_CONFIG.defaultGlowAlpha
+        });
+    }
+
+    if (state.usingCruz) {
+        lights.push({
+            id: "cruz",
+            lightId: "player_cruz",
+            fadeConfig: 'cruz',
+            x: x,
+            y: y - 10,
+            radius: LIGHTING_CONFIG.cruzRadius,
+            color: LIGHTING_CONFIG.goldColor,
+            intensity: LIGHTING_CONFIG.cruzIntensity,
+            flicker: 0.05,
+            glowAlpha: LIGHTING_CONFIG.defaultGlowAlpha * 1.5
         });
     }
 
@@ -122,12 +158,14 @@ const LightingSystem = {
     _state: null,
     _sources: [],
     _nextId: 1,
+    _lightTrackers: new Map(),
 
     init(scene, options = {}) {
         if (!scene || !scene.add || !scene.add.renderTexture) return null;
 
         this._destroyState();
         this._sources = [];
+        this._lightTrackers.clear();
 
         this._ensureTexture(scene);
 
@@ -234,6 +272,40 @@ const LightingSystem = {
 
     computePlayerLights,
 
+    _getFadeFactor(tracker, now, config) {
+        if (!tracker) return 1;
+        const elapsed = now - tracker.startTime;
+        if (tracker.active) {
+            if (elapsed < config.fadeInMs) {
+                return Phaser.Math.Clamp(elapsed / config.fadeInMs, 0, 1);
+            }
+            return 1;
+        } else {
+            if (elapsed < config.fadeOutMs) {
+                return Phaser.Math.Clamp(1 - elapsed / config.fadeOutMs, 0, 1);
+            }
+            return 0;
+        }
+    },
+
+    _updateTracker(lightId, shouldBeActive, now, fadeConfig) {
+        let tracker = this._lightTrackers.get(lightId);
+        if (!tracker) {
+            tracker = { active: false, startTime: now, fadeInMs: fadeConfig.fadeInMs, fadeOutMs: fadeConfig.fadeOutMs };
+            this._lightTrackers.set(lightId, tracker);
+        }
+        if (tracker.active !== shouldBeActive) {
+            tracker.active = shouldBeActive;
+            tracker.startTime = now;
+        }
+        const factor = this._getFadeFactor(tracker, now, fadeConfig);
+        if (!tracker.active && factor <= 0) {
+            this._lightTrackers.delete(lightId);
+            return 0;
+        }
+        return factor;
+    },
+
     update(scene, delta) {
         const state = this._state;
         if (!state || !scene || state.scene !== scene) return;
@@ -243,6 +315,7 @@ const LightingSystem = {
         const viewWidth = camera.width || state.width;
         const viewHeight = camera.height || state.height;
         state.time += typeof delta === "number" ? delta : 16;
+        const now = state.time;
 
         const lights = this._resolveLights(camera, viewWidth, viewHeight);
         const rt = state.rt;
@@ -267,7 +340,7 @@ const LightingSystem = {
         state.activeLights = lights.length;
     },
 
-    _resolveLights(camera, viewWidth, viewHeight) {
+_resolveLights(camera, viewWidth, viewHeight) {
         const state = this._state;
         const lights = [];
         const left = camera.scrollX;
@@ -278,11 +351,11 @@ const LightingSystem = {
 
         const pushLight = (source, item, phase) => {
             if (!item) return;
-
+            
             const x = typeof item.x === "number" ? item.x + (source.offsetX || 0) : null;
             const y = typeof item.y === "number" ? item.y + (source.offsetY || 0) : null;
             if (x === null || y === null) return;
-
+            
             const baseRadius = item.radius !== undefined ? item.radius
                 : (source.radius !== undefined ? source.radius : LIGHTING_CONFIG.defaultRadius);
             const flicker = item.flicker !== undefined ? item.flicker
@@ -297,23 +370,38 @@ const LightingSystem = {
             );
             const glowAlpha = item.glowAlpha !== undefined ? item.glowAlpha
                 : (source.glowAlpha !== undefined ? source.glowAlpha : LIGHTING_CONFIG.defaultGlowAlpha);
-
+            const lightId = item.lightId || item.id;
+            const fadeKey = item.fadeConfig || LIGHTING_CONFIG.fade;
+            const fadeConfig = LIGHTING_CONFIG.fade[fadeKey];
+            const now = state.time;
+            
+            // Apply fade factor based on lightId and fadeConfig
+            let fadeFactor = 1;
+            if (fadeConfig) {
+                let tracker = this._lightTrackers.get(lightId);
+                if (!tracker) {
+                    tracker = { active: true, startTime: now, fadeInMs: fadeConfig.fadeInMs, fadeOutMs: fadeConfig.fadeOutMs };
+                    this._lightTrackers.set(lightId, tracker);
+                }
+                fadeFactor = this._getFadeFactor(tracker, now, fadeConfig);
+            }
+            
             let radius = Math.max(1, baseRadius);
             if (flicker > 0) {
                 radius *= 1 - flicker * (0.5 + 0.5 * Math.sin(state.time * 0.012 + phase));
             }
-
+            
             if (x + radius < left || x - radius > right || y + radius < top || y - radius > bottom) {
                 return;
             }
-
+            
             lights.push({
                 x,
                 y,
                 radius,
                 color,
                 intensity,
-                glowAlpha,
+                glowAlpha: clampLighting(intensity * glowAlpha * fadeFactor, 0, 1),
                 screenX: (x - left) / divisor,
                 screenY: (y - top) / divisor
             });

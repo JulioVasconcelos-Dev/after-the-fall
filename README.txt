@@ -322,3 +322,9 @@
         -> _markIframeReady() agora também exibe o iframe no parent (não depende de window.frameElement)
         -> _setupHudIframe() adiciona listener de load + retry de 100ms até o iframe ficar pronto
         -> Testes: tests/gameplay/hudSceneEvents.test.js (diagnóstico + integração scene start -> fadeIn)
+[05/11]
+    (09:54) Iluminação: fade por tipo de luz e luz da cruz (WIP)
+        -> usingCruz no estado do player para iluminação
+        -> Fades configuráveis por ataque, defesa, pulo duplo e cruz
+        -> Pipeline EdgeGaussianBlur experimental (ainda não registrado)
+        -> Nota: suíte de regressão a ser corrigida no próximo commit

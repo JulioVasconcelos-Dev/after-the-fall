@@ -83,6 +83,7 @@ let comboStep = 0;          // 0 = sem combo ativo, 1/2/3 = golpe atual
 let comboQueued = false;     // jogador j� apertou de novo durante a anima��o atual
 let comboResetTimer = null;  // janela de toler�ncia pra continuar o combo
 let attackStartTime = 0;     // timestamp do in��cio do ataque atual (para sincronizar luzes)
+let usingCruz = false;       // jogador usando a cruz (para efeito de luz)
 
 const COMBO_DATA = [
     null, // índice 0 não usado
@@ -399,6 +400,65 @@ let filmGrainIntensidade = 0.03; // 0 = desligado. Valores leves: 0.03–0.08
 
 let playerMotionBlur = null;
 let motionBlurAtivo = false;
+let edgeBlurPipeline = null;
+
+class EdgeGaussianBlurPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
+    constructor(game) {
+        super({
+            game: game,
+            renderer: game.renderer,
+            fragShader: `
+                precision mediump float;
+
+                uniform sampler2D uMainSampler;
+                uniform vec2 uResolution;
+
+                varying vec2 outTexCoord;
+
+                void main() {
+                    vec2 uv = outTexCoord;
+                    vec2 center = vec2(0.5, 0.5);
+                    vec2 delta = uv - center;
+                    float dist = length(delta);
+
+                    float edgeStart = 0.32;
+                    float edgeEnd = 0.5;
+                    float mask = smoothstep(edgeStart, edgeEnd, dist);
+
+                    if (mask <= 0.0) {
+                        gl_FragColor = texture2D(uMainSampler, uv);
+                        return;
+                    }
+
+                    vec2 texel = vec2(1.0 / uResolution.x, 1.0 / uResolution.y);
+                    float strength = 4.0;
+                    vec4 sum = vec4(0.0);
+
+                    // 13-tap gaussiano aproximado
+                    sum += texture2D(uMainSampler, uv + vec2(-texel.x * strength, 0.0)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv + vec2(-texel.x * strength * 0.5, -texel.y * strength * 0.5)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv + vec2(0.0, -texel.y * strength)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv + vec2(texel.x * strength * 0.5, -texel.y * strength * 0.5)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv + vec2(texel.x * strength, 0.0)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv + vec2(texel.x * strength * 0.5, texel.y * strength * 0.5)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv + vec2(0.0, texel.y * strength)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv + vec2(-texel.x * strength * 0.5, texel.y * strength * 0.5)) * 0.111111;
+                    sum += texture2D(uMainSampler, uv) * 0.111112;
+
+                    vec4 blurred = sum;
+                    vec4 original = texture2D(uMainSampler, uv);
+                    gl_FragColor = mix(original, blurred, mask * 0.9);
+                }
+            `
+        });
+    }
+
+    onPreRender() {
+        if (this.renderer && this.renderer.width && this.renderer.height) {
+            this.set2f('uResolution', this.renderer.width, this.renderer.height);
+        }
+    }
+}
 
 // =========================
 // FPS COUNTER
@@ -1111,6 +1171,9 @@ const config = {  //Configurações do jogo
 };
 
 const game = new Phaser.Game(config);
+
+try {
+} catch (e) {}
 
 if (typeof TextoManager !== "undefined" && TextoManager.instalarJogo) {
     TextoManager.instalarJogo(game);
@@ -3484,6 +3547,15 @@ function useCruz() {
         hudFrame.contentWindow.atualizarVida(playerHealth);
     }
 
+    // Efeito de luz da cruz: fade in/out
+    usingCruz = true;
+    const scene = getCenaGameplayAtiva();
+    if (scene) {
+        scene.time.delayedCall(400, () => {
+            usingCruz = false;
+        });
+    }
+
     removeInventoryItem("cruz");
 }
 
@@ -3504,6 +3576,7 @@ function registrarIluminacaoCena(scene) {
                 jumpCount: jumpCount,
                 onGround: !!(player && player.body && player.body.blocked.down),
                 attackStartTime: attackStartTime,
+                usingCruz: usingCruz,
                 time: game && game.loop ? game.loop.now : Date.now()
             });
         }
@@ -3565,6 +3638,20 @@ function resizeVignette(width, height) {
 
     vignetteOverlay.setPosition(width / 2, height / 2);
     vignetteOverlay.setDisplaySize(width, height);
+
+    try {
+        if (game && game.renderer && game.renderer.type === Phaser.WEBGL && game.cameras && game.cameras.main) {
+            if (!game.cameras.main.getPostPipeline('EdgeGaussianBlur')) {
+                if (game.renderer.pipelines.has('EdgeGaussianBlur')) {
+                    game.cameras.main.setPostPipeline('EdgeGaussianBlur');
+                }
+            }
+            var p = game.cameras.main.getPostPipeline('EdgeGaussianBlur');
+            if (p && typeof p.onPreRender === 'function') {
+                try { p.onPreRender(); } catch (e) {}
+            }
+        }
+    } catch (e) {}
 }
 
 function criarFilmGrain(scene) {
