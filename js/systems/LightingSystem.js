@@ -26,14 +26,11 @@ const LIGHTING_CONFIG = {
         3: [{ dx: 68, dy: 0 }, { dx: -54, dy: 0 }]
     },
     fade: {
-        attackFadeInMs: 30,
-        attackFadeOutMs: 180,
-        defenseFadeInMs: 80,
-        defenseFadeOutMs: 200,
-        doubleJumpFadeInMs: 40,
-        doubleJumpFadeOutMs: 250,
-        cruzFadeInMs: 60,
-        cruzFadeOutMs: 350
+        attack: { fadeInMs: 30, fadeOutMs: 180 },
+        defenseIn: { fadeInMs: 80, fadeOutMs: 200 },
+        defenseOut: { fadeInMs: 0, fadeOutMs: 200 },
+        doubleJump: { fadeInMs: 40, fadeOutMs: 250 },
+        cruz: { fadeInMs: 60, fadeOutMs: 350 }
     }
 };
 
@@ -159,6 +156,7 @@ const LightingSystem = {
     _sources: [],
     _nextId: 1,
     _lightTrackers: new Map(),
+    _activeLightIds: new Set(),
 
     init(scene, options = {}) {
         if (!scene || !scene.add || !scene.add.renderTexture) return null;
@@ -317,7 +315,9 @@ const LightingSystem = {
         state.time += typeof delta === "number" ? delta : 16;
         const now = state.time;
 
+        this._activeLightIds = new Set();
         const lights = this._resolveLights(camera, viewWidth, viewHeight);
+        this._appendFadingLights(lights, camera);
         const rt = state.rt;
         const stamp = state.stamp;
         const textureSize = LIGHTING_CONFIG.textureSize;
@@ -349,59 +349,71 @@ _resolveLights(camera, viewWidth, viewHeight) {
         const bottom = top + viewHeight;
         const divisor = state.divisor;
 
+        const now = state.time;
+
         const pushLight = (source, item, phase) => {
             if (!item) return;
-            
+
             const x = typeof item.x === "number" ? item.x + (source.offsetX || 0) : null;
             const y = typeof item.y === "number" ? item.y + (source.offsetY || 0) : null;
             if (x === null || y === null) return;
-            
+
             const baseRadius = item.radius !== undefined ? item.radius
                 : (source.radius !== undefined ? source.radius : LIGHTING_CONFIG.defaultRadius);
             const flicker = item.flicker !== undefined ? item.flicker
                 : (source.flicker !== undefined ? source.flicker : 0);
             const color = item.color !== undefined ? item.color
                 : (source.color !== undefined ? source.color : LIGHTING_CONFIG.defaultColor);
-            const intensity = clampLighting(
+            const baseIntensity = clampLighting(
                 item.intensity !== undefined ? item.intensity
                     : (source.intensity !== undefined ? source.intensity : LIGHTING_CONFIG.defaultIntensity),
                 0,
                 1
             );
-            const glowAlpha = item.glowAlpha !== undefined ? item.glowAlpha
-                : (source.glowAlpha !== undefined ? source.glowAlpha : LIGHTING_CONFIG.defaultGlowAlpha);
-            const lightId = item.lightId || item.id;
-            const fadeKey = item.fadeConfig || LIGHTING_CONFIG.fade;
-            const fadeConfig = LIGHTING_CONFIG.fade[fadeKey];
-            const now = state.time;
-            
-            // Apply fade factor based on lightId and fadeConfig
-            let fadeFactor = 1;
-            if (fadeConfig) {
-                let tracker = this._lightTrackers.get(lightId);
-                if (!tracker) {
-                    tracker = { active: true, startTime: now, fadeInMs: fadeConfig.fadeInMs, fadeOutMs: fadeConfig.fadeOutMs };
-                    this._lightTrackers.set(lightId, tracker);
-                }
-                fadeFactor = this._getFadeFactor(tracker, now, fadeConfig);
-            }
-            
+            const baseGlowAlpha = clampLighting(
+                item.glowAlpha !== undefined ? item.glowAlpha
+                    : (source.glowAlpha !== undefined ? source.glowAlpha : LIGHTING_CONFIG.defaultGlowAlpha),
+                0,
+                1
+            );
+
             let radius = Math.max(1, baseRadius);
             if (flicker > 0) {
                 radius *= 1 - flicker * (0.5 + 0.5 * Math.sin(state.time * 0.012 + phase));
             }
-            
+
             if (x + radius < left || x - radius > right || y + radius < top || y - radius > bottom) {
                 return;
             }
-            
+
+            const lightId = item.lightId || item.id;
+            const fadeConfig = item.fadeConfig ? LIGHTING_CONFIG.fade[item.fadeConfig] : null;
+            let fadeFactor = 1;
+
+            if (fadeConfig) {
+                fadeFactor = this._updateTracker(lightId, true, now, fadeConfig);
+                const tracker = this._lightTrackers.get(lightId);
+                if (tracker) {
+                    tracker.fadeConfig = fadeConfig;
+                    tracker.lastLight = {
+                        x,
+                        y,
+                        radius,
+                        color,
+                        intensity: baseIntensity,
+                        glowAlpha: baseGlowAlpha
+                    };
+                }
+                this._activeLightIds.add(lightId);
+            }
+
             lights.push({
                 x,
                 y,
                 radius,
                 color,
-                intensity,
-                glowAlpha: clampLighting(intensity * glowAlpha * fadeFactor, 0, 1),
+                intensity: baseIntensity * fadeFactor,
+                glowAlpha: baseGlowAlpha,
                 screenX: (x - left) / divisor,
                 screenY: (y - top) / divisor
             });
@@ -430,6 +442,49 @@ _resolveLights(camera, viewWidth, viewHeight) {
         });
 
         return lights;
+    },
+
+    _appendFadingLights(lights, camera) {
+        if (!this._lightTrackers || this._lightTrackers.size === 0) return;
+
+        const state = this._state;
+        const now = state.time;
+        const left = camera.scrollX;
+        const top = camera.scrollY;
+        const divisor = state.divisor;
+
+        for (const [lightId, tracker] of Array.from(this._lightTrackers.entries())) {
+            if (this._activeLightIds.has(lightId)) continue;
+
+            if (tracker.active) {
+                tracker.active = false;
+                tracker.startTime = now;
+            }
+
+            const fadeConfig = tracker.fadeConfig;
+            if (!fadeConfig || !tracker.lastLight) {
+                this._lightTrackers.delete(lightId);
+                continue;
+            }
+
+            const factor = this._getFadeFactor(tracker, now, fadeConfig);
+            if (factor <= 0) {
+                this._lightTrackers.delete(lightId);
+                continue;
+            }
+
+            const last = tracker.lastLight;
+            lights.push({
+                x: last.x,
+                y: last.y,
+                radius: last.radius,
+                color: last.color,
+                intensity: last.intensity * factor,
+                glowAlpha: last.glowAlpha,
+                screenX: (last.x - left) / divisor,
+                screenY: (last.y - top) / divisor
+            });
+        }
     },
 
     _updateGlows(lights, textureSize) {

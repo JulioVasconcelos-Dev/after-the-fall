@@ -402,7 +402,13 @@ let playerMotionBlur = null;
 let motionBlurAtivo = false;
 let edgeBlurPipeline = null;
 
-class EdgeGaussianBlurPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
+const EdgeGaussianBlurPipeline = (
+    typeof Phaser !== "undefined" &&
+    Phaser.Renderer &&
+    Phaser.Renderer.WebGL &&
+    Phaser.Renderer.WebGL.Pipelines &&
+    Phaser.Renderer.WebGL.Pipelines.SinglePipeline
+) ? class EdgeGaussianBlurPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
     constructor(game) {
         super({
             game: game,
@@ -458,7 +464,7 @@ class EdgeGaussianBlurPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePip
             this.set2f('uResolution', this.renderer.width, this.renderer.height);
         }
     }
-}
+} : null;
 
 // =========================
 // FPS COUNTER
@@ -1445,7 +1451,13 @@ function irParaProximaCena() {
             this.scene.start(destino);
             return;
         }
-        localStorage.clear();
+        // Nova jornada: limpa apenas o autosave.
+        // Configuracoes (atf_settings), progresso (atf_save) e checkpoints sao preservados.
+        if (typeof SaveManager !== "undefined" && SaveManager.autoKey) {
+            localStorage.removeItem(SaveManager.autoKey);
+        } else {
+            localStorage.removeItem("atf_autosave");
+        }
         SaveManager.estadoAtual = { openedChests: {}, deadEnemies: {}, checkpoint: null };
         SaveManager.estadoPendente = null;
         this.scene.stop("CenaLoading");
@@ -4413,22 +4425,43 @@ function executarLogicaDeRespawnReal() {
     isDefesaRelease = false;
     comboStep = 0;
     comboQueued = false;
+    isDodging = false;
+    dodgeCooldown = false;
+    perfectDodgeWindowAtiva = false;
+    _counterAttackNextHit = false;
+    counterAttackTargetEnemy = null;
+    isExhausted = false;
     if (comboResetTimer) {
         clearTimeout(comboResetTimer);
         comboResetTimer = null;
     }
-    if (player.anims) player.anims.stop();
+    if (player.anims) {
+        player.anims.stop();
+        player.anims.timeScale = 1;
+    }
     player.play("idle");
 
     if (typeof clearAllSoulOrbs === 'function') {
         clearAllSoulOrbs();
     }
 
-    playerHealth = 100;
+    playerHealth = (typeof playerMaxHealth === "number" && playerMaxHealth > 0) ? playerMaxHealth : 100;
+    stamina = (typeof maxStamina === "number" && maxStamina > 0) ? maxStamina : 100;
 
     let hudFrame = document.getElementById("hud-jogo");
-    if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
-        hudFrame.contentWindow.atualizarVida(playerHealth);
+    if (hudFrame && hudFrame.contentWindow) {
+        if (hudFrame.contentWindow.atualizarVidaMaxima) {
+            hudFrame.contentWindow.atualizarVidaMaxima(playerMaxHealth);
+        }
+        if (hudFrame.contentWindow.atualizarVida) {
+            hudFrame.contentWindow.atualizarVida(playerHealth);
+        }
+        if (hudFrame.contentWindow.atualizarStaminaMaxima) {
+            hudFrame.contentWindow.atualizarStaminaMaxima(maxStamina);
+        }
+        if (hudFrame.contentWindow.atualizarStamina) {
+            hudFrame.contentWindow.atualizarStamina(stamina);
+        }
     }
 
     let respawn = SaveManager.getRespawnPoint();

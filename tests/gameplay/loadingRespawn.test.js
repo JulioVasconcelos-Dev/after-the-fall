@@ -163,6 +163,36 @@ test('Respawn: logica real restaura vida, posicao e estados', () => {
     assert.equal(sandbox.evaluate('playerCanTakeDamage'), true);
 });
 
+test('Respawn: usa vida maxima evoluida e reseta esquiva, contra-ataque e stamina', () => {
+    const sandbox = createGameSandbox();
+    const player = createFakeSprite();
+    sandbox.set('player', player);
+    sandbox.evaluate(`
+        playerMaxHealth = 160;
+        maxStamina = 140;
+        playerHealth = 10;
+        stamina = 5;
+        isDodging = true;
+        dodgeCooldown = true;
+        perfectDodgeWindowAtiva = true;
+        _counterAttackNextHit = true;
+        counterAttackTargetEnemy = { active: true };
+        isExhausted = true;
+        SaveManager.estadoAtual.checkpoint = { x: 10, y: 20 };
+        game.scene.getScene = () => null;
+        executarLogicaDeRespawnReal();
+    `);
+
+    assert.equal(sandbox.evaluate('playerHealth'), 160);
+    assert.equal(sandbox.evaluate('stamina'), 140);
+    assert.equal(sandbox.evaluate('isDodging'), false);
+    assert.equal(sandbox.evaluate('dodgeCooldown'), false);
+    assert.equal(sandbox.evaluate('perfectDodgeWindowAtiva'), false);
+    assert.equal(sandbox.evaluate('_counterAttackNextHit'), false);
+    assert.equal(sandbox.evaluate('counterAttackTargetEnemy'), null);
+    assert.equal(sandbox.evaluate('isExhausted'), false);
+});
+
 test('Respawn: sem checkpoint usa posicao padrao', () => {
     const sandbox = createGameSandbox();
     const player = createFakeSprite();

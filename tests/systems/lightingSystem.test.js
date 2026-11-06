@@ -159,3 +159,67 @@ test('LightingSystem: shutdown destroi estado e limpa luzes', () => {
 
     assert.equal(sandbox.evaluate('LightingSystem._state'), null);
 });
+
+test('LightingSystem: chaves de fade usadas pelas luzes do player existem', () => {
+    const sandbox = setup();
+    const chaves = ['attack', 'defenseIn', 'defenseOut', 'doubleJump', 'cruz'];
+
+    chaves.forEach((chave) => {
+        const config = sandbox.evaluate(`LIGHTING_CONFIG.fade["${chave}"]`);
+        assert.ok(config, `fade ausente para ${chave}`);
+        assert.equal(typeof config.fadeInMs, 'number');
+        assert.equal(typeof config.fadeOutMs, 'number');
+    });
+});
+
+test('LightingSystem: fade in e fade out aplicam intensidade e removem a luz', () => {
+    const sandbox = setup();
+    const scene = createFakeScene();
+    sandbox.set('__scene', scene);
+    sandbox.evaluate('LightingSystem.init(__scene)');
+    sandbox.set('__items', [{
+        x: 200,
+        y: 200,
+        lightId: 'teste_fade',
+        fadeConfig: 'attack',
+        intensity: 1,
+        glowAlpha: 0.5
+    }]);
+    sandbox.run(`
+        LightingSystem.addSource({ id: "teste_fade", getItems: function() { return __items; } });
+        LightingSystem.update(__scene, 30);
+        LightingSystem.update(__scene, 30);
+    `);
+
+    assert.equal(sandbox.evaluate('LightingSystem._state.activeLights'), 1);
+    const alphaCheio = sandbox.evaluate('LightingSystem._state.glowSprites[0].alpha');
+    assert.ok(alphaCheio > 0.45, `alpha cheio esperado ~0.5, obtido ${alphaCheio}`);
+
+    sandbox.run('__items = []; LightingSystem.update(__scene, 0)');
+    assert.equal(sandbox.evaluate('LightingSystem._state.activeLights'), 1);
+
+    sandbox.run('LightingSystem.update(__scene, 90)');
+    const alphaMeio = sandbox.evaluate('LightingSystem._state.glowSprites[0].alpha');
+    assert.ok(alphaMeio > 0 && alphaMeio < alphaCheio, `alpha intermediario esperado, obtido ${alphaMeio}`);
+
+    sandbox.run('LightingSystem.update(__scene, 100)');
+    assert.equal(sandbox.evaluate('LightingSystem._state.activeLights'), 0);
+    assert.equal(sandbox.evaluate('LightingSystem._lightTrackers.size'), 0);
+});
+
+test('LightingSystem: fadeConfig invalido nao cria tracker', () => {
+    const sandbox = setup();
+    const scene = createFakeScene();
+    sandbox.set('__scene', scene);
+    sandbox.evaluate('LightingSystem.init(__scene)');
+    sandbox.set('__light', {
+        x: 200,
+        y: 200,
+        lightId: 'sem_fade',
+        fadeConfig: 'inexistente'
+    });
+    sandbox.evaluate('LightingSystem.addLight(__light); LightingSystem.update(__scene, 16)');
+
+    assert.equal(sandbox.evaluate('LightingSystem._lightTrackers.size'), 0);
+    assert.equal(sandbox.evaluate('LightingSystem._state.activeLights'), 1);
+});

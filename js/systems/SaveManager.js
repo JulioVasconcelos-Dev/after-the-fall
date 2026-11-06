@@ -40,7 +40,6 @@ const SaveManager = {
             staminaLevel: typeof staminaLevel !== "undefined" ? staminaLevel : 1,
             playerLevel: typeof playerLevel !== "undefined" ? playerLevel : 1,
             weaponDamage: typeof weaponDamage !== "undefined" ? weaponDamage : 25,
-            weaponDamage: typeof weaponDamage !== "undefined" ? weaponDamage : 25,
             weaponLevel: typeof weaponLevel !== "undefined" ? weaponLevel : 1,
             weaponUpgradeCost: typeof weaponUpgradeCost !== "undefined" ? weaponUpgradeCost : 100,
             attackCooldown: typeof attackCooldown !== "undefined" ? attackCooldown : 450,
@@ -55,6 +54,9 @@ const SaveManager = {
             staminaRegen: typeof staminaRegen !== "undefined" ? staminaRegen : 10,
 
             selectedHandItem: typeof selectedHandItem !== "undefined" ? selectedHandItem : "espada",
+            progressao: (typeof InventarioManager !== "undefined" && typeof InventarioManager.exportarProgressao === "function")
+                ? InventarioManager.exportarProgressao()
+                : null,
             openedChests: Object.assign({}, this.estadoAtual.openedChests || {}),
             deadEnemies: Object.assign({}, this.estadoAtual.deadEnemies || {}),
             checkpoint: this.estadoAtual.checkpoint || null,
@@ -141,7 +143,7 @@ const SaveManager = {
 
         let estado = this.estadoPendente;
 
-        if (player) {
+        if (typeof player !== "undefined" && player && estado.player) {
             player.setPosition(estado.player.x, estado.player.y);
             player.body.setVelocity(0, 0);
         }
@@ -160,10 +162,12 @@ const SaveManager = {
         spUpgradeCost = estado.spUpgradeCost ?? 60;
         maxStamina = estado.maxStamina ?? spMax;
 
-        staminaRegen = estado.staminaRegen ?? staminaRegen ?? 10;
+        staminaRegen = estado.staminaRegen ?? (typeof staminaRegen !== "undefined" ? staminaRegen : 10);
 
-        inventory.length = 0;
-        (estado.inventory || []).forEach(item => inventory.push(item));
+        if (typeof inventory !== "undefined" && Array.isArray(inventory)) {
+            inventory.length = 0;
+            (estado.inventory || []).forEach(item => inventory.push(item));
+        }
 
         souls = estado.souls ?? 0;
 
@@ -181,9 +185,18 @@ const SaveManager = {
         weaponDamage = estado.weaponDamage ?? 25;
         weaponLevel = estado.weaponLevel ?? 1;
         weaponUpgradeCost = estado.weaponUpgradeCost ?? 100;
-        attackCooldown = estado.attackCooldown ?? attackCooldown ?? 450;
+        attackCooldown = estado.attackCooldown ?? (typeof attackCooldown !== "undefined" ? attackCooldown : 450);
 
         selectedHandItem = estado.selectedHandItem || "espada";
+
+        if (typeof InventarioManager !== "undefined" && typeof InventarioManager.restaurarProgressao === "function") {
+            const progressao = estado.progressao || {
+                arma: { nivel: estado.weaponLevel || estado.danoLevel || 1 },
+                vida: { nivel: estado.hpLevel || estado.vidaLevel || 1 },
+                stamina: { nivel: estado.spLevel || estado.staminaLevel || 1 }
+            };
+            InventarioManager.restaurarProgressao(progressao);
+        }
 
         if (typeof updateSelectedItemText === "function") {
             updateSelectedItemText();

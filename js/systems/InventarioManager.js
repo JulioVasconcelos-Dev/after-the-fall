@@ -228,6 +228,45 @@ const InventarioManager = (function() {
             return { ok: true, novoNivel: prog.nivel, custoGasto: custo };
         },
 
+        exportarProgressao() {
+            return JSON.parse(JSON.stringify(_estado.progressao));
+        },
+
+        restaurarProgressao(progressao) {
+            const origem = progressao || {};
+            const normalizada = {};
+
+            Object.keys(PROGRESSAO_DEFINICAO).forEach((categoria) => {
+                const def = PROGRESSAO_DEFINICAO[categoria];
+                const salvo = origem[categoria] || {};
+                let nivel = Math.floor(Number(salvo.nivel));
+                if (!Number.isFinite(nivel)) nivel = 1;
+                nivel = Math.max(1, Math.min(def.maxNivel, nivel));
+
+                const nodos = Array.isArray(salvo.nodosDesbloqueados)
+                    ? salvo.nodosDesbloqueados
+                        .map((valor) => Math.floor(Number(valor)))
+                        .filter((valor) => Number.isFinite(valor) && valor >= 1 && valor <= nivel)
+                    : [];
+
+                for (let n = 1; n <= nivel; n++) {
+                    if (!nodos.includes(n)) nodos.push(n);
+                }
+                nodos.sort((a, b) => a - b);
+
+                normalizada[categoria] = {
+                    nivel,
+                    nodosDesbloqueados: nodos
+                };
+            });
+
+            _estado.progressao = normalizada;
+
+            if (typeof atualizarHUDProgressao === 'function') {
+                atualizarHUDProgressao();
+            }
+        },
+
         // --- Estado de fase ---
         get espadaColetada() { return _estado.espadaColetada; },
         set espadaColetada(v) { _estado.espadaColetada = !!v; },

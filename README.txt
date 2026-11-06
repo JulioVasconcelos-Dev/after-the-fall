@@ -328,3 +328,11 @@
         -> Fades configuráveis por ataque, defesa, pulo duplo e cruz
         -> Pipeline EdgeGaussianBlur experimental (ainda não registrado)
         -> Nota: suíte de regressão a ser corrigida no próximo commit
+
+[05/11]
+    (10:05) Correções de save, iluminação e respawn
+        -> Novo jogo não usa mais localStorage.clear(); preserva atf_settings, atf_save e checkpoints
+        -> Fade da iluminação corrigido: config por tipo + fade-in/fade-out funcional
+        -> Checkpoint restaura a progressão (arma, vida, stamina) do slot
+        -> Respawn usa vida máxima evoluída e reseta esquiva, contra-ataque e stamina
+        -> Testes novos: novo jogo, fade, progressão de checkpoint e respawn

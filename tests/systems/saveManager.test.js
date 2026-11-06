@@ -234,3 +234,85 @@ test('SaveManager: aplicarEstadoPendente sem pendencia nao altera jogador', () =
     assert.equal(player.x, 1);
     assert.equal(player.y, 2);
 });
+
+function setupComInventario() {
+    const sandbox = createSandbox();
+    sandbox.load('js/systems/InventarioManager.js');
+    sandbox.load('js/systems/SaveManager.js');
+    return sandbox;
+}
+
+test('SaveManager: estado base exporta a progressao do InventarioManager', () => {
+    const sandbox = setupComInventario();
+    sandbox.evaluate(`
+        InventarioManager.restaurarProgressao({
+            arma: { nivel: 2, nodosDesbloqueados: [1, 2] },
+            vida: { nivel: 3, nodosDesbloqueados: [1, 2, 3] },
+            stamina: { nivel: 4, nodosDesbloqueados: [1, 2, 3, 4] }
+        });
+    `);
+
+    const estado = sandbox.evaluate('SaveManager.criarEstadoBase()');
+    assert.equal(estado.progressao.arma.nivel, 2);
+    assert.equal(estado.progressao.vida.nivel, 3);
+    assert.equal(estado.progressao.stamina.nivel, 4);
+});
+
+test('SaveManager: aplicarEstadoPendente restaura progressao do checkpoint', () => {
+    const sandbox = setupComInventario();
+    const player = createFakeSprite();
+    sandbox.set('player', player);
+    sandbox.setMany({ playerHealth: 40, playerMaxHealth: 100, stamina: 40, maxStamina: 100 });
+
+    sandbox.evaluate(`
+        SaveManager.estadoPendente = {
+            player: { x: 10, y: 20 },
+            playerHealth: 40,
+            playerMaxHealth: 100,
+            stamina: 40,
+            maxStamina: 100,
+            inventory: ["cruz"],
+            souls: 5,
+            progressao: {
+                arma: { nivel: 3, nodosDesbloqueados: [1, 2, 3] },
+                vida: { nivel: 2, nodosDesbloqueados: [1, 2] },
+                stamina: { nivel: 4, nodosDesbloqueados: [1, 2, 3, 4] }
+            }
+        };
+        SaveManager.aplicarEstadoPendente();
+    `);
+
+    const info = sandbox.evaluate('InventarioManager.getProgressaoInfo()');
+    assert.equal(info.arma.nivelAtual, 3);
+    assert.equal(info.vida.nivelAtual, 2);
+    assert.equal(info.stamina.nivelAtual, 4);
+    assert.deepEqual(info.arma.nodos.map((nodo) => nodo.desbloqueado), [true, true, true, false, false]);
+});
+
+test('SaveManager: aplicarEstadoPendente deriva progressao de saves antigos', () => {
+    const sandbox = setupComInventario();
+    const player = createFakeSprite();
+    sandbox.set('player', player);
+    sandbox.setMany({ playerHealth: 40, playerMaxHealth: 100, stamina: 40, maxStamina: 100 });
+
+    sandbox.evaluate(`
+        SaveManager.estadoPendente = {
+            player: { x: 10, y: 20 },
+            playerHealth: 40,
+            playerMaxHealth: 100,
+            stamina: 40,
+            maxStamina: 100,
+            inventory: [],
+            souls: 0,
+            weaponLevel: 2,
+            hpLevel: 3,
+            spLevel: 4
+        };
+        SaveManager.aplicarEstadoPendente();
+    `);
+
+    const info = sandbox.evaluate('InventarioManager.getProgressaoInfo()');
+    assert.equal(info.arma.nivelAtual, 2);
+    assert.equal(info.vida.nivelAtual, 3);
+    assert.equal(info.stamina.nivelAtual, 4);
+});
