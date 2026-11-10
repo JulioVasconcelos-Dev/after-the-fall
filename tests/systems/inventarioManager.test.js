@@ -149,5 +149,30 @@ test('InventarioManager: resetar limpa estado e remove save', () => {
     assert.equal(sandbox.evaluate('InventarioManager.almas'), 0);
     assert.equal(sandbox.evaluate('InventarioManager.getBonusCalculados().weaponDamage'), 25);
     assert.equal(sandbox.evaluate('InventarioManager.hudVisivel'), false);
+    assert.equal(sandbox.evaluate('InventarioManager.carregado'), false);
     assert.equal(sandbox.localStorage.getItem('atf_save'), null);
+});
+
+test('InventarioManager: carregar normaliza progressao invalida', () => {
+    const sandbox = setup({
+        atf_save: JSON.stringify({
+            itens: 'invalido',
+            almas: -20,
+            progressao: {
+                arma: { nivel: 99, nodosDesbloqueados: [1, 99] },
+                vida: { nivel: 'abc', nodosDesbloqueados: 'invalido' },
+                stamina: { nivel: 0, nodosDesbloqueados: [1, 2, 3] }
+            }
+        })
+    });
+
+    assert.equal(sandbox.evaluate('InventarioManager.carregar()'), true);
+    assert.deepEqual(sandbox.evaluate('InventarioManager.itens'), []);
+    assert.equal(sandbox.evaluate('InventarioManager.almas'), 0);
+
+    const info = sandbox.evaluate('InventarioManager.getProgressaoInfo()');
+    assert.equal(info.arma.nivelAtual, 5);
+    assert.deepEqual(info.arma.nodos.map((nodo) => nodo.desbloqueado), [true, true, true, true, true]);
+    assert.equal(info.vida.nivelAtual, 1);
+    assert.equal(info.stamina.nivelAtual, 1);
 });

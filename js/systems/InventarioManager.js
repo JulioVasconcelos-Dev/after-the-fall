@@ -97,6 +97,37 @@ const InventarioManager = (function() {
         return bonusTotal;
     }
 
+    function _normalizarProgressao(progressao) {
+        const origem = progressao || {};
+        const normalizada = {};
+
+        Object.keys(PROGRESSAO_DEFINICAO).forEach((categoria) => {
+            const def = PROGRESSAO_DEFINICAO[categoria];
+            const salvo = origem[categoria] || {};
+            let nivel = Math.floor(Number(salvo.nivel));
+            if (!Number.isFinite(nivel)) nivel = 1;
+            nivel = Math.max(1, Math.min(def.maxNivel, nivel));
+
+            const nodos = Array.isArray(salvo.nodosDesbloqueados)
+                ? salvo.nodosDesbloqueados
+                    .map((valor) => Math.floor(Number(valor)))
+                    .filter((valor) => Number.isFinite(valor) && valor >= 1 && valor <= nivel)
+                : [];
+
+            for (let n = 1; n <= nivel; n++) {
+                if (!nodos.includes(n)) nodos.push(n);
+            }
+            nodos.sort((a, b) => a - b);
+
+            normalizada[categoria] = {
+                nivel,
+                nodosDesbloqueados: nodos
+            };
+        });
+
+        return normalizada;
+    }
+
     function _recalcularTudo() {
         const armaBonus = _aplicarBonusCategoria('arma');
         const vidaBonus = _aplicarBonusCategoria('vida');
@@ -233,34 +264,7 @@ const InventarioManager = (function() {
         },
 
         restaurarProgressao(progressao) {
-            const origem = progressao || {};
-            const normalizada = {};
-
-            Object.keys(PROGRESSAO_DEFINICAO).forEach((categoria) => {
-                const def = PROGRESSAO_DEFINICAO[categoria];
-                const salvo = origem[categoria] || {};
-                let nivel = Math.floor(Number(salvo.nivel));
-                if (!Number.isFinite(nivel)) nivel = 1;
-                nivel = Math.max(1, Math.min(def.maxNivel, nivel));
-
-                const nodos = Array.isArray(salvo.nodosDesbloqueados)
-                    ? salvo.nodosDesbloqueados
-                        .map((valor) => Math.floor(Number(valor)))
-                        .filter((valor) => Number.isFinite(valor) && valor >= 1 && valor <= nivel)
-                    : [];
-
-                for (let n = 1; n <= nivel; n++) {
-                    if (!nodos.includes(n)) nodos.push(n);
-                }
-                nodos.sort((a, b) => a - b);
-
-                normalizada[categoria] = {
-                    nivel,
-                    nodosDesbloqueados: nodos
-                };
-            });
-
-            _estado.progressao = normalizada;
+            _estado.progressao = _normalizarProgressao(progressao);
 
             if (typeof atualizarHUDProgressao === 'function') {
                 atualizarHUDProgressao();
@@ -312,8 +316,8 @@ const InventarioManager = (function() {
 
             try {
                 const dados = JSON.parse(save);
-                _estado.itens = dados.itens || [];
-                _estado.almas = dados.almas || 0;
+                _estado.itens = Array.isArray(dados.itens) ? dados.itens : [];
+                _estado.almas = Number.isFinite(Number(dados.almas)) ? Math.max(0, Math.floor(Number(dados.almas))) : 0;
                 _estado.progressao = dados.progressao || {
                     arma: { nivel: 1, nodosDesbloqueados: [1] },
                     vida: { nivel: 1, nodosDesbloqueados: [1] },
@@ -331,6 +335,8 @@ const InventarioManager = (function() {
                     _estado.progressao.stamina.nivel = dados.staminaMaxima ? Math.min(5, Math.floor((dados.staminaMaxima - 100) / 25) + 1) : 1;
                     _estado.progressao.stamina.nodosDesbloqueados = Array.from({length: _estado.progressao.stamina.nivel}, (_,i) => i+1);
                 }
+
+                _estado.progressao = _normalizarProgressao(_estado.progressao);
                 _carregado = true;
                 return true;
             } catch (e) {
@@ -349,6 +355,7 @@ const InventarioManager = (function() {
             };
             _estado.espadaColetada = false;
             _estado.hudVisivel = false;
+            _carregado = false;
             localStorage.removeItem('atf_save');
         }
     };

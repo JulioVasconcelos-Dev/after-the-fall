@@ -50,7 +50,7 @@ test('Carregamento: globais esperados existem apos carregar tudo', () => {
         assert.notEqual(sandbox.evaluate(`typeof ${nome}`), 'undefined', `${nome} deve estar definido`);
     });
 
-    ['CasaScene', 'Fase2Scene'].forEach((nome) => {
+    ['CasaScene', 'CorredorScene', 'Fase2Scene'].forEach((nome) => {
         assert.equal(sandbox.evaluate(`typeof ${nome}`), 'function', `${nome} deve ser uma classe`);
     });
 
@@ -72,5 +72,6 @@ test('Carregamento: configuracao do Phaser e criada com as cenas esperadas', () 
         assert.ok(chaves.includes(chave), `cena ${chave} deve estar registrada`);
     });
     assert.ok(game.config.scene.includes(sandbox.get('CasaScene')));
+    assert.ok(game.config.scene.includes(sandbox.get('CorredorScene')));
     assert.ok(game.config.scene.includes(sandbox.get('Fase2Scene')));
 });

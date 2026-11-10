@@ -82,3 +82,15 @@ test('CasaScene: prompt da saída continua orientando a ir para o mundo', () => 
     assert.match(scene.textoPrompt.text, /mundo/i);
     assert.equal(scene.textoPrompt.visible, true);
 });
+
+test('CasaScene: nuvens de fundo avancam com o tempo', () => {
+    const sandbox = setup();
+    const scene = criarCena();
+    scene.nuvens = createFakeSprite();
+    scene.time.now = 1000;
+
+    atualizar(sandbox, scene);
+
+    assert.ok(scene.nuvens.tilePositionX > 0);
+    assert.equal(scene.nuvens.tilePositionY, 170);
+});

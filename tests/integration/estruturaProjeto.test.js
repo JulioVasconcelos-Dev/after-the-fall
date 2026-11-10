@@ -112,6 +112,7 @@ test('Estrutura: assets de mapa, inimigos, bau e checkpoint existem', () => {
         'assets/maps/cidade_meio.png',
         'assets/maps/cidade_frente.png',
         'assets/maps/nuvens.png',
+        'assets/maps/Corredor.png',
         'assets/sprites/fantasma1.png',
         'assets/sprites/minotauro/minotauro_idle.png',
         'assets/sprites/chests/bau_fechado.png',
@@ -131,9 +132,17 @@ test('Estrutura: sons principais existem', () => {
 
 test('Estrutura: main.js registra todas as cenas do jogo', () => {
     const source = read('js/main.js');
-    ['CenaLoading', 'CenaCutscene', 'CasaScene', 'CenaJogo', 'CenaFinal', 'Fase2Scene'].forEach((scene) => {
+    ['CenaLoading', 'CenaCutscene', 'CasaScene', 'CorredorScene', 'CenaJogo', 'CenaFinal', 'Fase2Scene'].forEach((scene) => {
         assert.match(source, new RegExp(scene));
     });
+});
+
+test('Estrutura: apartamento passa pelo corredor antes do mundo exterior', () => {
+    const casa = read('js/scenes/CasaScene.js');
+    const corredor = read('js/scenes/CorredorScene.js');
+
+    assert.match(casa, /TransicaoManager\.ir\(this, "CorredorScene"\)/);
+    assert.match(corredor, /TransicaoManager\.ir\(this, "CenaJogo"\)/);
 });
 
 test('Estrutura: Fase2Scene inicializa inventario e tecla E', () => {

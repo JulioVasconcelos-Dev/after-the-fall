@@ -76,10 +76,16 @@ const SaveManager = {
         let raw = localStorage.getItem(this.autoKey);
         if (!raw) return false;
 
-        let estado = JSON.parse(raw);
-        this.estadoAtual = estado;
-        this.estadoPendente = estado;
-        return true;
+        try {
+            let estado = JSON.parse(raw);
+            if (!estado || typeof estado !== "object") return false;
+            this.estadoAtual = estado;
+            this.estadoPendente = estado;
+            return true;
+        } catch (e) {
+            console.warn("Autosave corrompido; iniciando sem carregar.");
+            return false;
+        }
     },
 
     salvarCheckpoint(slot, checkpointId) {
@@ -106,10 +112,16 @@ const SaveManager = {
         let raw = localStorage.getItem(this.slotPrefix + slot);
         if (!raw) return false;
 
-        let estado = JSON.parse(raw);
-        this.estadoAtual = estado;
-        this.estadoPendente = estado;
-        return true;
+        try {
+            let estado = JSON.parse(raw);
+            if (!estado || typeof estado !== "object") return false;
+            this.estadoAtual = estado;
+            this.estadoPendente = estado;
+            return true;
+        } catch (e) {
+            console.warn("Checkpoint corrompido; slot ignorado.");
+            return false;
+        }
     },
 
     slotExiste(slot) {
@@ -174,13 +186,6 @@ const SaveManager = {
         vidaLevel    = estado.vidaLevel    ?? 1;
         danoLevel    = estado.danoLevel    ?? 1;
         staminaLevel = estado.staminaLevel ?? 1;
-
-        if (typeof TABELA_VIDA !== "undefined") {
-        playerMaxHealth = TABELA_VIDA[vidaLevel].valor;
-        weaponDamage    = TABELA_DANO[danoLevel].valor;
-        maxStamina      = TABELA_STAMINA[staminaLevel].valor;
-    }
-
 
         weaponDamage = estado.weaponDamage ?? 25;
         weaponLevel = estado.weaponLevel ?? 1;

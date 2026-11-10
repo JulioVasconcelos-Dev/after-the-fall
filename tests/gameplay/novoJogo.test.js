@@ -30,7 +30,7 @@ function iniciarCarregamento(sandbox, search) {
     return sandbox.evaluate('__destino');
 }
 
-test('Novo jogo preserva configuracoes, progresso e checkpoints e limpa autosave', () => {
+test('Novo jogo limpa autosave e progresso e preserva configuracoes e checkpoints', () => {
     const sandbox = createGameSandbox({ localStorage: seedSaves() });
 
     const destino = iniciarCarregamento(sandbox, '');
@@ -38,15 +38,28 @@ test('Novo jogo preserva configuracoes, progresso e checkpoints e limpa autosave
     assert.equal(destino, 'CenaCutscene');
     assert.equal(sandbox.localStorage.getItem('atf_settings'), '{"volume":0.4}');
     assert.equal(sandbox.localStorage.getItem('atf_autosave'), null);
-    assert.equal(sandbox.localStorage.getItem('atf_save'), '{"itens":["cruz"]}');
+    assert.equal(sandbox.localStorage.getItem('atf_save'), null);
     assert.equal(sandbox.localStorage.getItem('atf_checkpoint_slot_1'), '{"scene":"CenaJogo"}');
     assert.equal(sandbox.localStorage.getItem('atf_checkpoint_slot_2'), '{"scene":"Fase2Scene"}');
     assert.equal(sandbox.localStorage.getItem('atf_checkpoint_slot_3'), '{"scene":"CenaJogo"}');
 });
 
-test('Novo jogo preserva progresso e almas do InventarioManager', () => {
+test('Novo jogo reseta atributos, almas e progressao do InventarioManager', () => {
     const sandbox = createGameSandbox({ localStorage: seedSaves() });
-    sandbox.setMany({ player: { x: 0, y: 0 }, playerHealth: 90, souls: 999 });
+    sandbox.setMany({
+        player: { x: 0, y: 0 },
+        playerHealth: 90,
+        playerMaxHealth: 180,
+        stamina: 80,
+        maxStamina: 170,
+        souls: 999,
+        inventory: ['cruz', 'agua_benta'],
+        selectedHandItem: 'cruz',
+        weaponDamage: 95,
+        weaponLevel: 5,
+        hpLevel: 5,
+        spLevel: 5
+    });
     sandbox.evaluate(`
         InventarioManager.carregar();
         InventarioManager.adicionarItem("cruz", 2);
@@ -61,11 +74,23 @@ test('Novo jogo preserva progresso e almas do InventarioManager', () => {
 
     iniciarCarregamento(sandbox, '');
 
-    assert.equal(sandbox.evaluate('InventarioManager.almas'), 500);
-    assert.equal(sandbox.evaluate('InventarioManager.getProgressaoInfo().arma.nivelAtual'), 4);
-    assert.equal(sandbox.evaluate('InventarioManager.getProgressaoInfo().vida.nivelAtual'), 3);
-    assert.equal(sandbox.evaluate('InventarioManager.getProgressaoInfo().stamina.nivelAtual'), 2);
-    assert.notEqual(sandbox.localStorage.getItem('atf_save'), null);
+    assert.equal(sandbox.evaluate('InventarioManager.almas'), 0);
+    assert.equal(sandbox.evaluate('InventarioManager.getProgressaoInfo().arma.nivelAtual'), 1);
+    assert.equal(sandbox.evaluate('InventarioManager.getProgressaoInfo().vida.nivelAtual'), 1);
+    assert.equal(sandbox.evaluate('InventarioManager.getProgressaoInfo().stamina.nivelAtual'), 1);
+    assert.equal(sandbox.localStorage.getItem('atf_save'), null);
+
+    assert.equal(sandbox.evaluate('playerHealth'), 100);
+    assert.equal(sandbox.evaluate('playerMaxHealth'), 100);
+    assert.equal(sandbox.evaluate('stamina'), 100);
+    assert.equal(sandbox.evaluate('maxStamina'), 100);
+    assert.equal(sandbox.evaluate('weaponDamage'), 25);
+    assert.equal(sandbox.evaluate('weaponLevel'), 1);
+    assert.equal(sandbox.evaluate('hpLevel'), 1);
+    assert.equal(sandbox.evaluate('spLevel'), 1);
+    assert.equal(sandbox.evaluate('souls'), 0);
+    assert.equal(sandbox.evaluate('selectedHandItem'), 'espada');
+    assert.deepEqual(sandbox.evaluate('inventory'), []);
 });
 
 test('Carregar checkpoint preserva autosave, configuracoes e slots', () => {

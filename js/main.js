@@ -68,6 +68,21 @@ const REFORCO_LIMITE_MAPA_MIN = 90;
 const REFORCO_LIMITE_MAPA_MAX = 8150;
 let playerHealth = 100; // vida do jogador (0 a 100)
 let playerMaxHealth = 100; // vida do jogador
+
+// Valores iniciais de uma nova jornada. Centralizados para evitar que
+// atributos evoluídos "vazem" de uma run anterior.
+const NOVA_JORNADA = Object.freeze({
+    vidaMaxima: 100,
+    staminaMaxima: 100,
+    danoBase: 25,
+    cooldownAtaque: 450,
+    regeneracaoStamina: 10,
+    nivelInicial: 1,
+    custoArma: 100,
+    custoVida: 80,
+    custoStamina: 60
+});
+
 let playerHealthText; // texto da vida na tela
 let playerCanTakeDamage = true; // evita tomar dano várias vezes seguidas
 let playerDirection = 1; // 1 = direita, -1 = esquerda
@@ -154,7 +169,7 @@ let handHudMargin = 22;
 // HUD CONTROLLER (uses fade system)
 // =========================
 const HUD_GAMEPLAY_SCENES = new Set(["CenaJogo", "Fase2Scene", "Fase3Scene"]);
-const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "CenaFinal", "MenuScene", "PgInicialScene"]);
+const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "CorredorScene", "CenaFinal", "MenuScene", "PgInicialScene"]);
 let _hudInitialized = false;
 let _hudIframeReady = false;
 let _pendingHudFadeCommands = [];
@@ -1157,6 +1172,7 @@ const config = {  //Configurações do jogo
             update: cutsceneUpdate
         },
         CasaScene,
+        CorredorScene,
         {
             key: "CenaJogo",
             preload: preload,
@@ -1329,6 +1345,7 @@ function loadingPreload() {
     this.load.image("mapa_meio", "../assets/maps/cidade_meio.png?v=10");
     this.load.image("mapa_frente", "../assets/maps/cidade_frente.png?v=10");
     this.load.image("nuvens", "../assets/maps/nuvens.png?v=10");
+    this.load.image("corredor_fundo", "../assets/maps/Corredor.png");
     this.load.image("fantasma1", "../assets/sprites/fantasma1.png");
     this.load.image("fantasma2", "../assets/sprites/fantasma2.png");
     this.load.image("fantasma3", "../assets/sprites/fantasma3.png");
@@ -1431,6 +1448,80 @@ function loadingCreate() {
     });
 }
 
+function resetarEstadoNovaJornada() {
+    // A progressao fica em atf_save (fonte: InventarioManager). Sem limpar
+    // esse estado, uma nova jornada herdaria niveis e almas da run anterior.
+    if (typeof InventarioManager !== "undefined" && typeof InventarioManager.resetar === "function") {
+        InventarioManager.resetar();
+    } else {
+        localStorage.removeItem("atf_save");
+    }
+
+    playerHealth = NOVA_JORNADA.vidaMaxima;
+    playerMaxHealth = NOVA_JORNADA.vidaMaxima;
+    stamina = NOVA_JORNADA.staminaMaxima;
+    maxStamina = NOVA_JORNADA.staminaMaxima;
+    staminaRegen = NOVA_JORNADA.regeneracaoStamina;
+    isExhausted = false;
+
+    weaponDamage = NOVA_JORNADA.danoBase;
+    weaponLevel = NOVA_JORNADA.nivelInicial;
+    weaponUpgradeCost = NOVA_JORNADA.custoArma;
+    attackCooldown = NOVA_JORNADA.cooldownAtaque;
+
+    hpLevel = NOVA_JORNADA.nivelInicial;
+    hpMax = NOVA_JORNADA.vidaMaxima;
+    hpUpgradeCost = NOVA_JORNADA.custoVida;
+
+    spLevel = NOVA_JORNADA.nivelInicial;
+    spMax = NOVA_JORNADA.staminaMaxima;
+    spUpgradeCost = NOVA_JORNADA.custoStamina;
+
+    souls = 0;
+    if (typeof inventory !== "undefined" && Array.isArray(inventory)) {
+        inventory.length = 0;
+    }
+    selectedHandItem = "espada";
+
+    playerCanTakeDamage = true;
+    playerCanAttack = true;
+    playerIsAttacking = false;
+    comboStep = 0;
+    comboQueued = false;
+    attackStartTime = 0;
+
+    isDodging = false;
+    dodgeCooldown = false;
+    perfectDodgeWindowAtiva = false;
+    counterAttackPronto = false;
+    _counterAttackNextHit = false;
+    counterAttackTargetEnemy = null;
+    if (counterAttackExpiryTimer) {
+        clearTimeout(counterAttackExpiryTimer);
+        counterAttackExpiryTimer = null;
+    }
+
+    isDefending = false;
+    isDefesaRelease = false;
+    usingCruz = false;
+    furyAtiva = false;
+    jumpCount = 0;
+    enemySpawnPoolRemaining = 0;
+
+    if (typeof SaveManager !== "undefined") {
+        SaveManager.estadoAtual = { openedChests: {}, deadEnemies: {}, checkpoint: null };
+        SaveManager.estadoPendente = null;
+        SaveManager.deletarAutosave();
+    } else {
+        localStorage.removeItem("atf_autosave");
+    }
+
+    if (window.loucuraSystem && typeof window.loucuraSystem.setValue === "function") {
+        window.loucuraSystem.setBossFinalModeEnabled(false);
+        window.loucuraSystem.setValue(0);
+    }
+}
+
 function irParaProximaCena() {
     const params = new URLSearchParams(window.location.search);
     const slot = params.get("slot");
@@ -1451,15 +1542,9 @@ function irParaProximaCena() {
             this.scene.start(destino);
             return;
         }
-        // Nova jornada: limpa apenas o autosave.
-        // Configuracoes (atf_settings), progresso (atf_save) e checkpoints sao preservados.
-        if (typeof SaveManager !== "undefined" && SaveManager.autoKey) {
-            localStorage.removeItem(SaveManager.autoKey);
-        } else {
-            localStorage.removeItem("atf_autosave");
-        }
-        SaveManager.estadoAtual = { openedChests: {}, deadEnemies: {}, checkpoint: null };
-        SaveManager.estadoPendente = null;
+        // Nova jornada: zera progresso e atributos, mas preserva configuracoes
+        // (atf_settings) e os slots de checkpoint existentes.
+        resetarEstadoNovaJornada();
         this.scene.stop("CenaLoading");
         this.scene.start("CenaCutscene");
     } catch (erro) {

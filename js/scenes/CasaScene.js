@@ -1,5 +1,11 @@
 const CASA_PROMPT_INTERAGIR = "F";
 const CASA_MENSAGEM_Y_RATIO = 0.15;
+const CASA_ESCALA_PLAYER = 5;
+const CASA_PAREDE_ESQUERDA_RATIO = 0.12;
+const CASA_NUVENS_ESCALA = 1.8;
+const CASA_NUVENS_TINT = 0xaa8866;
+const CASA_NUVENS_VENTO = 0.25;
+const CASA_NUVENS_OFFSET_Y = 170;
 
 class CasaScene extends Phaser.Scene {
 
@@ -9,7 +15,8 @@ class CasaScene extends Phaser.Scene {
 
     preload() {
         this.load.image("terco_item", "../assets/sprites/terco.png");
-        this.load.image("casa_fundo", "../assets/maps/casa_fundo.png");
+        this.load.image("apartamento_fundo", "../assets/maps/Apartamento.png");
+        this.load.image("nuvens", "../assets/maps/nuvens.png?v=10");
 
         this.load.spritesheet("player_idle", "../assets/sprites/player/idle.png", {
             frameWidth: 80,
@@ -46,22 +53,23 @@ class CasaScene extends Phaser.Scene {
         this.cameras.main.setBounds(0, 0, W, H);
         this.cameras.main.setBackgroundColor("#1a0a05");
 
-        if (this.textures.exists("casa_fundo")) {
-            this.fundoImg = this.add.image(W / 2, H / 2, "casa_fundo").setDepth(-10);
+        if (this.textures.exists("apartamento_fundo")) {
+            this.fundoImg = this.add.image(W / 2, H / 2, "apartamento_fundo").setDepth(-10);
             let escalaX = W / this.fundoImg.width;
             let escalaY = H / this.fundoImg.height;
             this.fundoImg.setScale(Math.max(escalaX, escalaY));
+        }
+
+        if (this.textures.exists("nuvens")) {
+            this.nuvens = this.add.tileSprite(0, 0, W, H, "nuvens");
+            this.nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-60);
+            this.nuvens.setTileScale(CASA_NUVENS_ESCALA, CASA_NUVENS_ESCALA).setTint(CASA_NUVENS_TINT);
         }
 
         this.cameras.main.fadeIn(600, 0, 0, 0);
 
         this.criarCenario(W, H);
         this.criarAnimacoesPlayer();
-
-        const alturaPlayer = H * 0.18;
-        const larguraPlayer = alturaPlayer * 0.45;
-        this.alturaPlayer = alturaPlayer;
-        this.larguraPlayer = larguraPlayer;
 
         this.player = this.physics.add.sprite(
         W * 0.45,
@@ -73,8 +81,7 @@ class CasaScene extends Phaser.Scene {
         this.player.setOrigin(0.5, 0.5);
         this.player.setDepth(10);
 
-        let escalaPlayerCasa = (alturaPlayer / 80) * 3.8;
-        this.player.setScale(escalaPlayerCasa);
+        this.player.setScale(CASA_ESCALA_PLAYER);
 
         this.player.body.setSize(40, 72);
         this.player.body.setOffset(20, 8);
@@ -193,7 +200,7 @@ class CasaScene extends Phaser.Scene {
 
         // Parede invisível no sofá (lado direito do sofá)
         // Ajuste o W * 0.32 para a esquerda ou direita até ficar no lugar certo
-        let paredesofa = this.add.rectangle(W * 0.26, chaoY - 100, espessura, 220, 0x000000, 0);
+        let paredesofa = this.add.rectangle(W * CASA_PAREDE_ESQUERDA_RATIO, chaoY - 100, espessura, 220, 0x000000, 0);
         this.physics.add.existing(paredesofa, true);
         this.paredes.add(paredesofa);
     }
@@ -247,7 +254,7 @@ class CasaScene extends Phaser.Scene {
 
     sairPelaPorta() {
         InventarioManager.hudVisivel = true;
-        TransicaoManager.ir(this, "CenaJogo");
+        TransicaoManager.ir(this, "CorredorScene");
     }
 
     mostrarMensagem(texto) {
@@ -261,6 +268,12 @@ class CasaScene extends Phaser.Scene {
 
     update() {
         if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
+
+        if (this.nuvens) {
+            this.nuvens.tilePositionX = (this.time.now * CASA_NUVENS_VENTO * 0.005) | 0;
+            this.nuvens.tilePositionY = CASA_NUVENS_OFFSET_Y;
+        }
+
         if (!this.player || !this.player.body) return;
 
         // Mantém o player parado por padrão (evita “vazamento” de velocidade)

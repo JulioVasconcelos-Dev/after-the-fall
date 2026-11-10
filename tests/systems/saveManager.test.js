@@ -92,6 +92,13 @@ test('SaveManager: carregarAuto restaura estado e estadoPendente', () => {
     assert.equal(sandbox.evaluate('SaveManager.estadoPendente.playerHealth'), 15);
 });
 
+test('SaveManager: carregarAuto ignora autosave corrompido', () => {
+    const sandbox = setup();
+    sandbox.localStorage.setItem('atf_autosave', '{invalido');
+    assert.equal(sandbox.evaluate('SaveManager.carregarAuto()'), false);
+    assert.equal(sandbox.evaluate('SaveManager.estadoPendente'), null);
+});
+
 test('SaveManager: salvarCheckpoint grava slot e autosave com coordenadas', () => {
     const sandbox = setup();
     sandbox.set('player', Object.assign(createFakeSprite(), { x: 500, y: 560 }));
@@ -114,6 +121,13 @@ test('SaveManager: carregarCheckpoint restaura slot correto', () => {
     sandbox.localStorage.setItem('atf_checkpoint_slot_1', JSON.stringify({ playerHealth: 33, scene: 'CenaJogo' }));
     assert.equal(sandbox.evaluate('SaveManager.carregarCheckpoint(1)'), true);
     assert.equal(sandbox.evaluate('SaveManager.estadoAtual.playerHealth'), 33);
+});
+
+test('SaveManager: carregarCheckpoint ignora slot corrompido', () => {
+    const sandbox = setup();
+    sandbox.localStorage.setItem('atf_checkpoint_slot_1', '{invalido');
+    assert.equal(sandbox.evaluate('SaveManager.carregarCheckpoint(1)'), false);
+    assert.equal(sandbox.evaluate('SaveManager.estadoPendente'), null);
 });
 
 test('SaveManager: slotExiste diferencia vazio e preenchido', () => {

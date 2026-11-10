@@ -336,3 +336,15 @@
         -> Checkpoint restaura a progressão (arma, vida, stamina) do slot
         -> Respawn usa vida máxima evoluída e reseta esquiva, contra-ataque e stamina
         -> Testes novos: novo jogo, fade, progressão de checkpoint e respawn
+
+[10/11]
+    (12:34) Correção do vazamento de progresso entre jornadas
+        -> Nova jornada agora limpa atf_save, almas, itens e níveis de progressão
+        -> Vida, stamina, dano e custos voltam aos valores iniciais ao começar do zero
+        -> Configurações e slots de checkpoint continuam preservados
+        -> Carregamento ignora autosave/checkpoint corrompido em vez de quebrar
+        -> Progressão inválida é normalizada ao carregar o inventário
+        -> Testes novos: reset de nova jornada, save corrompido e normalização
+    (12:34) Apartamento passa pelo corredor antes do mundo exterior
+        -> Nova CorredorScene com transição para CenaJogo
+        -> CasaScene carrega Apartamento.png e nuvens animadas
