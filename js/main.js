@@ -884,11 +884,17 @@ function finalCreate() {
     if (this.cache.audio.has("piano_final")) {
         let piano = this.sound.add("piano_final", { volume: 0, loop: false });
         piano.play();
+        const pianoVolume = 0.55 * (typeof AudioManager !== 'undefined' ? AudioManager.getCategoryVolume('music') : 1);
         this.tweens.add({
             targets: piano,
-            volume: 0.55,
+            volume: pianoVolume,
             duration: 2500,
-            ease: "Linear"
+            ease: "Linear",
+            onComplete: function () {
+                if (typeof AudioManager !== 'undefined' && AudioManager.registerPhaserSound) {
+                    AudioManager.registerPhaserSound(piano, 'music', 0.55);
+                }
+            }
         });
     }
     // Inicia a exibição poética
@@ -1211,6 +1217,9 @@ _setupHudIframe();
 _checkIframeReady();
 
 game.events.once('ready', function() {
+    try {
+        if (game.canvas && !game.canvas.id) game.canvas.id = 'game-canvas';
+    } catch (e) {}
     SettingsManager.applyAll();
 });
 
@@ -1591,6 +1600,9 @@ function create() {
             loop: true,
             volume: 0.07
         });
+        if (typeof AudioManager !== 'undefined' && AudioManager.registerPhaserSound) {
+            AudioManager.registerPhaserSound(this.ventoAmbiente, 'sfx', 0.07);
+        }
         this.ventoAmbiente.play();
     }
 
@@ -1914,13 +1926,7 @@ if (typeof InventarioManager === 'undefined') {
     this.input.keyboard.on("keydown-F11", function (event) {
         event.preventDefault();
         try {
-            if (typeof require !== "undefined") {
-                require("electron").ipcRenderer.send("toggle-fullscreen");
-            } else if (document.fullscreenElement) {
-                document.exitFullscreen();
-            } else {
-                document.documentElement.requestFullscreen();
-            }
+            SettingsManager.applyFullscreen(!SettingsManager.get('fullscreen'));
         } catch (e) {}
     });
 
@@ -2333,6 +2339,9 @@ if (typeof InventarioManager === 'undefined') {
                             a.currentTime = 0;
 
                             const targetVol = 0.27 + Math.random() * 0.08;
+                            const sussurroBus = function () {
+                                return (typeof AudioManager !== 'undefined') ? AudioManager.getHtmlVolume('sfx') : 1;
+                            };
                             a.volume = 0.0001;
 
                             const tryPlay = () => {
@@ -2349,7 +2358,7 @@ if (typeof InventarioManager === 'undefined') {
                                         const t = i / rampSteps;
                                         const vol = 0.0001 + (targetVol - 0.0001) * t;
                                         setTimeout(() => {
-                                            try { a.volume = vol; } catch (e) {}
+                                            try { a.volume = Math.max(0.0001, vol * sussurroBus()); } catch (e) {}
                                         }, 20 + i * 20);
                                     }
 
@@ -2361,7 +2370,7 @@ if (typeof InventarioManager === 'undefined') {
                                             setTimeout(() => {
                                                 try {
                                                     const vol = targetVol * (1 - i / fadeOutSteps);
-                                                    a.volume = Math.max(0.0001, vol);
+                                                    a.volume = Math.max(0.0001, vol * sussurroBus());
                                                 } catch (e) {}
                                             }, i * fadeOutStepTime);
                                         }
@@ -3977,9 +3986,15 @@ opcoes.forEach(function (opcao, indice) {
 
     pauseMenu._upKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
     pauseMenu._downKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
+    pauseMenu._leftKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
+    pauseMenu._rightKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
     pauseMenu._wKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
     pauseMenu._sKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
+    pauseMenu._aKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
+    pauseMenu._dKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     pauseMenu._enterKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+    pauseMenu._configItems = [];
+    pauseMenu._configIndex = 0;
 
     atualizarSelecaoPause();
 }
@@ -4000,7 +4015,11 @@ function atualizarSelecaoPause() {
 
 function handlePauseInput(scene) {
     if (!pauseMenu || !pauseMenu.visible) return;
-    if (pauseMenu._configOpen) return;
+
+    if (pauseMenu._configOpen) {
+        handlePauseConfigInput();
+        return;
+    }
 
     const total = pauseMenu._options.length;
     let indice = pauseMenu._selectedIndex || 0;
@@ -4120,12 +4139,15 @@ function openPauseConfig(scene) {
 
     pauseMenu._configOpen = true;
     pauseMenu._selectedIndex = 0;
+    pauseMenu._configIndex = 0;
 
     pauseMenu._optionTexts.forEach(function (texto) { texto.setVisible(false); });
+    setPauseOptionsInteractive(false);
     pauseMenu._cursor.setVisible(false);
     pauseMenu._title.setVisible(false);
 
     pauseMenu._configEls = [];
+    pauseMenu._configItems = [];
 
     function adicionar(obj) {
         pauseMenu.add(obj);
@@ -4133,18 +4155,22 @@ function openPauseConfig(scene) {
         return obj;
     }
 
-    const W = 300;
-    const H = 460;
-
-    if (pauseMenu._bg) {
-        pauseMenu._bg.clear();
-        pauseMenu._bg.fillStyle(0x0a0a0a, 0.92);
-        pauseMenu._bg.fillRect(-W / 2, -H / 2, W, H);
-        pauseMenu._bg.lineStyle(2, 0xc89733, 1);
-        pauseMenu._bg.strokeRect(-W / 2, -H / 2, W, H);
-        pauseMenu._bg.lineStyle(1, 0x2a2a2a, 1);
-        pauseMenu._bg.strokeRect(-W / 2 + 4, -H / 2 + 4, W - 8, H - 8);
+    function registrarItem(labelObj, opts) {
+        const options = opts || {};
+        const item = {
+            label: labelObj,
+            activate: options.activate || null,
+            adjust: options.adjust || null,
+            refresh: options.refresh || null,
+            baseColor: options.baseColor || '#cccccc'
+        };
+        pauseMenu._configItems.push(item);
+        return item;
     }
+
+    const W = 300;
+    const H = 520;
+    desenharPauseBg(H);
 
     // Título
     adicionar(scene.add.text(0, -H / 2 + 22, "CONFIGURAÇÕES", {
@@ -4159,8 +4185,20 @@ function openPauseConfig(scene) {
     let yPos = -H / 2 + 75;
 
     // Helper: cria toggle (label + caixa com LIGADO/DESLIGADO)
-    function criarToggle(label, y, getter, setter, drawFn) {
-        adicionar(scene.add.text(-W / 2 + 24, y, label, {
+    function desenharToggle(box, y, ativo) {
+        box.clear();
+        box.fillStyle(0x1a1a1a, 1);
+        box.fillRect(W / 2 - 72, y - 8, 48, 16);
+        box.lineStyle(1, ativo ? 0x4a7a4a : 0x333333, 1);
+        box.strokeRect(W / 2 - 72, y - 8, 48, 16);
+        if (ativo) {
+            box.fillStyle(0xc89733, 1);
+            box.fillRect(W / 2 - 70, y - 6, 22, 12);
+        }
+    }
+
+    function criarToggle(label, y, getter, setter) {
+        const labelObj = adicionar(scene.add.text(-W / 2 + 24, y, label, {
             fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
         }).setOrigin(0, 0.5));
 
@@ -4169,16 +4207,27 @@ function openPauseConfig(scene) {
         }).setOrigin(1, 0.5));
 
         const box = adicionar(scene.add.graphics());
-        drawFn(box, y, getter());
+        desenharToggle(box, y, getter());
 
-        const hit = adicionar(scene.add.rectangle(W / 2 - 48, y, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
-        hit.on('pointerover', function () { drawFn(box, y, true); });
-        hit.on('pointerout', function () { drawFn(box, y, getter()); });
-        hit.on('pointerdown', function () {
-            const novo = !getter();
+        function aplicar(novo) {
             setter(novo);
             valueText.setText(novo ? "LIGADO" : "DESLIGADO");
-            drawFn(box, y, novo);
+            desenharToggle(box, y, novo);
+        }
+
+        function alternar() { aplicar(!getter()); }
+
+        const hit = adicionar(scene.add.rectangle(W / 2 - 48, y, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
+        hit.on('pointerover', function () { desenharToggle(box, y, true); });
+        hit.on('pointerout', function () { desenharToggle(box, y, getter()); });
+        hit.on('pointerdown', alternar);
+
+        return registrarItem(labelObj, {
+            activate: alternar,
+            refresh: function () {
+                valueText.setText(getter() ? "LIGADO" : "DESLIGADO");
+                desenharToggle(box, y, getter());
+            }
         });
     }
 
@@ -4199,30 +4248,9 @@ function openPauseConfig(scene) {
         }
     );
 
-    // Resolução - usa seta clicável (cicla)
-    yPos += 35;
-    adicionar(scene.add.text(-W / 2 + 24, yPos, "RESOLUÇÃO", {
-        fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
-    }).setOrigin(0, 0.5));
-
-    const resOptions = ['1280x720', '1600x900', '1920x1080'];
-    const currentRes = SettingsManager.get('resolution');
-    const resValue = adicionar(scene.add.text(W / 2 - 24, yPos, currentRes, {
-        fontFamily: "Courier New", fontSize: "14px", fill: "#c89733", fontStyle: "bold"
-    }).setOrigin(1, 0.5));
-
-    const resHit = adicionar(scene.add.rectangle(W / 2 - 48, yPos, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
-    let resIndex = resOptions.indexOf(currentRes);
-    resHit.on('pointerdown', function () {
-        resIndex = (resIndex + 1) % resOptions.length;
-        const novo = resOptions[resIndex];
-        SettingsManager.setResolution(novo);
-        resValue.setText(novo);
-    });
-
     // Brilho (slider)
     yPos += 35;
-    adicionar(scene.add.text(-W / 2 + 24, yPos, "BRILHO", {
+    const brightLabel = adicionar(scene.add.text(-W / 2 + 24, yPos, "BRILHO", {
         fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
     }).setOrigin(0, 0.5));
 
@@ -4240,27 +4268,35 @@ function openPauseConfig(scene) {
     brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8);
 
     const brightFill = adicionar(scene.add.graphics());
-    function desenharBrilho(pct) {
-        const p = Math.max(0, Math.min(1, pct));
+    function desenharBrilho(brightness) {
+        const p = Phaser.Math.Clamp((brightness - 0.3) / 1.2, 0, 1);
         brightFill.clear();
         brightFill.fillStyle(0xc89733, 1);
         brightFill.fillRect(brightBarX + 1, brightBarY + 1, Math.floor((brightBarW - 2) * p), 6);
-        brightValue.setText(Math.round(p * 100) + "%");
+        brightValue.setText(Math.round(brightness * 100) + "%");
     }
-    desenharBrilho((SettingsManager.get('brightness') - 0.3) / 1.2);
+    desenharBrilho(SettingsManager.get('brightness'));
+
+    function setBrilho(brightness) {
+        SettingsManager.setBrightness(brightness);
+        desenharBrilho(SettingsManager.get('brightness'));
+    }
 
     const brightHit = adicionar(scene.add.rectangle(brightBarX + brightBarW / 2, brightBarY + 4, brightBarW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
     function atualizarBrilho(pointer) {
         const localX = pointer.x - pauseMenu.x - brightBarX;
         const pct = Phaser.Math.Clamp(localX / brightBarW, 0, 1);
-        const brightness = 0.3 + pct * 1.2;
-        SettingsManager.setBrightness(brightness);
-        desenharBrilho(pct);
+        setBrilho(0.3 + pct * 1.2);
     }
     brightHit.on('pointerover', function () { brightBg.lineStyle(2, 0x555555, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); });
     brightHit.on('pointerout', function () { brightBg.lineStyle(1, 0x333333, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); });
     brightHit.on('pointerdown', function (pointer) { atualizarBrilho(pointer); });
     brightHit.on('pointermove', function (pointer) { if (pointer.isDown) atualizarBrilho(pointer); });
+
+    registrarItem(brightLabel, {
+        adjust: function (dir) { setBrilho(SettingsManager.get('brightness') + dir * 0.05); },
+        refresh: function () { desenharBrilho(SettingsManager.get('brightness')); }
+    });
 
     // Mostrar FPS
     yPos += 45;
@@ -4288,7 +4324,7 @@ function openPauseConfig(scene) {
 
     // Helper: cria slider de volume
     function criarSlider(label, y, getter, setter) {
-        adicionar(scene.add.text(-W / 2 + 24, y, label, {
+        const labelObj = adicionar(scene.add.text(-W / 2 + 24, y, label, {
             fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
         }).setOrigin(0, 0.5));
 
@@ -4306,26 +4342,36 @@ function openPauseConfig(scene) {
         bg.strokeRect(barX, barY, barW, 8);
 
         const fill = adicionar(scene.add.graphics());
-        function desenhar(pct) {
-            const p = Math.max(0, Math.min(1, pct));
+        function desenhar() {
+            const value = getter();
+            const p = Math.max(0, Math.min(1, value));
             fill.clear();
             fill.fillStyle(0xc89733, 1);
             fill.fillRect(barX + 1, barY + 1, Math.floor((barW - 2) * p), 6);
-            valueText.setText(Math.round(p * 100) + "%");
+            valueText.setText(Math.round(value * 100) + "%");
         }
-        desenhar(getter());
+        desenhar();
+
+        function aplicar(value) {
+            setter(value);
+            desenhar();
+        }
 
         const hit = adicionar(scene.add.rectangle(barX + barW / 2, barY + 4, barW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
         function atualizar(pointer) {
             const localX = pointer.x - pauseMenu.x - barX;
             const pct = Phaser.Math.Clamp(localX / barW, 0, 1);
-            setter(pct);
-            desenhar(pct);
+            aplicar(pct);
         }
         hit.on('pointerover', function () { bg.lineStyle(2, 0x555555, 1); bg.strokeRect(barX, barY, barW, 8); });
         hit.on('pointerout', function () { bg.lineStyle(1, 0x333333, 1); bg.strokeRect(barX, barY, barW, 8); });
         hit.on('pointerdown', function (pointer) { atualizar(pointer); });
         hit.on('pointermove', function (pointer) { if (pointer.isDown) atualizar(pointer); });
+
+        return registrarItem(labelObj, {
+            adjust: function (dir) { aplicar(Math.max(0, Math.min(1, getter() + dir * 0.05))); },
+            refresh: desenhar
+        });
     }
 
     // Volume Geral
@@ -4355,30 +4401,44 @@ function openPauseConfig(scene) {
         fontFamily: "Courier New", fontSize: "14px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(0.5));
 
-    // Screen Shake
+    // Tremor de tela
     yPos += 30;
-    criarToggle("SCREEN SHAKE", yPos,
+    criarToggle("TREMOR DE TELA", yPos,
         () => SettingsManager.get('screenShake'),
-        (v) => SettingsManager.setScreenShake(v),
-        function(box, y, ativo) {
-            box.clear();
-            box.fillStyle(0x1a1a1a, 1);
-            box.fillRect(W / 2 - 72, y - 8, 48, 16);
-            box.lineStyle(1, ativo ? 0x4a7a4a : 0x333333, 1);
-            box.strokeRect(W / 2 - 72, y - 8, 48, 16);
-            if (ativo) {
-                box.fillStyle(0xc89733, 1);
-                box.fillRect(W / 2 - 70, y - 6, 22, 12);
-            }
-        }
+        (v) => SettingsManager.setScreenShake(v)
     );
 
+    // Reduzir movimento
+    yPos += 35;
+    criarToggle("REDUZIR MOVIMENTO", yPos,
+        () => SettingsManager.get('reduceMotion'),
+        (v) => SettingsManager.setReduceMotion(v)
+    );
+
+    // Restaurar padrões
+    yPos += 40;
+    const resetar = adicionar(scene.add.text(0, yPos, "RESTAURAR PADRÕES", {
+        fontFamily: "Courier New", fontSize: "14px", fill: "#cccccc", fontStyle: "bold"
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true }));
+
+    function restaurarPadroes() {
+        SettingsManager.resetDefaults();
+        (pauseMenu._configItems || []).forEach(function (item) {
+            if (item && typeof item.refresh === 'function') item.refresh();
+        });
+    }
+    resetar.on('pointerdown', restaurarPadroes);
+    registrarItem(resetar, { activate: restaurarPadroes });
+
     // Voltar
-    yPos += 45;
+    yPos += 35;
     const voltar = adicionar(scene.add.text(0, yPos, "VOLTAR [ESC]", {
         fontFamily: "Courier New", fontSize: "15px", fill: "#888888", fontStyle: "bold"
     }).setOrigin(0.5).setInteractive({ useHandCursor: true }));
     voltar.on('pointerdown', closePauseConfig);
+    registrarItem(voltar, { activate: closePauseConfig, baseColor: '#888888' });
+
+    destacarConfigItem();
 }
 
 function closePauseConfig() {
@@ -4390,13 +4450,89 @@ function closePauseConfig() {
         if (obj && typeof obj.destroy === 'function') obj.destroy();
     });
     pauseMenu._configEls = [];
+    pauseMenu._configItems = [];
+    pauseMenu._configIndex = 0;
+
+    desenharPauseBg(240);
 
     pauseMenu._optionTexts.forEach(function (texto) { texto.setVisible(true); });
+    setPauseOptionsInteractive(true);
     pauseMenu._cursor.setVisible(true);
     pauseMenu._title.setVisible(true);
 
     pauseMenu._selectedIndex = 0;
     atualizarSelecaoPause();
+}
+
+function desenharPauseBg(H) {
+    if (!pauseMenu || !pauseMenu._bg) return;
+    const W = 300;
+    pauseMenu._bg.clear();
+    pauseMenu._bg.fillStyle(0x0a0a0a, 0.92);
+    pauseMenu._bg.fillRect(-W / 2, -H / 2, W, H);
+    pauseMenu._bg.lineStyle(2, 0xc89733, 1);
+    pauseMenu._bg.strokeRect(-W / 2, -H / 2, W, H);
+    pauseMenu._bg.lineStyle(1, 0x2a2a2a, 1);
+    pauseMenu._bg.strokeRect(-W / 2 + 4, -H / 2 + 4, W - 8, H - 8);
+}
+
+function setPauseOptionsInteractive(enabled) {
+    if (!pauseMenu) return;
+    (pauseMenu._optionTexts || []).forEach(function (texto) {
+        if (!texto) return;
+        if (enabled) {
+            if (typeof texto.setInteractive === 'function') texto.setInteractive({ useHandCursor: true });
+        } else if (typeof texto.disableInteractive === 'function') {
+            texto.disableInteractive();
+        }
+    });
+}
+
+function destacarConfigItem() {
+    if (!pauseMenu) return;
+    const indice = pauseMenu._configIndex || 0;
+    (pauseMenu._configItems || []).forEach(function (item, i) {
+        if (item && item.label && typeof item.label.setColor === 'function') {
+            item.label.setColor(i === indice ? '#ffe6a3' : (item.baseColor || '#cccccc'));
+        }
+    });
+}
+
+function handlePauseConfigInput() {
+    if (!pauseMenu || !pauseMenu._configOpen) return;
+
+    const items = pauseMenu._configItems || [];
+    if (!items.length) return;
+
+    const total = items.length;
+    let indice = pauseMenu._configIndex || 0;
+    let mudou = false;
+
+    if (Phaser.Input.Keyboard.JustDown(pauseMenu._upKey) || Phaser.Input.Keyboard.JustDown(pauseMenu._wKey)) {
+        indice = (indice + total - 1) % total;
+        mudou = true;
+    }
+    if (Phaser.Input.Keyboard.JustDown(pauseMenu._downKey) || Phaser.Input.Keyboard.JustDown(pauseMenu._sKey)) {
+        indice = (indice + 1) % total;
+        mudou = true;
+    }
+
+    const item = items[indice];
+
+    if (Phaser.Input.Keyboard.JustDown(pauseMenu._leftKey) || Phaser.Input.Keyboard.JustDown(pauseMenu._aKey)) {
+        if (item && typeof item.adjust === 'function') item.adjust(-1);
+    }
+    if (Phaser.Input.Keyboard.JustDown(pauseMenu._rightKey) || Phaser.Input.Keyboard.JustDown(pauseMenu._dKey)) {
+        if (item && typeof item.adjust === 'function') item.adjust(1);
+    }
+    if (Phaser.Input.Keyboard.JustDown(pauseMenu._enterKey)) {
+        if (item && typeof item.activate === 'function') item.activate();
+    }
+
+    if (mudou) {
+        pauseMenu._configIndex = indice;
+        destacarConfigItem();
+    }
 }
 
 //=========================
@@ -4690,7 +4826,7 @@ function aplicarDanoCombo(scene, dadosGolpe, frameIndex) {
     let attackX = player.x + (direcaoHitbox * 85);
 
     scene.sound.play("sfx_espada", {
-        volume: 0.5,
+        volume: 0.5 * (typeof AudioManager !== 'undefined' ? AudioManager.getCategoryVolume('sfx') : 1),
         rate: 0.95 + Math.random() * 0.08
     });
 
@@ -4714,7 +4850,7 @@ function aplicarDanoCombo(scene, dadosGolpe, frameIndex) {
     });
 
     if (inimigosAtingidos.length > 0) {
-        scene.cameras.main.shake(80, 0.0025);
+        SettingsManager.applyShake(scene.cameras.main, 80, 0.0025);
         aplicarHitStop(scene, inimigosAtingidos, dadosGolpe.hitstop);
 
         // Mostra blood FX em cada inimigo atingido
@@ -4737,7 +4873,7 @@ function atualizarSomDePasso(scene, estaAndandoNoChao, intervaloMs, deltaSegundo
     if (passoTimer >= intervaloMs) {
         passoTimer = 0;
         scene.sound.play("sfx_passo", {
-            volume: 0.4,
+            volume: 0.4 * (typeof AudioManager !== 'undefined' ? AudioManager.getCategoryVolume('sfx') : 1),
             rate: 0.95 + Math.random() * 0.08
         });
     }

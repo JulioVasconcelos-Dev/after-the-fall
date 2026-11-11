@@ -128,3 +128,71 @@ test('SettingsManager: applyFullscreen desativa quando esta em fullscreen', () =
     assert.equal(saiuFullscreen, true);
     assert.equal(sandbox.evaluate('SettingsManager.get("fullscreen")'), false);
 });
+
+test('SettingsManager: migra volume legado para masterVolume', () => {
+    const sandbox = setup({ atf_settings: JSON.stringify({ volume: 0.35 }) });
+    assert.equal(sandbox.evaluate('SettingsManager.get("masterVolume")'), 0.35);
+    assert.equal(sandbox.evaluate('SettingsManager.get("volume")'), 0.35);
+});
+
+test('SettingsManager: setMasterVolume mantem alias volume sincronizado', () => {
+    const sandbox = setup();
+    sandbox.evaluate('SettingsManager.setMasterVolume(0.42)');
+    assert.equal(sandbox.evaluate('SettingsManager.get("volume")'), 0.42);
+});
+
+test('SettingsManager: valores invalidos caem no padrao', () => {
+    const sandbox = setup({ atf_settings: JSON.stringify({ musicVolume: 'abc', brightness: 99, showFps: 'sim' }) });
+    assert.equal(sandbox.evaluate('SettingsManager.get("musicVolume")'), 0.7);
+    assert.equal(sandbox.evaluate('SettingsManager.get("brightness")'), 1.5);
+    assert.equal(sandbox.evaluate('SettingsManager.get("showFps")'), true);
+});
+
+test('SettingsManager: reduceMotion inicia desligado e persiste', () => {
+    const sandbox = setup();
+    assert.equal(sandbox.evaluate('SettingsManager.get("reduceMotion")'), false);
+    sandbox.evaluate('SettingsManager.setReduceMotion(true)');
+    assert.equal(sandbox.evaluate('SettingsManager.get("reduceMotion")'), true);
+});
+
+test('SettingsManager: applyShake respeita screenShake desligado', () => {
+    const sandbox = setup();
+    const camera = { calls: 0, shake() { this.calls++; } };
+    sandbox.set('__cam', camera);
+    sandbox.evaluate('SettingsManager.setScreenShake(false); SettingsManager.applyShake(__cam, 100, 0.01)');
+    assert.equal(camera.calls, 0);
+});
+
+test('SettingsManager: applyShake respeita reduceMotion ligado', () => {
+    const sandbox = setup();
+    const camera = { calls: 0, shake() { this.calls++; } };
+    sandbox.set('__cam', camera);
+    sandbox.evaluate('SettingsManager.setScreenShake(true); SettingsManager.setReduceMotion(true); SettingsManager.applyShake(__cam, 100, 0.01)');
+    assert.equal(camera.calls, 0);
+});
+
+test('SettingsManager: applyShake aplica quando permitido', () => {
+    const sandbox = setup();
+    const camera = { calls: 0, shake() { this.calls++; } };
+    sandbox.set('__cam', camera);
+    sandbox.evaluate('SettingsManager.setScreenShake(true); SettingsManager.setReduceMotion(false); SettingsManager.applyShake(__cam, 100, 0.01)');
+    assert.equal(camera.calls, 1);
+});
+
+test('SettingsManager: offChange remove listener', () => {
+    const sandbox = setup();
+    sandbox.evaluate(`
+        __contador = 0;
+        const unsubscribe = SettingsManager.onChange(() => { __contador++; });
+        unsubscribe();
+        SettingsManager.set('showFps', true);
+    `);
+    assert.equal(sandbox.evaluate('__contador'), 0);
+});
+
+test('SettingsManager: resetDefaults restaura valores padrao', () => {
+    const sandbox = setup();
+    sandbox.evaluate('SettingsManager.setMasterVolume(0.1); SettingsManager.setScreenShake(false); SettingsManager.resetDefaults()');
+    assert.equal(sandbox.evaluate('SettingsManager.get("masterVolume")'), 0.7);
+    assert.equal(sandbox.evaluate('SettingsManager.get("screenShake")'), true);
+});

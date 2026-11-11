@@ -42,6 +42,24 @@ test('Estrutura: electron habilita integracao necessaria para fullscreen', () =>
     assert.match(source, /nodeIntegration:\s*true/);
 });
 
+test('Estrutura: electron honra fullscreen salvo apos carregar a pagina', () => {
+    const source = read('electron.js');
+    assert.match(source, /did-finish-load/);
+    assert.match(source, /atf_settings/);
+    assert.match(source, /setFullScreen\(querTelaCheia\)/);
+});
+
+test('Estrutura: paginas secundarias carregam SettingsManager', () => {
+    ['saves.html', 'controles.html', 'creditos.html'].forEach((file) => {
+        assert.match(read(path.join('html', file)), /SettingsManager\.js/, file);
+    });
+});
+
+test('Estrutura: jogo e menu carregam AudioManager', () => {
+    assert.match(read('html/jogo.html'), /AudioManager\.js/);
+    assert.match(read('html/Pg_inicial.html'), /AudioManager\.js/);
+});
+
 test('Estrutura: todas as paginas HTML existem', () => {
     ['Pg_inicial.html', 'jogo.html', 'HUD.html', 'saves.html', 'controles.html', 'creditos.html'].forEach((file) => {
         assert.equal(exists(path.join('html', file)), true, file);

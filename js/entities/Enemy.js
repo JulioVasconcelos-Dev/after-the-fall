@@ -153,7 +153,11 @@ function createMinotauro(scene, x, y, patrolMinX, patrolMaxX, saveId) {
         enemy.attackHasHit = true;
 
         try {
-            enemy.scene.cameras.main.shake(enemy.attackShakeDuration, enemy.attackShakeIntensity);
+            if (typeof SettingsManager !== 'undefined' && SettingsManager && typeof SettingsManager.applyShake === 'function') {
+                SettingsManager.applyShake(enemy.scene.cameras.main, enemy.attackShakeDuration, enemy.attackShakeIntensity);
+            } else {
+                enemy.scene.cameras.main.shake(enemy.attackShakeDuration, enemy.attackShakeIntensity);
+            }
         } catch (e) {}
 
         let distAtualX = Math.abs(player.x - enemy.x);

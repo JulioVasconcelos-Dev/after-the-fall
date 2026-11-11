@@ -258,7 +258,8 @@ class LoucuraSystem {
             a.currentTime = Math.random() * maxInicio;
 
             // --- ALTERADO: volume mais baixo (era 0.25, agora 0.12) ---
-            a.volume = 0.12;
+            const sfxBus = (typeof AudioManager !== 'undefined') ? AudioManager.getHtmlVolume('sfx') : 1;
+            a.volume = Math.max(0.0001, 0.12 * sfxBus);
 
             a.play().catch((err) => {});
 
@@ -300,7 +301,11 @@ class LoucuraSystem {
         const oy = (Math.random() - 0.5) * magnitude + Math.cos(Date.now() * 0.018) * (magnitude * 0.25);
 
         // --- ALTERADO: shake do Phaser bem mais suave (era i*0.006, agora i*0.002) ---
-        cam.shake(90, intensity01 * 0.002);
+        if (typeof SettingsManager !== 'undefined' && SettingsManager && typeof SettingsManager.applyShake === 'function') {
+            SettingsManager.applyShake(cam, 90, intensity01 * 0.002);
+        } else {
+            cam.shake(90, intensity01 * 0.002);
+        }
     }
 
     _tickGameplay45(dtMs) {

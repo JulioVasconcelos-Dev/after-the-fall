@@ -38,12 +38,12 @@
 
 <body>
 
-    <div class="container-paralaxe">
+    <div class="container-paralaxe" data-brightness-target>
         <div class="camada-paralaxe camada-predios"></div>
         <div class="camada-paralaxe camada-frente"></div>
     </div>
 
-    <canvas id="canvasChuva"></canvas>
+    <canvas id="canvasChuva" data-brightness-target></canvas>
 
     <div class="menu">
         <h1 class="titulo-jogo">AFTER <br>THE FALL</h1>
@@ -65,21 +65,12 @@
 
                 <div class="config-opcao">
                     <span class="config-label">Modo de Tela</span>
-                    <div class="config-toggle" id="toggle-fullscreen">
+                    <div class="config-toggle" id="toggle-fullscreen" role="switch" aria-checked="true" tabindex="0" aria-label="Tela Cheia">
                         <div class="config-toggle-track">
                             <div class="config-toggle-thumb"></div>
                         </div>
                         <span class="config-toggle-texto">Tela Cheia</span>
                     </div>
-                </div>
-
-                <div class="config-opcao">
-                    <span class="config-label">Resolução</span>
-                    <select class="config-select" id="select-resolution">
-                        <option value="1280x720">1280 x 720 (Padrão)</option>
-                        <option value="1600x900">1600 x 900</option>
-                        <option value="1920x1080">1920 x 1080</option>
-                    </select>
                 </div>
 
                 <div class="config-opcao">
@@ -92,7 +83,7 @@
 
                 <div class="config-opcao">
                     <span class="config-label">Mostrar FPS</span>
-                    <div class="config-toggle" id="toggle-fps">
+                    <div class="config-toggle" id="toggle-fps" role="switch" aria-checked="false" tabindex="0" aria-label="Mostrar FPS">
                         <div class="config-toggle-track">
                             <div class="config-toggle-thumb"></div>
                         </div>
@@ -133,16 +124,27 @@
                 <h3 class="config-secao-titulo">JOGO</h3>
 
                 <div class="config-opcao">
-                    <span class="config-label">Screen Shake</span>
-                    <div class="config-toggle" id="toggle-screen-shake">
+                    <span class="config-label">Tremor de Tela</span>
+                    <div class="config-toggle" id="toggle-screen-shake" role="switch" aria-checked="true" tabindex="0" aria-label="Tremor de Tela">
                         <div class="config-toggle-track">
                             <div class="config-toggle-thumb"></div>
                         </div>
                         <span class="config-toggle-texto">Ligado</span>
                     </div>
                 </div>
+
+                <div class="config-opcao">
+                    <span class="config-label">Reduzir Movimento</span>
+                    <div class="config-toggle" id="toggle-reduce-motion" role="switch" aria-checked="false" tabindex="0" aria-label="Reduzir Movimento">
+                        <div class="config-toggle-track">
+                            <div class="config-toggle-thumb"></div>
+                        </div>
+                        <span class="config-toggle-texto">Desligado</span>
+                    </div>
+                </div>
             </div>
 
+            <button class="config-botao-reset" id="btn-config-reset">Restaurar Padrões</button>
             <button class="config-botao-voltar" id="btn-config-voltar">Voltar</button>
         </div>
     </div>
@@ -241,6 +243,7 @@
     </script>
 
     <script src="../js/systems/SettingsManager.js"></script>
+    <script src="../js/systems/AudioManager.js"></script>
     <script>
         const somHover = new Audio('../assets/sounds/swip.mp3');
         somHover.id = 'som-hover-menu';
@@ -259,19 +262,27 @@
             if (e.key === "F11") {
                 e.preventDefault();
                 SettingsManager.applyFullscreen(!SettingsManager.get('fullscreen'));
+                if (typeof atualizarVisualFS === 'function') atualizarVisualFS();
             }
         });
+        if (typeof require === 'undefined') {
+            document.addEventListener('fullscreenchange', function() {
+                SettingsManager.set('fullscreen', !!document.fullscreenElement);
+                if (typeof atualizarVisualFS === 'function') atualizarVisualFS();
+            });
+        }
     </script>
     <script>
         const overlayConfig = document.getElementById('config-overlay');
         const exitOverlay = document.getElementById('exit-overlay');
         const btnConfig = document.getElementById('btn-config');
         const btnConfigVoltar = document.getElementById('btn-config-voltar');
+        const btnConfigReset = document.getElementById('btn-config-reset');
         const btnSair = document.getElementById('btn-sair');
         const toggleFS = document.getElementById('toggle-fullscreen');
         const toggleFps = document.getElementById('toggle-fps');
         const toggleScreenShake = document.getElementById('toggle-screen-shake');
-        const selectResolution = document.getElementById('select-resolution');
+        const toggleReduceMotion = document.getElementById('toggle-reduce-motion');
         const sliderMasterVolume = document.getElementById('slider-master-volume');
         const valorMasterVolume = document.getElementById('valor-master-volume');
         const sliderMusicVolume = document.getElementById('slider-music-volume');
@@ -286,30 +297,35 @@
         function atualizarVisualFS() {
             const ativo = SettingsManager.get('fullscreen');
             toggleFS.classList.toggle('config-toggle-ativo', ativo);
+            toggleFS.setAttribute('aria-checked', ativo ? 'true' : 'false');
             toggleFS.querySelector('.config-toggle-texto').textContent = ativo ? 'Tela Cheia' : 'Modo Janela';
         }
 
         function atualizarVisualFps() {
             const ativo = SettingsManager.get('showFps');
             toggleFps.classList.toggle('config-toggle-ativo', ativo);
+            toggleFps.setAttribute('aria-checked', ativo ? 'true' : 'false');
             toggleFps.querySelector('.config-toggle-texto').textContent = ativo ? 'Ligado' : 'Desligado';
         }
 
         function atualizarVisualShake() {
             const ativo = SettingsManager.get('screenShake');
             toggleScreenShake.classList.toggle('config-toggle-ativo', ativo);
+            toggleScreenShake.setAttribute('aria-checked', ativo ? 'true' : 'false');
             toggleScreenShake.querySelector('.config-toggle-texto').textContent = ativo ? 'Ligado' : 'Desligado';
+        }
+
+        function atualizarVisualReduceMotion() {
+            const ativo = SettingsManager.get('reduceMotion');
+            toggleReduceMotion.classList.toggle('config-toggle-ativo', ativo);
+            toggleReduceMotion.setAttribute('aria-checked', ativo ? 'true' : 'false');
+            toggleReduceMotion.querySelector('.config-toggle-texto').textContent = ativo ? 'Ligado' : 'Desligado';
         }
 
         function atualizarVisualBrightness() {
             const brightness = SettingsManager.get('brightness');
             sliderBrightness.value = Math.round(brightness * 100);
             valorBrightness.textContent = Math.round(brightness * 100) + '%';
-        }
-
-        function atualizarVisualResolution() {
-            const resolution = SettingsManager.get('resolution');
-            selectResolution.value = resolution;
         }
 
         function atualizarVisualVolumes() {
@@ -325,8 +341,8 @@
             atualizarVisualFS();
             atualizarVisualFps();
             atualizarVisualShake();
+            atualizarVisualReduceMotion();
             atualizarVisualBrightness();
-            atualizarVisualResolution();
             atualizarVisualVolumes();
             overlayConfig.style.display = 'flex';
             exitOverlay.style.display = 'none';
@@ -368,22 +384,35 @@
             }
         };
 
-        toggleFS.addEventListener('click', function() {
-            const atual = SettingsManager.get('fullscreen');
-            SettingsManager.applyFullscreen(!atual);
+        function ligarToggle(toggle, alternar) {
+            if (!toggle) return;
+            toggle.addEventListener('click', alternar);
+            toggle.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    alternar();
+                }
+            });
+        }
+
+        ligarToggle(toggleFS, function() {
+            SettingsManager.applyFullscreen(!SettingsManager.get('fullscreen'));
             atualizarVisualFS();
         });
 
-        toggleFps.addEventListener('click', function() {
-            const atual = SettingsManager.get('showFps');
-            SettingsManager.applyShowFps(!atual);
+        ligarToggle(toggleFps, function() {
+            SettingsManager.applyShowFps(!SettingsManager.get('showFps'));
             atualizarVisualFps();
         });
 
-        toggleScreenShake.addEventListener('click', function() {
-            const atual = SettingsManager.get('screenShake');
-            SettingsManager.setScreenShake(!atual);
+        ligarToggle(toggleScreenShake, function() {
+            SettingsManager.setScreenShake(!SettingsManager.get('screenShake'));
             atualizarVisualShake();
+        });
+
+        ligarToggle(toggleReduceMotion, function() {
+            SettingsManager.setReduceMotion(!SettingsManager.get('reduceMotion'));
+            atualizarVisualReduceMotion();
         });
 
         sliderMasterVolume.addEventListener('input', function() {
@@ -410,11 +439,17 @@
             valorBrightness.textContent = Math.round(brightness * 100) + '%';
         });
 
-        selectResolution.addEventListener('change', function() {
-            const resolution = this.value;
-            SettingsManager.setResolution(resolution);
-            atualizarVisualResolution();
-        });
+        if (btnConfigReset) {
+            btnConfigReset.addEventListener('click', function() {
+                SettingsManager.resetDefaults();
+                atualizarVisualFS();
+                atualizarVisualFps();
+                atualizarVisualShake();
+                atualizarVisualReduceMotion();
+                atualizarVisualBrightness();
+                atualizarVisualVolumes();
+            });
+        }
 
         document.addEventListener("keydown", function(e) {
             if (e.key === "Escape") {
@@ -423,6 +458,28 @@
                 } else if (overlayConfig.style.display === 'flex') {
                     fecharConfig();
                 }
+            }
+        });
+
+        SettingsManager.onChange(function(key) {
+            if (key === 'fullscreen' && typeof atualizarVisualFS === 'function') atualizarVisualFS();
+        });
+
+        overlayConfig.addEventListener('keydown', function(e) {
+            if (e.key !== 'Tab') return;
+            const focusables = overlayConfig.querySelectorAll('button, input, select, [tabindex="0"]');
+            const list = Array.prototype.filter.call(focusables, function(el) {
+                return !el.disabled && el.offsetParent !== null;
+            });
+            if (!list.length) return;
+            const first = list[0];
+            const last = list[list.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
             }
         });
 

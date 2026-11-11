@@ -24,6 +24,20 @@ function createWindow() {
 
     mainWindow.loadFile(path.join(__dirname, "html", "Pg_inicial.html"));
 
+    mainWindow.webContents.on("did-finish-load", async () => {
+        try {
+            const raw = await mainWindow.webContents.executeJavaScript('localStorage.getItem("atf_settings")');
+            let data = {};
+            if (raw) {
+                try { data = JSON.parse(raw) || {}; } catch (e) { data = {}; }
+            }
+            const querTelaCheia = data.fullscreen !== false;
+            if (mainWindow.isFullScreen() !== querTelaCheia) {
+                mainWindow.setFullScreen(querTelaCheia);
+            }
+        } catch (e) {}
+    });
+
     mainWindow.webContents.on("did-fail-load", (event, code, desc) => {
         console.log("Erro ao carregar:", code, desc);
     });

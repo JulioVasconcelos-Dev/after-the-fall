@@ -348,3 +348,17 @@
     (12:34) Apartamento passa pelo corredor antes do mundo exterior
         -> Nova CorredorScene com transição para CenaJogo
         -> CasaScene carrega Apartamento.png e nuvens animadas
+
+[11/11]
+    (14:00) Reformulação completa do sistema de configurações (menu e pausa)
+        -> AudioManager centraliza barramentos master/música/efeitos e áudios HTML
+        -> Sliders de música e efeitos agora afetam o áudio real; volume geral respeitado
+        -> Screen Shake e Reduzir Movimento ligados a todos os tremores de câmera
+        -> Fullscreen unificado; Electron honra o valor salvo ao iniciar e sincroniza com o SO
+        -> Brilho aplicado ao alvo correto e percentual corrigido no menu de pausa
+        -> Opção de resolução removida (resolução lógica fixa 1280x720 com FIT)
+        -> Menu de pausa: fundo restaurado ao fechar config e opções ocultas não clicáveis
+        -> Navegação por teclado nas configurações do pause; toggles com ARIA no menu
+        -> Botão Restaurar Padrões nos dois menus; validação e migração de settings
+        -> SettingsManager carregado nas páginas de saves, controles e créditos
+        -> Testes novos: AudioManager, migração, validação, shake e fullscreen

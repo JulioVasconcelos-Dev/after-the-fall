@@ -334,6 +334,31 @@ z-index: 99;
     color: #0d0f12;
 }
 
+.config-botao-reset {
+    display: block;
+    margin: 20px auto 0;
+    padding: 8px 24px;
+    background: transparent;
+    border: 1px solid #3f4756;
+    color: #a3aed0;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.config-botao-reset:hover {
+    border-color: #cc9944;
+    color: #cc9944;
+}
+
+.config-toggle:focus-visible {
+    outline: 2px solid #cc9944;
+    outline-offset: 3px;
+}
+
 /* ==========================================
              EXIT OVERLAY
     ========================================== */

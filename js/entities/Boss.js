@@ -962,7 +962,11 @@ class Boss {
     _executarTransicaoCinematografica() {
         const cam = this.scene.cameras.main;
 
-        cam.shake(600, 0.012);
+        if (typeof SettingsManager !== 'undefined' && SettingsManager && typeof SettingsManager.applyShake === 'function') {
+            SettingsManager.applyShake(cam, 600, 0.012);
+        } else {
+            cam.shake(600, 0.012);
+        }
 
         this.scene.time.delayedCall(600, () => {
             cam.fadeOut(700, 0, 0, 0);
