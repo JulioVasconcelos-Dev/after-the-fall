@@ -1194,7 +1194,9 @@ const config = {  //Configurações do jogo
             update: finalUpdate
         },
 
-        Fase2Scene
+        Fase2Scene,
+        CoopSurvivalScene,
+        CoopPauseScene
     ]
 };
 
@@ -1535,8 +1537,16 @@ function irParaProximaCena() {
     const params = new URLSearchParams(window.location.search);
     const slot = params.get("slot");
     const loadMode = params.get("load");
+    const gameMode = params.get("mode");
 
     try {
+        // Modo sobrevivência cooperativa: inicia direto na cena de co-op
+        if (gameMode === "survival") {
+            this.scene.stop("CenaLoading");
+            this.scene.start("CoopSurvivalScene");
+            return;
+        }
+
         if (typeof SaveManager !== "undefined" && slot && SaveManager.carregarCheckpoint(slot)) {
             let destino = SaveManager.estadoPendente && SaveManager.estadoPendente.scene ? SaveManager.estadoPendente.scene : "CenaJogo";
             if (destino === "Fase3Scene") destino = "CenaJogo";
@@ -1772,19 +1782,41 @@ function create() {
     mapaFrente.setOrigin(0, 0).setScrollFactor(0).setDepth(60);
     mapaFrente.setTileScale(frenteEscala, frenteEscala).setTint(0x664422);
 
+    // ── Novo Sistema Unificado de Chão e Background ──────────────
+    try {
+        this.groundBgSystem = GroundBackgroundSystem.createGroundBackground(this, {
+            mapWidth: mapWorldWidth,
+            mapHeight: mapWorldHeight,
+            groundLineY: 680
+        });
+        ground = this.groundBgSystem.elements.groundBody;
+    } catch (e) {
+        console.error('[main.js] Falha ao criar GroundBackgroundSystem:', e);
+        // Fallback: chão simples para não quebrar o jogo
+        ground = this.add.rectangle(mapWorldWidth / 2, 680, mapWorldWidth, 80, 0xffffff, 0);
+        this.physics.add.existing(ground, true);
+        this.groundBgSystem = null;
+    }
+
     // Resize — usa a resolução lógica do jogo (sempre 1280x720 com FIT)
     this.scale.on("resize", function() {
         redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
+        
+        // Ajusta escala responsiva para caber no monitor
+        if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
+            window.GroundBackgroundSystem.setupResponsiveScale(this.game);
+        }
     }, this);
 
     redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
 
+    // Ajuste inicial de escala responsiva
+    if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
+        window.GroundBackgroundSystem.setupResponsiveScale(this.game);
+    }
+
     // ── Mundo físico ─────────────────────────────────────────
     this.physics.world.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
-
-    // ── Chão ─────────────────────────────────────────────────
-    ground = this.add.rectangle(mapWorldWidth / 2, 680, mapWorldWidth, 80, 0xffffff, 0);
-    this.physics.add.existing(ground, true);
 
 // ── Player ───────────────────────────────────────────────
 // Se existir um estado pendente (save carregado), nasce na posição salva
@@ -2561,6 +2593,27 @@ function update() {
         updateEnemies();
         if (typeof updateSoulOrbs === 'function') {
             updateSoulOrbs(this, game.loop.delta);
+        }
+        
+        // ── Atualiza depth sorting e sombras do novo sistema de chão ─────
+        try {
+            if (this.groundBgSystem) {
+                // Coleta todas as entidades vivas (player + inimigos)
+                const entities = [];
+                if (player && player.active) entities.push(player);
+                if (enemies && enemies.getChildren) {
+                    enemies.getChildren().forEach(e => {
+                        if (e && e.active && e.sprite) entities.push(e.sprite);
+                        else if (e && e.active) entities.push(e);
+                    });
+                }
+                // Atualiza depths por posição Y (quem está mais embaixo fica na frente)
+                this.groundBgSystem.updateEntityDepths(entities);
+                // Atualiza sombras
+                this.groundBgSystem.updateAllShadows(entities);
+            }
+        } catch (e) {
+            console.error('[main.js] Erro no update do GroundBackgroundSystem:', e);
         }
     }
 

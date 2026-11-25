@@ -1,3 +1,49 @@
+[25/11]
+    (10:30) Ajustes finais no modo Coop Survival
+        -> Removido texto de controles na parte inferior da tela (pisca branco removido)
+        -> Mensagem "ONDA X" / "ONDA X - BOSS" aparece no centro da tela antes de iniciar
+        -> Barra superior central agora mostra "ORDA" com vida total dos inimigos vivos (vermelho/laranja)
+        -> Todos os textos do HUD em branco sólido (sem contorno preto): ONDA, INIMIGOS, ALMAS, ESPADA, VIDA, STAMINA, P1, P2
+        -> HP base dos inimigos reduzido: fantasma 20, minotauro 50, arqueiro 30 (onda 1 ≈ 200 HP total)
+        -> Flash verde da câmera ao completar onda removido (eliminou piscar branco na tela)
+        -> Removido camera flash no _onWaveComplete
+        -> Testes atualizados para novos valores de HP (398/398 passando)
+    (16:45) Correções no Coop Survival - morte de inimigo e progressão de ondas
+        -> Removido flash branco da câmera ao matar inimigo (linha 1562 CoopSurvivalSystem.js)
+        -> inimigosRestantes e inimigosVivos decrementam corretamente na morte do inimigo
+        -> HUD atualiza automaticamente (_atualizarHUD) após morte para diminuir vida da ORDA
+        -> _verificarFimOnda chamado após morte para transicionar para próxima onda quando count = 0
+        -> Label "HORDA" alterado para "ORDA" (sem H) na barra superior
+        -> 398 testes passando
+
+[24/11]
+    (14:30) Reformulação completa do sistema de ondas CoopSurvival
+        -> Spawn fora da tela (600-900px além das bordas da câmera)
+        -> Velocidade global reduzida em 50%
+        -> Spawn escalonado: grupos de 1-3 inimigos a cada 2-4s, máximo 12 vivos simultâneos
+        -> Fórmula de onda: 5 + onda*2 inimigos (×1.5 para 2 jogadores), +10% HP/onda, +3% speed/onda (com teto)
+        -> Pausa de 8s entre ondas com contagem regressiva central "PRÓXIMA ONDA EM X" / "ONDA X COMEÇANDO"
+        -> Onda de boss a cada 5 ondas: minotauro 5x HP, maior, mais lento
+        -> Três tipos de inimigos: fantasma (rápido/frágil), minotauro (lento/forte), arqueiro (à distância)
+        -> Barras de HP presas acima da cabeça de cada inimigo
+        -> Todas as configurações centralizadas em COOP_CONFIG no topo do arquivo
+    (15:45) Testes de regressão atualizados para nova API (_spawnInimigo, _initialSpawnQueue, etc.)
+    (18:00) Melhorias no modo cooperativo local (2 jogadores)
+        -> Revive por proximidade: parceiro fica 3s perto (80px) com barra de progresso circular
+        -> Game over apenas quando ambos caídos simultaneamente
+        -> Sem fogo amigo: jogadores não colidem entre si
+        -> Tether: jogadores não se afastam mais que 1 tela (força de 120 puxando juntos)
+        -> Visuais distintos: P1 com detalhe azul, P2 com detalhe rosa (combinando HUD)
+        -> Almas compartilhadas entre jogadores
+        -> Números de dano flutuantes subindo acima dos inimigos
+        -> Inimigos piscam branco ao tomar dano + knockback leve (200)
+        -> Hit-stop de 50ms (2-3 frames) pausando a física
+        -> Partículas de morte + almas voando até contador ALMAS no HUD
+        -> Screen shake unificado (mesmo offset em câmera + HUD calculado 1x/frame)
+        -> Loja entre ondas: gasta almas em vida máxima, dano, velocidade, stamina (navegável P1: W/S/Q, P2: ↑/↓/Num1)
+        -> COOP_CONFIG expandido com todas as novas constantes (revive, tether, shop, visual, combat)
+        -> Testes atualizados e passando (398/398)
+
 [20/05]
     (18:30)Criação de arquivos e publicação no GitHub
 
@@ -362,3 +408,177 @@
         -> Botão Restaurar Padrões nos dois menus; validação e migração de settings
         -> SettingsManager carregado nas páginas de saves, controles e créditos
         -> Testes novos: AudioManager, migração, validação, shake e fullscreen
+
+[12/11]
+    (15:30) Modo sobrevivência cooperativo local (2 jogadores) implementado
+        -> CoopSurvivalSystem.js: ondas progressivas (10 fases), escalonamento de HP/dano/velocidade
+        -> Spawn de fantasmas e minotauros com IA, power-ups, vida compartilhada, revive por almas
+        -> Combo attacks, esquiva, defesa para ambos jogadores (teclado + gamepad)
+        -> CoopSurvivalScene.js: HUD dual, background paralaxe, partículas, input unificado
+        -> CoopPauseScene.js: menu pausa com continuar/reiniciar/menu principal
+        -> Integração em jogo.html (ordem de scripts) e main.js (cenas registradas)
+        -> Testes: 22 testes unitários (coopSurvival.test.js) + 8 testes de cena (coopSurvivalScene.test.js)
+        -> Assets: allowlist opcional atualizada para placeholders de som
+        -> Suíte completa: 393 testes passando (regressão zero)
+    (16:15) Botão "Sobrevivência Cooperativa" adicionado à página inicial
+        -> Pg_inicial.html: link direto para jogo.html?mode=survival
+        -> main.js: irParaProximaCena detecta mode=survival e inicia CoopSurvivalScene
+    (17:00) Correção: CoopSurvivalScene carrega spritesheets do player e cria animações
+        -> preload() adicionado com idle, walk, run, jump, jump2, morte, defesa, ataque_2, ataque_3
+        -> _criarAnimacoes() replica animações da CenaJogo (player, fantasmas, minotauros)
+        -> Corrigido tela preta / players invisíveis / movimento não funcionando
+
+[23/11]
+    (14:30) Correção tela preta no modo sobrevivência + simplificação de controles
+        -> CoopSurvivalScene.preload(): adicionado fx_poeira, nuvens, cruz, agua_benta
+        -> CoopSurvivalSystem: removido suporte a gamepad e p2alt (IJKL)
+        -> Controles simplificados: P1 = WASD + Q/E/Space/Shift/L | P2 = Setas + Num1/2/Enter/Num0/Num9
+        -> Power-ups reduzidos para apenas cruz e agua_benta (ícones inexistentes removidos)
+        -> HUD de controles atualizado com layout simplificado
+        -> Testes atualizados (coopSurvival.test.js, coopSurvivalScene.test.js)
+        -> Suíte completa: 393 testes passando
+    (16:45) Correção definitiva tela preta: tratamento de erro WebGL para texturas grandes
+        -> CoopSurvivalScene.preload(): listener 'loaderror' para nuvens.png (6000x720 excede limite WebGL em alguns dispositivos)
+        -> _criarBackground(): fallback procedural com graphics se nuvens falhar ao carregar
+        -> _desenharNevoaProcedural(): névoa animada leve sem depender de textura grande
+        -> CoopSurvivalSystem: removido código de gamepad não utilizado (usarGamepad, gamepadConnected, gamepads)
+        -> Suíte completa: 393 testes passando
+    (19:30) Modernização completa da experiência visual e gameplay do modo sobrevivência
+        -> Fundo multi-camadas: 3 camadas de estrelas, lua com glow, montanhas, névoa animada, partículas atmosféricas
+        -> Chão detalhado: rachaduras, destroços, poças, linha de glow na borda superior
+        -> Inimigos melhorados: stats base aumentados, animações de spawn, flash de hit, partículas de dano, explosões de morte com alma, barras de HP com glow
+        -> Sistema de ondas: partículas de celebração, flash de tela, anel expansivo, mensagem secundária "Prepare-se para a próxima onda"
+        -> HUD redesenhado (graphics-based): barra de vida com borda animada, badges de onda/almas com ícones, painéis de jogador com stamina glow
+        -> Game over cinemático: título animado com shake/glow, painel de estatísticas, botões interativos (Reiniciar/Menu) com hover/teclado
+        -> Mapa expandido: largura de 18000 para 50000, escalonamento de ondas e contagem de inimigos aumentados
+        -> Físicas corrigidas: fantasmas flutuam com onda senoidal, minotauros clampados ao chão
+        -> Suíte completa: 393 testes passando (regressão zero)
+    (20:15) Correção câmera: posicionamento imediato no spawn dos jogadores
+        -> CoopSurvivalScene.create(): força scrollX/scrollY da câmera para o cameraTarget após init()
+        -> Evita transição longa do lerp (0.1) que mostrava céu vazio enquanto câmera viajava de (0,0) para x=25000
+        -> Jogadores, chão, inimigos e HUD agora aparecem instantaneamente
+        -> Suíte completa: 393 testes passando
+    (21:00) Correções no Game Over e Menu Pausa (coop survival)
+        -> CoopPauseScene._menuPrincipal(): redireciona para Pg_inicial.html (antes usava MenuScene inexistente)
+        -> CoopSurvivalScene._voltarAoMenu(): redireciona para Pg_inicial.html (antes usava PgInicialScene inexistente)
+        -> _onGameOver(): removido fadeOut(1000) que causava tela preta; game over aparece imediatamente
+        -> _mostrarTelaGameOver(): título "VOCÊ MORREU", botões "RESPAWN (R)" (verde) e "MENU PRINCIPAL (ESC)"
+        -> Suíte completa: 393 testes passando
+    (23/11)
+        (21:30) Balanceamento e polimento do modo sobrevivência cooperativa
+            -> Knockback reduzido: 400→150 (X), -200→-100 (Y) — fantasmas não empurram mais o jogador eternamente
+            -> HP inimigos reduzido: Fantasma 120→80, Minotauro 800→450
+            -> Dano base jogador aumentado: 25→35
+            -> Escalonamento de onda mais leve: Fantasma 1.07→1.05, Minotauro 1.1→1.07
+            -> Removidos todos os camera.shake() (tremor de tela)
+            -> Removida mensagem "JOGADOR X CAIU!"
+            -> HUD verificado: container com scrollFactor(0), posições P1(30)/P2(w-230)
+            -> Testes atualizados para novos valores de HP
+            -> Suíte completa: 393 testes passando
+        (23:00) Correções de colisão, HUD e visibilidade (coop survival)
+            -> Collision groups: players e inimigos não colidem fisicamente (evita empurrão do fantasma)
+            -> Fallback condicional para testes (fake Phaser não tem setCollisionGroup)
+            -> Vida individual P1/P2 funcionando: barras de HP nos painéis laterais atualizam corretamente
+            -> Textos do HUD mais legíveis: fills brancos/brilhantes, strokes 3-5px, cores saturadas
+            -> Posicionamento HUD: P1(30), P2(w-230), badges onda/almas centralizados
+            -> Suíte completa: 393 testes passando
+        (23:15) HUD totalmente refeito - painéis visíveis, textos brancos, sem cutoff
+            -> Painéis P1/P2 reposicionados: P1 centro em x=140, P2 centro em w-140 (totalmente on-screen)
+            -> Background dos painéis mais claro (0x1a1a2e @ 0.98), bordas grossas coloridas (3px)
+            -> Barras de HP/Stamina com fundo visível (0x0d0d1a @ 0.9), borda 2px
+            -> Textos todos brancos (#ffffff) com stroke preto 3px, negrito
+            -> Badges Onda/Almas com bordas coloridas brilhantes (azul/rosa) e glow interno
+            -> Barra de vida compartilhada fundo mais claro (0x1a1a2e), borda 3px
+            -> Suíte completa: 393 testes passando
+        (23:30) Textos brancos em todas as telas (HUD, pausa, game over, mensagens)
+            -> PauseScene: opções, stats e controles com fill branco + stroke preto 3px
+            -> GameOver: título, subtítulo, stats, botões com fill branco + stroke preto
+            -> Mensagens centrais/secundárias: stroke preto 5px garantido
+            -> _atualizarOnda usa novos tamanhos de badge (180x50) e cor azul correta
+            -> Suíte completa: 393 testes passando
+        (23:45) Correção definitiva de cor dos textos - setFill explícito em todos objetos
+            -> Adicionado .setFill('#ffffff') em todos textos do HUD (paineis P1/P2, badges, vida, controles)
+            -> Adicionado .setFill() em PauseScene (título, stats, opções, controles)  
+            -> Adicionado .setFill() em GameOver (título, subtítulo, stats, botões)
+            -> Ícone de arma (⚔) agora tem fill branco + stroke preto
+            -> Garante cor branca mesmo se renderer Phaser não aplicar fill do construtor
+            -> Suíte completa: 393 testes passando
+        (24:00) Textos brancos em TODAS as telas HTML/CSS (menu, controles, saves, créditos)
+            -> Pg_inicial.css: botões menu (#ffffff), configs (#ffffff), exit overlay (#ffffff)
+            -> controles.html: body (#ffffff), ações (#ffffff), descrições (#cccccc), voltar (#ffffff)
+            -> saves.html: body (#ffffff), slots (#ffffff), botões (#ffffff), dialogs (#ffffff)
+            -> creditos.html: título (#ffffff), funções (#ffffff), nomes (#ffffff), rodapé (#ffffff)
+            -> Todos com text-shadow preto para legibilidade sobre fundos escuros
+            -> Suíte completa: 393 testes passando
+        (24:15) HUD Coop Survival - constantes centralizadas e screen shake no container inteiro
+            -> CoopSurvivalScene: HUD_TEXT_COLOR, HUD_TEXT_STROKE, HUD_TEXT_STROKE_THICKNESS, HUD_TEXT_FONT, HUD_TEXT_FONT_STYLE
+            -> Todos textos do HUD usam constantes: vida compartilhada, badges onda/almas, painéis P1/P2 (nome, HP, stamina, arma, status), controles, mensagem central
+            -> CoopPauseScene e Game Over referenciam as mesmas constantes para consistência
+            -> Screen shake: hudContainer com setScrollFactor(0) recebe offset manual da câmera em _aplicarShakeHUD()
+            -> Graphics e textos filhos NÃO têm setScrollFactor(0) individual - só o container pai
+            -> Resultado: molduras, fundos, barras, ícones e textos tremem juntos como uma unidade
+            -> Suíte completa: 393 testes passando
+        (24:30) Correção do bug de texto preto - stroke fino (1px) e fill branco garantido
+            -> Causa: HUD_TEXT_STROKE_THICKNESS = 3 era grosso demais para fontes pequenas (11-12px), cobria o fill branco
+            -> Sintoma: todo texto aparecia preto; apenas ":" (caractere estreito) mostrava fill branco no centro
+            -> Fix: HUD_TEXT_STROKE_THICKNESS reduzido de 3 para 1 em CoopSurvivalScene
+            -> Todos strokeThickness hardcoded (4, 5, 6) substituídos pela constante ou valores proporcionais (2 para textos grandes)
+            -> CoopPauseScene: setStroke hardcoded 3 → constante
+            -> Game Over: título 72px (3), subtítulo 24px (2), stats valores 48/36px (2), labels 14px (1)
+            -> Ordem de desenho Phaser: stroke (atrás) → fill (frente) - agora visível com stroke fino
+            -> Suíte completa: 393 testes passando
+        (24:45) Legibilidade total do HUD - todos textos brancos, status vibrantes, controles reposicionados
+            -> INIMIGOS: 5 já usava HUD_TEXT_COLOR (branco) - confirmado funcionando
+            -> Stamina "120 / 120" já usava HUD_TEXT_COLOR (branco) - confirmado
+            -> ESPADA já usava HUD_TEXT_COLOR (branco) - confirmado
+            -> Status VIVO: #44ff44 → #55ff55 (verde mais claro/vibrante)
+            -> Status CAÍDO: #ff3333 → #ff5555 (vermelho mais claro/vibrante)
+            -> Nome P1/P2 caído: #ff3333 → #ff5555 (vermelho claro)
+            -> Cores de status guardadas no objeto hud (STATUS_VIVO_COLOR, STATUS_CAIDO_COLOR)
+            -> Controles rodapé: fonte 10px→9px, posição h-20→h-5 (abaixo dos painéis, sem sobreposição)
+            -> Todos textos usam HUD_TEXT_FONT ('Courier New') consistentemente
+            -> Suíte completa: 393 testes passando
+        (25:00) Varredura completa de TODOS os textos do CoopSurvivalScene - consistência total
+            -> Ícones (⚔, ✦): fontFamily 'Arial' → HUD_TEXT_FONT (Courier New) para consistência
+            -> mensagemCentral: strokeThickness 2 → constante (1px)
+            -> _mostrarMensagemSecundaria: 'Courier New' hardcoded → HUD_TEXT_FONT, fontStyle 'bold' → HUD_TEXT_FONT_STYLE, strokeThickness 5 → 2, stroke '#000000' → HUD_TEXT_STROKE
+            -> Game Over TÍTULO: #ff3333 (vermelho escuro) → #ff5555 (vermelho claro/alerta), strokeThickness 3 → 2
+            -> Game Over SUBTÍTULO: #cccccc (cinza) → HUD_TEXT_COLOR (branco), fontStyle 'italic' → HUD_TEXT_FONT_STYLE, strokeThickness 2 → 1
+            -> Game Over ONDAS SOBREVIVIDAS label: strokeThickness 2 → 1
+            -> Game Over ALMAS COLETADAS label: strokeThickness 2 → 1 (já usava constante)
+            -> Game Over valores (ondas/almas): mantidos dourado/ciano como destaque, strokeThickness 2
+            -> Botões Game Over: já usavam constantes
+            -> _criarHUDPlayer armaIcon: 'Arial' → HUD_TEXT_FONT
+            -> Todos textos agora usam: fill branco (#FFFFFF) por padrão, stroke preto 1px, fonte Courier New bold
+            -> Exceções permitidas: VIVO (#55FF55), CAÍDO (#FF5555), alertas (título Game Over #FF5555, powerText #FFFF55), destaques (ondasValor #C89733, almasValor #44DDFF)
+            -> Ordem de desenho Phaser: barras (graphics) → texto (depth 1004) → sem clipping
+            -> Suíte completa: 393 testes passando
+        (25:15) Barras de vida/stamina - texto branco garantido sobre qualquer cor de barra
+            -> Problema: texto "200 / 200", "110 / 200", "120 / 120" aparecia preto na renderização real
+            -> Causa: depth do texto (1003/1004) insuficiente para garantir renderização acima do graphics da barra em containers
+            -> Fix: depth de todos os textos de barra aumentado para 2000 (muito acima de graphics 1000-1003)
+            -> Fix: setColor(HUD_TEXT_COLOR) explícito nas funções de atualização (atualizarVida, _atualizarVidaHUD, _atualizarStaminaHUD) como segurança
+            -> Textos afetados: vidaText (barra central), hpText (P1/P2), staminaText (P1/P2)
+            -> Ordem final: bg (1000) → bar (1001) → glow (1002/1003) → texto (2000) → sem clipping, legível em verde/amarelo/vermelho/preto
+            -> Suíte completa: 393 testes passando
+        (25:30) Sistema centralizado TextStyle.js - consistência total de textos no projeto
+            -> Criado js/systems/TextStyle.js como única fonte de verdade para estilos de texto
+            -> Constantes: BASE (fill #FFFFFF, stroke #000000 1px, Courier New bold), STATUS (VIVO #55FF55, CAÍDO #FF5555), SIZE (TINY 9px até MASSIVE 72px)
+            -> Helpers: drawText, drawHUDText, drawBarText, drawStatusText, drawControlsText, drawTitleText, drawSubtitleText, drawHighlightValue, drawHighlightLabel, drawButtonText, drawDebugText, drawCutsceneText, drawPromptText
+            -> Profundidade 2000 para textos de barra (acima de graphics 1000-1003)
+            -> CoopSurvivalScene: todos textos HUD migrados (vidaText, ondaIcon, ondaText, inimigosText, almasIcon, almasText, controlesText, mensagemCentral, painéis P1/P2: nome, hpText, staminaText, armaIcon, armaText, statusText, powerText, debugText, game over textos)
+            -> CoopPauseScene: título, statsText, textos de botões, controlesText migrados
+            -> TextStyle.js adicionado em html/jogo.html antes das cenas
+            -> Ordem de desenho: stroke atrás → fill frente (Phaser); stroke 1px em fontes 11-12px mostra fill branco
+            -> Suíte completa: 393 testes passando
+        (25:45) Sistema unificado GroundBackgroundSystem.js - chão contínuo, parallax, sombras e depth sorting
+            -> Criado js/systems/GroundBackgroundSystem.js como sistema centralizado de chão e background
+            -> Chão contínuo uniforme: linha de chão única (y=680) em toda largura do mapa, textura procedural pedra/terra escura com rachaduras, pedras, musgo, poças
+            -> Background 5 camadas com parallax: estrelas distantes (0.03), médias (0.1), próximas (0.25), lua (0.08), montanhas/silhuetas (0.35), névoa procedural (0.7)
+            -> Sombras ovais semitransparentes sob player e inimigos (alpha 0.35, escala com altura do pulo)
+            -> Depth sorting por Y: entidades com Y maior (mais embaixo) renderizam na frente (depth base 10 + índice)
+            -> HUD panels semi-transparentes (bg 0x0a0806 @ 0.75, bordas 0.8) para não esconder chão/inimigos atrás
+            -> Escala responsiva: canvas ajusta a 98% da janela para evitar barra de tarefas cobrindo rodapé
+            -> Integrado em main.js (CenaJogo) e CoopSurvivalScene.js
+            -> GroundBackgroundSystem.js adicionado em html/jogo.html antes das cenas
+            -> Suíte completa: 393 testes passando

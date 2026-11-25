@@ -150,6 +150,8 @@ function createFakeSprite(overrides = {}) {
         flipX: false,
         direction: 1,
         tint: null,
+        displayWidth: 140,
+        displayHeight: 140,
         body: createFakeBody(),
         anims: createFakeAnims(),
         setPosition(x, y) {
@@ -188,7 +190,9 @@ function createFakeSprite(overrides = {}) {
             this.scaleY = sy === undefined ? sx : sy;
             return this;
         },
-        setDisplaySize() {
+        setDisplaySize(w, h) {
+            this.displayWidth = w;
+            this.displayHeight = h;
             return this;
         },
         setAlpha(value) {
@@ -226,6 +230,9 @@ function createFakeSprite(overrides = {}) {
             return this;
         },
         setSize() {
+            return this;
+        },
+        setOffset() {
             return this;
         },
         refreshBody() {

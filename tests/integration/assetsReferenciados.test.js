@@ -13,7 +13,11 @@ const ASSETS_OPCIONAIS = new Set([
     'assets/cutscenes/oceanos.png',
     'assets/cutscenes/fim.png',
     'assets/cutscenes/escuridao.png',
-    'assets/cutscenes/principio.png'
+    'assets/cutscenes/principio.png',
+    // Coop survival sounds - placeholders para implementacao futura
+    'assets/sounds/wave_complete.mp3',
+    'assets/sounds/revive.mp3',
+    'assets/sounds/powerup.mp3'
 ]);
 
 function listarJs(diretorio) {

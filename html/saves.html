@@ -9,7 +9,7 @@
 
         body {
             background: #0b0d11;
-            color: #e0e0e0;
+            color: #ffffff;
             font-family: 'Courier New', monospace;
             min-height: 100vh;
             display: flex;
@@ -21,16 +21,18 @@
 
         h1 {
             font-size: 28px;
-            color: #c89733;
+            color: #ffffff;
             letter-spacing: 4px;
             margin-bottom: 6px;
+            text-shadow: 2px 2px 0px #c89733;
         }
 
         .subtitle {
             font-size: 13px;
-            color: #666;
+            color: #ffffff;
             margin-bottom: 40px;
             letter-spacing: 2px;
+            text-shadow: 1px 1px 0px #000000;
         }
 
         .saves-grid {
@@ -58,32 +60,34 @@
 
         .slot-label {
             font-size: 10px;
-            color: #555;
+            color: #ffffff;
             letter-spacing: 2px;
             margin-bottom: 3px;
             text-transform: uppercase;
+            text-shadow: 1px 1px 0px #000000;
         }
 
         .slot-title {
             font-size: 15px;
-            color: #c89733;
+            color: #ffffff;
             font-weight: bold;
+            text-shadow: 1px 1px 0px #c89733;
         }
 
         .slot-info {
             font-size: 11px;
-            color: #777;
+            color: #cccccc;
             margin-top: 4px;
             line-height: 1.6;
         }
 
         .slot-info span {
-            color: #999;
+            color: #ffffff;
         }
 
         .slot-empty {
             font-size: 13px;
-            color: #444;
+            color: #888888;
             font-style: italic;
         }
 
@@ -100,33 +104,35 @@
             font-family: 'Courier New', monospace;
             font-size: 12px;
             cursor: pointer;
-            border: 1px solid #2a2a2a;
+            border: 1px solid #ffffff;
             letter-spacing: 1px;
             transition: background 0.15s, border-color 0.15s, color 0.15s;
             white-space: nowrap;
             background: #111316;
-            color: #c89733;
+            color: #ffffff;
+            text-shadow: 1px 1px 0px #000000;
         }
 
         .btn:hover {
             background: #1a1a1d;
-            border-color: #c89733;
+            border-color: #ffdd44;
+            color: #ffdd44;
         }
 
         .btn:disabled {
             opacity: 0.3;
             cursor: not-allowed;
-            border-color: #1a1a1a;
-            color: #555;
+            border-color: #555555;
+            color: #888888;
         }
 
         .btn-deletar {
-            border-color: #3a1a1a;
-            color: #cc4444;
+            border-color: #ff4444;
+            color: #ff4444;
         }
         .btn-deletar:hover {
             background: #2a1111;
-            border-color: #cc4444;
+            border-color: #ff6666;
             color: #ff6666;
         }
 
@@ -138,32 +144,34 @@
 
         .secao-titulo {
             font-size: 10px;
-            color: #555;
+            color: #ffffff;
             letter-spacing: 3px;
             margin-bottom: 10px;
             padding-left: 4px;
             text-transform: uppercase;
+            text-shadow: 1px 1px 0px #000000;
         }
 
         .divider {
             width: 100%;
             max-width: 560px;
             height: 1px;
-            background: #1a1c22;
+            background: #333333;
             margin: 22px 0 18px;
         }
 
         .voltar-link {
             margin-top: 32px;
             font-size: 11px;
-            color: #555;
+            color: #ffffff;
             text-decoration: none;
             letter-spacing: 2px;
             transition: color 0.15s;
+            text-shadow: 1px 1px 0px #000000;
         }
 
         .voltar-link:hover {
-            color: #c89733;
+            color: #ffdd44;
         }
 
         .toast {
@@ -172,8 +180,8 @@
             left: 50%;
             transform: translateX(-50%);
             background: #0d0f14;
-            border: 1px solid #c8973355;
-            color: #c89733;
+            border: 1px solid #ffffff;
+            color: #ffffff;
             padding: 10px 24px;
             border-radius: 2px;
             font-size: 12px;
@@ -181,6 +189,7 @@
             opacity: 0;
             transition: opacity 0.25s;
             pointer-events: none;
+            text-shadow: 1px 1px 0px #000000;
         }
 
         .toast.visivel {
@@ -203,7 +212,7 @@
 
         .confirmar-box {
             background: #0d0f14;
-            border: 1px solid #c8973355;
+            border: 1px solid #ffffff;
             border-radius: 2px;
             padding: 24px 28px;
             width: 360px;
@@ -211,14 +220,15 @@
         }
 
         .confirmar-box h3 {
-            color: #c89733;
+            color: #ffffff;
             font-size: 15px;
             margin-bottom: 10px;
             letter-spacing: 1px;
+            text-shadow: 1px 1px 0px #c89733;
         }
 
         .confirmar-box p {
-            color: #888;
+            color: #cccccc;
             font-size: 12px;
             margin-bottom: 18px;
             line-height: 1.5;
@@ -227,8 +237,8 @@
         .confirmar-box input {
             width: 100%;
             background: #111316;
-            border: 1px solid #333;
-            color: #e0e0e0;
+            border: 1px solid #ffffff;
+            color: #ffffff;
             padding: 10px;
             font-family: 'Courier New', monospace;
             font-size: 13px;
@@ -239,7 +249,7 @@
         }
 
         .confirmar-box input:focus {
-            border-color: #c89733;
+            border-color: #ffdd44;
         }
 
         .confirmar-acoes {
@@ -252,36 +262,39 @@
             margin-top: 10px;
             padding: 10px 36px;
             background: #111316;
-            border: 1px solid #c8973355;
+            border: 1px solid #ffffff;
             border-radius: 2px;
-            color: #c89733;
+            color: #ffffff;
             font-family: 'Courier New', monospace;
             font-size: 13px;
             letter-spacing: 2px;
             cursor: pointer;
-            transition: background 0.15s, border-color 0.15s;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            text-shadow: 1px 1px 0px #000000;
         }
         .btn-confirmar:hover {
             background: #1a1810;
-            border-color: #c89733;
+            border-color: #ffdd44;
+            color: #ffdd44;
         }
         .btn-cancelar {
             margin-top: 10px;
             padding: 10px 36px;
             background: #111316;
-            border: 1px solid #333;
+            border: 1px solid #ffffff;
             border-radius: 2px;
-            color: #888;
+            color: #ffffff;
             font-family: 'Courier New', monospace;
             font-size: 13px;
             letter-spacing: 2px;
             cursor: pointer;
-            transition: background 0.15s, border-color 0.15s;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            text-shadow: 1px 1px 0px #000000;
         }
         .btn-cancelar:hover {
             background: #1a1a1d;
-            border-color: #555;
-            color: #aaa;
+            border-color: #ffdd44;
+            color: #ffdd44;
         }
     </style>
 </head>
