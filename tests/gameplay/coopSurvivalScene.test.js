@@ -28,7 +28,13 @@ function criarTexto(x, y, texto, estilo = {}) {
     sprite.setVisible = function (valor) { this.visible = valor; return this; };
     sprite.setOrigin = function () { return this; };
     sprite.setDepth = function () { return this; };
-    sprite.setScrollFactor = function (x, y = x) { this.scrollFactor = { x, y }; return this; };
+    sprite.setScrollFactor = function (x, y = x, atualizarFilhos = false) {
+        this.scrollFactor = { x, y };
+        if (atualizarFilhos && this.list) {
+            this.list.forEach(filho => filho.setScrollFactor && filho.setScrollFactor(x, y, true));
+        }
+        return this;
+    };
     sprite.setInteractive = function () { return this; };
     sprite.destroy = function () { this.active = false; return this; };
     sprite.eventos = {};
@@ -39,6 +45,11 @@ function criarTexto(x, y, texto, estilo = {}) {
     };
     sprite.emitir = function (nome, ...args) {
         (this.eventos[nome] || []).forEach(callback => callback(...args));
+        return this;
+    };
+    sprite.off = function (nome, callback) {
+        if (!this.eventos[nome]) return this;
+        this.eventos[nome] = this.eventos[nome].filter(item => item !== callback);
         return this;
     };
     return sprite;
@@ -730,4 +741,64 @@ test('CoopSurvivalScene: shutdown remove listeners, emissores e HUD iframe perma
     assert.equal(instancia.gameOverContainer.destruido, true);
     assert.equal(instancia.groundBgSystem.destruido, true);
     assert.equal(instancia.coopSystem.destruido, true);
+});
+
+function criarCenaGameOver(sandbox) {
+    const cena = criarCenaFalsa(sandbox);
+    const CoopSurvivalScene = sandbox.get('CoopSurvivalScene');
+    const instancia = novaCena(sandbox, CoopSurvivalScene);
+    instancia.cameras = cena.cameras;
+    instancia.input = cena.input;
+    instancia.tweens = cena.tweens;
+    instancia.add = cena.add;
+    instancia.scene = cena.scene;
+    instancia.time = cena.time;
+    instancia.physics = cena.physics;
+    instancia.sound = cena.sound;
+    return { cena, instancia };
+}
+
+test('CoopSurvivalScene: botões de game over herdam scrollFactor 0 com câmera deslocada', () => {
+    const sandbox = setupSandbox();
+    const { cena, instancia } = criarCenaGameOver(sandbox);
+    cena.cameras.main.scrollX = 8310;
+
+    instancia._mostrarTelaGameOver(3, 120);
+
+    const restart = encontrarContainerComTexto(instancia.gameOverContainer, 'RESPAWN (R)');
+    const menu = encontrarContainerComTexto(instancia.gameOverContainer, 'MENU PRINCIPAL (ESC)');
+    assert.ok(restart);
+    assert.ok(menu);
+    assert.deepEqual(instancia.gameOverContainer.scrollFactor, { x: 0, y: 0 });
+    assert.deepEqual(restart.scrollFactor, { x: 0, y: 0 });
+    assert.deepEqual(menu.scrollFactor, { x: 0, y: 0 });
+});
+
+test('CoopSurvivalScene: mouse clica e faz hover nos botões de game over', () => {
+    const sandbox = setupSandbox();
+    const { instancia } = criarCenaGameOver(sandbox);
+    let reinicios = 0;
+    let menus = 0;
+    instancia._reiniciarPartida = () => { reinicios++; };
+    instancia._voltarAoMenu = () => { menus++; };
+
+    instancia._mostrarTelaGameOver(3, 120);
+    const restart = encontrarContainerComTexto(instancia.gameOverContainer, 'RESPAWN (R)');
+    const menu = encontrarContainerComTexto(instancia.gameOverContainer, 'MENU PRINCIPAL (ESC)');
+    const textoRestart = restart.list.find(item => item.text === 'RESPAWN (R)');
+
+    restart.emitir('pointerover');
+    assert.equal(textoRestart.alpha, 1);
+    restart.emitir('pointerout');
+    assert.equal(textoRestart.alpha, 0.7);
+    restart.emitir('pointerdown');
+    menu.emitir('pointerdown');
+    assert.equal(reinicios, 1);
+    assert.equal(menus, 1);
+
+    instancia._removerGameOverInput();
+    restart.emitir('pointerdown');
+    menu.emitir('pointerdown');
+    assert.equal(reinicios, 1);
+    assert.equal(menus, 1);
 });

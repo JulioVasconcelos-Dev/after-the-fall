@@ -69,7 +69,7 @@ class CoopPauseScene extends Phaser.Scene {
         
         // Controles de ajuda
         this.controlesText = drawControlsText(this, w / 2, h - 40,
-            'P1: WASD + K/L | P2: SETAS + MOUSE | ↑/↓ navega | ENTER confirma | ESC volta', estiloTextoCoop({
+            'P1: WASD + K/L | P2: SETAS + MOUSE | LOJA: W/S+K ou ↑/↓+ENTER/mouse | ESC volta', estiloTextoCoop({
                 fontSize: '10px',
                 depth: 101,
                 scrollFactor: 0,

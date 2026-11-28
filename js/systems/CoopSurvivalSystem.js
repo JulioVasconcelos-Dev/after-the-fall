@@ -186,7 +186,9 @@ const COOP_CONFIG = {
         dano: { baseCost: 75, costScale: 1.6, maxLevel: 10, bonusPerLevel: 5 },
         velocidade: { baseCost: 60, costScale: 1.5, maxLevel: 10, bonusPerLevel: 8 },
         stamina: { baseCost: 40, costScale: 1.4, maxLevel: 10, bonusPerLevel: 10 },
+        curarEquipe: { baseCost: 60, costScale: 1.4, maxLevel: 3, bonusPerLevel: 0, tipo: 'consumivel' },
     },
+    shopLayout: { yInicial: -145, espaco: 62, meiaAltura: 28, xMin: -400, xMax: 400, feedbackY: 178 },
 };
 
 const COOP_COMBO_DATA = [
@@ -220,7 +222,7 @@ let coopEstado = {
     hordaVidaMaximaOnda: 0,
     shopAtivo: false,
     shopSelecao: { p1: 0, p2: 0 },
-    shopNiveis: { vidaMaxima: 0, dano: 0, velocidade: 0, stamina: 0 },
+    shopNiveis: { vidaMaxima: 0, dano: 0, velocidade: 0, stamina: 0, curarEquipe: 0 },
     inventarioLocal: { espada: 1, agua_benta: 0, cruz: 0 },
     itemSelecionado: { p1: 'espada', p2: 'espada' },
     tetherAtivo: true,
@@ -249,6 +251,7 @@ const COOP_PLAYER_KEYS = {
         baixo: Phaser.Input.Keyboard.KeyCodes.DOWN,
         esquiva: Phaser.Input.Keyboard.KeyCodes.DOWN,
         pular: Phaser.Input.Keyboard.KeyCodes.UP,
+        comprar: Phaser.Input.Keyboard.KeyCodes.ENTER,
     }
 };
 
@@ -413,11 +416,18 @@ class CoopSurvivalSystem {
 
         registrar('pointerdown', (pointer) => {
             if (!pointer) return;
+            if (coopEstado.shopAtivo) {
+                if (pointer.button === COOP_MOUSE_BUTTONS.esquerdo) this._processarCliqueShop(pointer);
+                return;
+            }
             if (pointer.button === COOP_MOUSE_BUTTONS.esquerdo) {
                 this.estadoMouse.ataquePendente = true;
             } else if (pointer.button === COOP_MOUSE_BUTTONS.meio) {
                 this.estadoMouse.itemPendente = true;
             }
+        });
+        registrar('pointermove', (pointer) => {
+            if (coopEstado.shopAtivo && pointer) this._processarHoverShop(pointer);
         });
         registrar('wheel', (pointer, gameObjects, deltaX, deltaY) => {
             if (deltaY > 0) this.estadoMouse.slotDelta = 1;
@@ -530,7 +540,7 @@ class CoopSurvivalSystem {
         coopEstado.hordaVidaMaximaOnda = 0;
         coopEstado.shopAtivo = false;
         coopEstado.shopSelecao = { p1: 0, p2: 0 };
-        coopEstado.shopNiveis = { vidaMaxima: 0, dano: 0, velocidade: 0, stamina: 0 };
+        coopEstado.shopNiveis = { vidaMaxima: 0, dano: 0, velocidade: 0, stamina: 0, curarEquipe: 0 };
         coopEstado.inventarioLocal = { espada: 1, agua_benta: 0, cruz: 0 };
         coopEstado.itemSelecionado = { p1: 'espada', p2: 'espada' };
         coopEstado.tetherAtivo = true;
@@ -863,11 +873,28 @@ class CoopSurvivalSystem {
         // Efeito de spawn
         this._efeitoSpawn(enemy, cfg.color);
 
-        // Direção inicial: virado para o centro da câmera
-        const centerX = this.cameraTarget ? this.cameraTarget.x : COOP_CONFIG.mapaLargura / 2;
-        enemy.setFlipX(enemy.x > centerX);
+        // Direção inicial: virado para o player vivo mais próximo, não para a câmera.
+        const alvo = this._alvoMaisProximo(enemy.x);
+        const referenciaX = alvo
+            ? alvo.sprite.x
+            : (this.cameraTarget ? this.cameraTarget.x : COOP_CONFIG.mapaLargura / 2);
+        enemy.setFlipX(enemy.x > referenciaX);
 
         return enemy;
+    }
+
+    _alvoMaisProximo(x) {
+        let alvo = null;
+        let menorDist = Infinity;
+        this.players.forEach(p => {
+            if (!p.vivo || !p.sprite.active) return;
+            const dist = Math.abs(p.sprite.x - x);
+            if (dist < menorDist) {
+                menorDist = dist;
+                alvo = p;
+            }
+        });
+        return alvo;
     }
 
     _centroNoChao(cfg) {
@@ -898,6 +925,7 @@ class CoopSurvivalSystem {
         enemy.isAttacking = false;
         enemy.attackCooldown = false;
         enemy.iaEstado = 'perseguicao';
+        this._manterInimigoNaAltura(enemy);
     }
 
     _criarFantasma(x, y, cfg) {
@@ -1150,10 +1178,50 @@ class CoopSurvivalSystem {
         this._iniciarContagemRegressiva();
     }
 
+    _linhaShopPorPonto(pointer) {
+        if (!this.shopUI || !this.shopUI.itens || !pointer) return -1;
+        if (!Number.isFinite(pointer.x) || !Number.isFinite(pointer.y)) return -1;
+
+        const cam = this.scene.cameras.main;
+        const layout = COOP_CONFIG.shopLayout;
+        const xLocal = pointer.x - cam.width / 2;
+        const yLocal = pointer.y - cam.height / 2;
+        if (xLocal < layout.xMin || xLocal > layout.xMax) return -1;
+
+        const indice = Math.round((yLocal - layout.yInicial) / layout.espaco);
+        if (indice < 0 || indice >= this.shopUI.itens.length) return -1;
+        const yLinha = layout.yInicial + indice * layout.espaco;
+        if (Math.abs(yLocal - yLinha) > layout.meiaAltura) return -1;
+        return indice;
+    }
+
+    _processarHoverShop(pointer) {
+        const indice = this._linhaShopPorPonto(pointer);
+        if (indice < 0 || coopEstado.shopSelecao.p2 === indice) return;
+        coopEstado.shopSelecao.p2 = indice;
+        this._atualizarShopSelecao();
+    }
+
+    _processarCliqueShop(pointer) {
+        const indice = this._linhaShopPorPonto(pointer);
+        if (indice < 0 || this.shopInputCooldown.p2 > 0) return false;
+        coopEstado.shopSelecao.p2 = indice;
+        this._atualizarShopSelecao();
+        this.shopInputCooldown.p2 = 300;
+        this._comprarShopItem(1, indice);
+        return true;
+    }
+
     _abrirShop() {
         coopEstado.shopAtivo = true;
         coopEstado.shopSelecao = { p1: 0, p2: 0 };
         this.shopInputCooldown = { p1: 0, p2: 0 };
+        this.estadoMouse.ataquePendente = false;
+        this.estadoMouse.itemPendente = false;
+        this.estadoMouse.slotDelta = 0;
+        if (!this.hitstopAtivo && this.scene.physics && this.scene.physics.pause) {
+            this.scene.physics.pause();
+        }
 
         const cam = this.scene.cameras.main;
         const centerX = cam.width / 2;
@@ -1191,6 +1259,7 @@ class CoopSurvivalSystem {
             { key: 'dano', nome: 'DANO', cor: '#d4c4a0' },
             { key: 'velocidade', nome: 'VELOCIDADE', cor: '#d4c4a0' },
             { key: 'stamina', nome: 'STAMINA', cor: '#c89733' },
+            { key: 'curarEquipe', nome: 'CURAR EQUIPE', cor: '#c89733' },
         ];
 
         this.shopUI.itemTexts = [];
@@ -1199,11 +1268,17 @@ class CoopSurvivalSystem {
         this.shopUI.bonusTexts = [];
 
         itens.forEach((item, i) => {
-            const y = -120 + i * 80;
+            const y = COOP_CONFIG.shopLayout.yInicial + i * COOP_CONFIG.shopLayout.espaco;
             const nivel = coopEstado.shopNiveis[item.key] || 0;
             const config = COOP_CONFIG.shopItens[item.key];
             const custo = Math.round(config.baseCost * Math.pow(config.costScale, nivel));
             const podeComprar = nivel < config.maxLevel && coopEstado.almasTotais >= custo;
+            const rotuloNivel = config.tipo === 'consumivel'
+                ? `USOS ${nivel}/${config.maxLevel}`
+                : `Nv. ${nivel}/${config.maxLevel}`;
+            const rotuloBonus = config.tipo === 'consumivel'
+                ? 'CURA TOTAL'
+                : `+${nivel * config.bonusPerLevel}`;
 
             // Nome do item
             const nomeText = this.scene.add.text(-350, y, item.nome, estiloTextoCoop({
@@ -1214,7 +1289,7 @@ class CoopSurvivalSystem {
             container.add(nomeText);
 
             // Nível atual
-            const nivelText = this.scene.add.text(-50, y, `Nv. ${nivel}/${config.maxLevel}`, estiloTextoCoop({
+            const nivelText = this.scene.add.text(-50, y, rotuloNivel, estiloTextoCoop({
                 fontSize: '20px',
                 fontFamily: 'Courier New'
             })).setOrigin(0, 0.5);
@@ -1222,7 +1297,7 @@ class CoopSurvivalSystem {
             this.shopUI.itemLevelTexts.push(nivelText);
 
             // Bônus por nível
-            const bonusText = this.scene.add.text(100, y, `+${nivel * config.bonusPerLevel}`, estiloTextoCoop({
+            const bonusText = this.scene.add.text(100, y, rotuloBonus, estiloTextoCoop({
                 fontSize: '20px',
                 fontFamily: 'Courier New'
             })).setOrigin(0, 0.5);
@@ -1235,30 +1310,43 @@ class CoopSurvivalSystem {
                 fontSize: '20px',
                 fontFamily: 'Courier New',
                 fontStyle: 'bold'
-            })).setOrigin(0, 0.5);
+            })).setOrigin(0, 0.5).setAlpha(podeComprar ? 1 : 0.55);
             container.add(custoText);
             this.shopUI.itemCostTexts.push(custoText);
 
-            // Selecionador (seta)
-            const selector = this.scene.add.text(-380, y, '▶', estiloTextoCoop({
+            // Seletores: ▶ para P1 e ◆ para P2/mouse
+            const selectorP1 = this.scene.add.text(-390, y, '▶', estiloTextoCoop({
                 fontSize: '24px',
                 fontFamily: 'Courier New'
             })).setOrigin(0.5).setVisible(false);
-            container.add(selector);
-            item.selector = selector;
-            this.shopUI.elements.push(selector);
+            const selectorP2 = this.scene.add.text(-368, y, '◆', estiloTextoCoop({
+                fontSize: '22px',
+                fontFamily: 'Courier New'
+            })).setOrigin(0.5).setVisible(false);
+            container.add([selectorP1, selectorP2]);
+            item.selector = selectorP1;
+            item.selectorP1 = selectorP1;
+            item.selectorP2 = selectorP2;
+            this.shopUI.elements.push(selectorP1, selectorP2);
         });
 
         this.shopUI.itens = itens;
 
         // Instruções
-        const instText = this.scene.add.text(0, 220, 
-            'P1: W/S navega | K compra | P2: ↑/↓ navega | Mouse esq. compra | ESC sai', estiloTextoCoop({
+        const instText = this.scene.add.text(0, 220,
+            'P1: W/S + K | P2: ↑/↓ + ENTER | MOUSE: passa/clica | ESC sai', estiloTextoCoop({
             fontSize: '16px',
             fontFamily: 'Courier New'
         })).setOrigin(0.5);
         container.add(instText);
         this.shopUI.elements.push(instText);
+
+        const feedbackText = this.scene.add.text(0, COOP_CONFIG.shopLayout.feedbackY, '',
+            estiloTextoCoop({ fontSize: '16px', fontFamily: 'Courier New' })
+        ).setOrigin(0.5);
+        container.add(feedbackText);
+        this.shopUI.feedbackText = feedbackText;
+        this.shopUI.elements.push(feedbackText);
 
         // Atualiza seleção inicial
         this._atualizarShopSelecao();
@@ -1296,58 +1384,76 @@ class CoopSurvivalSystem {
                 coopEstado.shopSelecao.p2 = (coopEstado.shopSelecao.p2 + 1) % this.shopUI.itens.length;
                 this._atualizarShopSelecao();
                 this.shopInputCooldown.p2 = 200;
-            } else if (this._justDownTecla(p2Keys.ataque) || this._consumirAtaqueMouse()) {
+            } else if (this._justDownTecla(p2Keys.comprar)) {
                 this._comprarShopItem(1, coopEstado.shopSelecao.p2);
                 this.shopInputCooldown.p2 = 300;
             }
         }
 
+        const acaoMouse = this._consumirAcaoMouse();
+        if (acaoMouse.slotDelta && this.shopUI) {
+            const total = this.shopUI.itens.length;
+            coopEstado.shopSelecao.p2 = (
+                coopEstado.shopSelecao.p2 + acaoMouse.slotDelta + total
+            ) % total;
+            this._atualizarShopSelecao();
+        }
+        this.estadoMouse.ataquePendente = false;
+
         if (Phaser.Input.Keyboard.JustDown(this.keyObjects.sairShop || this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC))) {
             this._fecharShop();
         }
-
-        this.estadoMouse.ataquePendente = false;
-        this._consumirAcaoMouse();
     }
 
     _atualizarShopSelecao() {
         if (!this.shopUI || !this.shopUI.itens) return;
 
         this.shopUI.itens.forEach((item, i) => {
-            item.selector.setVisible(false);
-            // Mostra seletor do jogador que está sobre este item
-            if (i === coopEstado.shopSelecao.p1) {
-                item.selector.setVisible(true);
-                this._definirCorTexto(item.selector);
-            }
-            if (i === coopEstado.shopSelecao.p2) {
-                item.selector.setVisible(true);
-                this._definirCorTexto(item.selector);
-            }
+            const selecionadoP1 = i === coopEstado.shopSelecao.p1;
+            const selecionadoP2 = i === coopEstado.shopSelecao.p2;
+            item.selectorP1.setVisible(selecionadoP1);
+            item.selectorP2.setVisible(selecionadoP2);
+            if (selecionadoP1) this._definirCorTexto(item.selectorP1);
+            if (selecionadoP2) this._definirCorTexto(item.selectorP2);
         });
     }
 
+    _definirFeedbackShop(mensagem) {
+        if (!this.shopUI || !this.shopUI.feedbackText) return;
+        this.shopUI.feedbackText.setText(mensagem);
+        this._definirCorTexto(this.shopUI.feedbackText);
+    }
+
     _comprarShopItem(playerIndex, itemIndex) {
-        const item = this.shopUI.itens[itemIndex];
+        const item = this.shopUI && this.shopUI.itens[itemIndex];
+        if (!item) return false;
+
         const nivel = coopEstado.shopNiveis[item.key] || 0;
         const config = COOP_CONFIG.shopItens[item.key];
-        
-        if (nivel >= config.maxLevel) return;
-        
-        const custo = Math.round(config.baseCost * Math.pow(config.costScale, nivel));
-        if (coopEstado.almasTotais < custo) return;
 
-        // Compra
+        if (nivel >= config.maxLevel) {
+            this._definirFeedbackShop(config.tipo === 'consumivel' ? 'SEM USOS' : 'NÍVEL MÁXIMO');
+            return false;
+        }
+
+        const custo = Math.round(config.baseCost * Math.pow(config.costScale, nivel));
+        if (coopEstado.almasTotais < custo) {
+            this._definirFeedbackShop('ALMAS INSUFICIENTES');
+            return false;
+        }
+
         coopEstado.almasTotais -= custo;
         coopEstado.shopNiveis[item.key] = nivel + 1;
-        
-        // Aplica bônus
         this._aplicarShopBonus(item.key, nivel + 1);
 
-        // Atualiza UI
         this.shopUI.soulsText.setText(`ALMAS: ${coopEstado.almasTotais}`);
         this._atualizarShopItemUI(itemIndex);
-
+        this._definirFeedbackShop(
+            config.tipo === 'consumivel'
+                ? 'P1 E P2 COM VIDA CHEIA'
+                : `COMPRADO POR P${playerIndex === 0 ? 1 : 2}`
+        );
+        return true;
     }
 
     _atualizarShopItemUI(itemIndex) {
@@ -1357,18 +1463,24 @@ class CoopSurvivalSystem {
         const custo = Math.round(config.baseCost * Math.pow(config.costScale, nivel));
         const podeComprar = nivel < config.maxLevel && coopEstado.almasTotais >= custo;
 
-        this.shopUI.itemLevelTexts[itemIndex].setText(`Nv. ${nivel}/${config.maxLevel}`);
-        this._definirCorTexto(this.shopUI.itemLevelTexts[itemIndex]);
-        
+        const nivelText = this.shopUI.itemLevelTexts[itemIndex];
+        nivelText.setText(config.tipo === 'consumivel'
+            ? `USOS ${nivel}/${config.maxLevel}`
+            : `Nv. ${nivel}/${config.maxLevel}`);
+        this._definirCorTexto(nivelText);
+
         const bonusText = this.shopUI.bonusTexts[itemIndex];
         if (bonusText) {
-            bonusText.setText(`+${nivel * config.bonusPerLevel}`);
+            bonusText.setText(config.tipo === 'consumivel'
+                ? 'CURA TOTAL'
+                : `+${nivel * config.bonusPerLevel}`);
+            this._definirCorTexto(bonusText);
         }
 
-        this.shopUI.itemCostTexts[itemIndex].setText(
-            nivel >= config.maxLevel ? 'MAX' : `${custo} ALMAS`
-        );
-        this._definirCorTexto(this.shopUI.itemCostTexts[itemIndex]);
+        const custoText = this.shopUI.itemCostTexts[itemIndex];
+        custoText.setText(nivel >= config.maxLevel ? 'MAX' : `${custo} ALMAS`);
+        custoText.setAlpha(podeComprar ? 1 : 0.55);
+        this._definirCorTexto(custoText);
     }
 
     _aplicarShopBonus(key, nivel) {
@@ -1402,6 +1514,13 @@ class CoopSurvivalSystem {
                     p.stamina = Math.min(p.stamina, p.maxStamina);
                 });
                 break;
+            case 'curarEquipe':
+                this.players.forEach(p => {
+                    if (!p.vivo) return;
+                    p.vida = p.vidaMaxima || COOP_CONFIG.vidaMaxima;
+                });
+                this._atualizarHUD();
+                break;
         }
     }
 
@@ -1411,7 +1530,13 @@ class CoopSurvivalSystem {
             this.shopUI = null;
         }
         coopEstado.shopAtivo = false;
-        
+        this.estadoMouse.ataquePendente = false;
+        this.estadoMouse.itemPendente = false;
+        this.estadoMouse.slotDelta = 0;
+        if (!this.hitstopAtivo && this.scene.physics && this.scene.physics.resume) {
+            this.scene.physics.resume();
+        }
+
         // Inicia próxima onda após fechar loja
         this.scene.time.delayedCall(500, () => {
             coopEstado.ondaAtual++;
@@ -1447,7 +1572,7 @@ class CoopSurvivalSystem {
             } else {
                 if (countdownText.active) countdownText.destroy();
                 coopEstado.waveCountdownText = null;
-                this._abrirShop();
+                if (!coopEstado.shopAtivo && !coopEstado.jogoFinalizado) this._abrirShop();
             }
         };
 
@@ -1639,7 +1764,9 @@ class CoopSurvivalSystem {
             enemy.body.setVelocityX(dir * COOP_CONFIG.knockbackInimigoVelocidade);
             enemy.isKnockedBack = true;
             this.scene.time.delayedCall(COOP_CONFIG.knockbackInimigoDuracaoMs, () => {
-                if (enemy.active) enemy.isKnockedBack = false;
+                if (!enemy.active) return;
+                enemy.isKnockedBack = false;
+                this._manterInimigoNaAltura(enemy);
             });
         }
 
@@ -2447,8 +2574,12 @@ class CoopSurvivalSystem {
 
     _manterInimigoNaAltura(enemy) {
         if (!enemy || !enemy.body || !enemy.body.setVelocityY) return;
+        const y = Number.isFinite(enemy.spawnY)
+            ? enemy.spawnY
+            : this._centroNoChao(COOP_CONFIG[enemy.enemyType]);
+        if (enemy.body.setAllowGravity) enemy.body.setAllowGravity(false);
         enemy.body.setVelocityY(0);
-        enemy.setPosition(enemy.x, enemy.spawnY || this._centroNoChao(COOP_CONFIG[enemy.enemyType]));
+        enemy.setPosition(enemy.x, y);
     }
 
     _atualizarInimigos(delta) {
@@ -2480,19 +2611,10 @@ class CoopSurvivalSystem {
                 return;
             }
 
-            let alvo = null;
-            let menorDist = Infinity;
+            const alvo = this._alvoMaisProximo(enemy.x);
 
-            this.players.forEach(p => {
-                if (!p.vivo || !p.sprite.active) return;
-                const dist = Math.abs(p.sprite.x - enemy.x);
-                if (dist < menorDist) {
-                    menorDist = dist;
-                    alvo = p;
-                }
-            });
-
-            if (!alvo) return;
+            try {
+                if (!alvo) return;
 
             const distX = alvo.sprite.x - enemy.x;
             const distAbs = Math.abs(distX);
@@ -2507,12 +2629,12 @@ class CoopSurvivalSystem {
                     const dir = distX > 0 ? 1 : -1;
                     const mult = enemy.chaseSpeedMultiplier || 1.3;
                     enemy.body.setVelocityX(enemy.speed * mult * dir);
-                    enemy.setFlipX(dir === 1);
+                    enemy.setFlipX(dir < 0);
                     if (enemy.animWalk) enemy.play(enemy.animWalk, true);
                 }
             } else if (enemy.iaEstado === 'ataque') {
                 enemy.body.setVelocityX(0);
-                enemy.setFlipX(distX > 0);
+                enemy.setFlipX(distX < 0);
 
                 if (!noAlcanceAtaque) {
                     enemy.iaEstado = 'perseguicao';
@@ -2552,9 +2674,11 @@ class CoopSurvivalSystem {
                     this.scene.time.delayedCall(enemy.attackAnimDuration || 1250, () => this._finalizarAtaqueInimigo(enemy));
                 }
             }
-
-            this._manterInimigoNaAltura(enemy);
-            this._atualizarEnemyHPBar(enemy);
+            } finally {
+                // Clamp incondicional: cobre ataque, cooldown, sem alvo e knockback.
+                this._manterInimigoNaAltura(enemy);
+                this._atualizarEnemyHPBar(enemy);
+            }
         });
     }
 

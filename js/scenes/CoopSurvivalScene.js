@@ -1074,7 +1074,9 @@ class CoopSurvivalScene extends Phaser.Scene {
         const h = this.cameras.main.height;
         const centerX = w / 2, centerY = h / 2;
 
-        this.gameOverContainer = this.add.container(0, 0).setDepth(5000).setScrollFactor(0);
+        this.gameOverContainer = this.add.container(0, 0).setDepth(5000);
+        this._gameOverBotoes = [];
+        this._gameOverPointerHandlers = [];
 
         // Overlay simples, sem vinheta nem painéis coloridos
         const overlay = this.add.graphics();
@@ -1108,7 +1110,7 @@ class CoopSurvivalScene extends Phaser.Scene {
         // Áreas clicáveis invisíveis: apenas texto branco, sem fundo ou borda
         const botoesContainer = this.add.container(centerX, centerY + 90).setDepth(5001).setAlpha(0);
 
-        const btnRestart = this.add.container(0, 0).setInteractive(
+        const btnRestart = this.add.container(0, 0).setScrollFactor(0, 0).setInteractive(
             new Phaser.Geom.Rectangle(-150, -22, 300, 44),
             Phaser.Geom.Rectangle.Contains
         );
@@ -1117,9 +1119,9 @@ class CoopSurvivalScene extends Phaser.Scene {
             origin: [0.5, 0.5]
         }));
         btnRestart.add([btnRestartText]);
-        btnRestart.on('pointerdown', () => this._reiniciarPartida());
+        this._registrarBotaoGameOver(btnRestart, btnRestartText, () => this._reiniciarPartida());
 
-        const btnMenu = this.add.container(0, 54).setInteractive(
+        const btnMenu = this.add.container(0, 54).setScrollFactor(0, 0).setInteractive(
             new Phaser.Geom.Rectangle(-150, -22, 300, 44),
             Phaser.Geom.Rectangle.Contains
         );
@@ -1128,11 +1130,13 @@ class CoopSurvivalScene extends Phaser.Scene {
             origin: [0.5, 0.5]
         }));
         btnMenu.add([btnMenuText]);
-        btnMenu.on('pointerdown', () => this._voltarAoMenu());
+        this._registrarBotaoGameOver(btnMenu, btnMenuText, () => this._voltarAoMenu());
 
         botoesContainer.add([btnRestart, btnMenu]);
 
         this.gameOverContainer.add([overlay, titulo, subtitulo, statsContainer, botoesContainer]);
+        // Containers filhos criados antes do add precisam receber scrollFactor 0 explicitamente.
+        this.gameOverContainer.setScrollFactor(0, 0, true);
 
         this.tweens.add({ targets: titulo, alpha: 1, duration: 300, ease: 'Power2' });
         this.tweens.add({ targets: subtitulo, alpha: 1, duration: 300, ease: 'Power2' });
@@ -1165,10 +1169,38 @@ class CoopSurvivalScene extends Phaser.Scene {
         this.goParticles.setDepth(5000).setScrollFactor(0);
     }
     
+    _registrarBotaoGameOver(botao, texto, acao) {
+        const aoClique = () => acao();
+        const aoEntrar = () => texto.setAlpha(1);
+        const aoSair = () => texto.setAlpha(0.7);
+
+        botao.on('pointerdown', aoClique);
+        botao.on('pointerover', aoEntrar);
+        botao.on('pointerout', aoSair);
+
+        this._gameOverBotoes.push(botao);
+        this._gameOverPointerHandlers.push(
+            { botao, evento: 'pointerdown', callback: aoClique },
+            { botao, evento: 'pointerover', callback: aoEntrar },
+            { botao, evento: 'pointerout', callback: aoSair }
+        );
+    }
+
+    _removerGameOverInput() {
+        (this._gameOverPointerHandlers || []).forEach(({ botao, evento, callback }) => {
+            if (botao && typeof botao.off === 'function') botao.off(evento, callback);
+        });
+        this._gameOverPointerHandlers = [];
+        this._gameOverBotoes = [];
+        if (this.input && this.input.keyboard && this.input.keyboard.off) {
+            this.input.keyboard.off('keydown-R', this._restartHandler);
+            this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
+            this.input.keyboard.off('once:keydown-ESC', this._gameOverMenuHandler);
+        }
+    }
+
     _voltarAoMenu() {
-        this.input.keyboard.off('keydown-R', this._restartHandler);
-        this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
-        this.input.keyboard.off('once:keydown-ESC', this._gameOverMenuHandler);
+        this._removerGameOverInput();
 
         if (this.goParticles) this.goParticles.destroy();
         if (this.gameOverContainer) this.gameOverContainer.destroy();
@@ -1188,8 +1220,7 @@ class CoopSurvivalScene extends Phaser.Scene {
         if (this._reinicioAgendado) return;
         this._reinicioAgendado = true;
 
-        this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
-        this.input.keyboard.off('once:keydown-ESC', this._gameOverMenuHandler);
+        this._removerGameOverInput();
 
         if (this.physics && this.physics.resume) this.physics.resume();
         if (this.goParticles) this.goParticles.destroy();
@@ -1213,10 +1244,7 @@ class CoopSurvivalScene extends Phaser.Scene {
         if (this._pauseHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-ESC', this._pauseHandler);
         if (this._debugHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-F1', this._debugHandler);
         if (this._restartHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-R', this._restartHandler);
-        if (this._gameOverMenuHandler && this.input.keyboard.off) {
-            this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
-            this.input.keyboard.off('once:keydown-ESC', this._gameOverMenuHandler);
-        }
+        this._removerGameOverInput();
 
         [this.cinzasEmitter, this.cinzasEmitter2, this.embersEmitter, this.goParticles].forEach(emitter => emitter?.destroy());
         this.gameOverContainer?.destroy();

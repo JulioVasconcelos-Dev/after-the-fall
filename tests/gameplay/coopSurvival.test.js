@@ -1254,10 +1254,14 @@ test('COOP: loja aceita clique esquerdo do mouse do P2', () => {
     sandbox.evaluate('coopEstado.almasTotais = 200');
     sistema._abrirShop();
 
-    definirMouse(scene, 0, true);
-    sistema._atualizarEstadoMouse();
-    sistema._atualizarShop(16);
+    const layout = sandbox.evaluate('COOP_CONFIG.shopLayout');
+    dispararInput(scene, 'pointerdown', {
+        button: 0,
+        x: scene.cameras.main.width / 2,
+        y: scene.cameras.main.height / 2 + layout.yInicial
+    });
 
+    assert.equal(sandbox.evaluate('coopEstado.shopSelecao.p2'), 0);
     assert.equal(sandbox.evaluate('coopEstado.shopNiveis.vidaMaxima'), 1);
     assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 150);
 });
@@ -1359,4 +1363,174 @@ test('COOP: HUD recebe vidas e máximos por player', () => {
         ['vida2', 45, 100],
         ['vidas', 3, 3]
     ]);
+});
+
+test('COOP: loja CURAR EQUIPE enche o HP dos dois vivos respeitando o máximo upgradeado', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 200');
+
+    sistema.players[0].vidaMaxima = 120;
+    sistema.players[0].vida = 10;
+    sistema.players[1].vidaMaxima = 120;
+    sistema.players[1].vida = 35;
+    sistema._abrirShop();
+
+    const indice = sistema.shopUI.itens.findIndex(item => item.key === 'curarEquipe');
+    assert.equal(indice, 4);
+    assert.equal(sistema._comprarShopItem(0, indice), true);
+
+    assert.equal(sistema.players[0].vida, 120);
+    assert.equal(sistema.players[1].vida, 120);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 140);
+    assert.equal(sandbox.evaluate('coopEstado.shopNiveis.curarEquipe'), 1);
+    assert.equal(sistema.shopUI.feedbackText.text, 'P1 E P2 COM VIDA CHEIA');
+    assert.equal(sistema.shopUI.itemLevelTexts[indice].text, 'USOS 1/3');
+});
+
+test('COOP: CURAR EQUIPE não ressuscita player caído e respeita os usos', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 500');
+
+    sistema._derrubarJogador(sistema.players[0]);
+    sistema.players[1].vida = 20;
+    sistema._abrirShop();
+    const indice = sistema.shopUI.itens.findIndex(item => item.key === 'curarEquipe');
+
+    for (let uso = 1; uso <= 3; uso++) {
+        assert.equal(sistema._comprarShopItem(1, indice), true);
+    }
+    assert.equal(sistema.players[0].vivo, false);
+    assert.equal(sistema.players[0].vida, 0);
+    assert.equal(sistema.players[1].vida, 100);
+    assert.equal(sistema.shopUI.itemCostTexts[indice].text, 'MAX');
+    assert.equal(sistema._comprarShopItem(1, indice), false);
+    assert.equal(sistema.shopUI.feedbackText.text, 'SEM USOS');
+});
+
+test('COOP: mouse usa hover, clique na linha e roda para navegar na loja', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 300');
+    sistema._abrirShop();
+    const layout = sandbox.evaluate('COOP_CONFIG.shopLayout');
+    const centroX = scene.cameras.main.width / 2;
+    const centroY = scene.cameras.main.height / 2;
+    const pontoLinha = i => ({ button: 0, x: centroX, y: centroY + layout.yInicial + i * layout.espaco });
+
+    assert.equal(sistema._linhaShopPorPonto(pontoLinha(1)), 1);
+    dispararInput(scene, 'pointermove', pontoLinha(1));
+    assert.equal(sandbox.evaluate('coopEstado.shopSelecao.p2'), 1);
+    assert.equal(sistema.shopUI.itens[1].selectorP2.visible, true);
+
+    dispararInput(scene, 'pointerdown', pontoLinha(1));
+    assert.equal(sandbox.evaluate('coopEstado.shopNiveis.dano'), 1);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 225);
+
+    dispararInput(scene, 'wheel', {}, {}, 0, 1);
+    sistema._atualizarShop(16);
+    assert.equal(sandbox.evaluate('coopEstado.shopSelecao.p2'), 2);
+    assert.equal(sandbox.evaluate('coopEstado.shopNiveis.dano'), 1);
+
+    sistema.shopInputCooldown.p2 = 0;
+    dispararInput(scene, 'pointerdown', { button: 0, x: 10, y: 10 });
+    assert.equal(sandbox.evaluate('coopEstado.shopNiveis.dano'), 1);
+});
+
+test('COOP: P2 compra na loja com ENTER e P1 com K', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 300');
+    sistema._abrirShop();
+    assert.equal(sistema.players[1].keyObjects.comprar.code, sandbox.evaluate('Phaser.Input.Keyboard.KeyCodes.ENTER'));
+
+    sandbox.evaluate('coopEstado.shopSelecao.p1 = 3; coopEstado.shopSelecao.p2 = 1');
+    sistema.players[0].keyObjects.ataque._justDown = true;
+    sistema.players[1].keyObjects.comprar._justDown = true;
+    sistema._atualizarShop(16);
+
+    assert.equal(sandbox.evaluate('coopEstado.shopNiveis.stamina'), 1);
+    assert.equal(sandbox.evaluate('coopEstado.shopNiveis.dano'), 1);
+});
+
+test('COOP: loja pausa a física e falha com feedback sem debitar almas', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 10');
+
+    sistema._abrirShop();
+    assert.ok(scene.physics.pausas >= 1);
+    sistema._comprarShopItem(0, 0);
+    assert.equal(sistema.shopUI.feedbackText.text, 'ALMAS INSUFICIENTES');
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 10);
+    sistema._fecharShop();
+    assert.ok(scene.physics.retomadas >= 1);
+});
+
+test('COOP: minotauro nasce e persegue virado para o player mais próximo', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+    p1.sprite.x = 4000;
+    p2.sprite.x = 6500;
+    scene.cameras.main.scrollX = 5600;
+
+    const minotauro = sistema._spawnInimigo('minotauro', false);
+    minotauro.x = 6000;
+    minotauro.y = 587.5;
+    sistema._atualizarInimigos(16);
+    assert.equal(minotauro.flipX, false);
+
+    p1.sprite.x = 5500;
+    p2.sprite.x = 9000;
+    sistema._atualizarInimigos(16);
+    assert.equal(minotauro.flipX, true);
+});
+
+test('COOP: mobs presos ao chão durante ataque, cooldown e sem alvo', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    scene.cameras.main.scrollX = sistema.players[0].sprite.x - 400;
+
+    ['fantasma', 'minotauro', 'arqueiro'].forEach(tipo => {
+        const inimigo = sistema._spawnInimigo(tipo, false);
+        inimigo.x = sistema.players[0].sprite.x + 30;
+        inimigo.y = 900;
+        inimigo.body.setVelocityY(600);
+        inimigo.iaEstado = 'ataque';
+        inimigo.isAttacking = true;
+        inimigo.attackReadyAt = scene.time.now + 9999;
+
+        sistema._atualizarInimigos(16);
+        assert.equal(inimigo.y, inimigo.spawnY, `${tipo} durante ataque`);
+        assert.equal(inimigo.body.velocity.y, 0, `${tipo} durante ataque`);
+
+        inimigo.isAttacking = false;
+        sistema._atualizarInimigos(16);
+        assert.equal(inimigo.y, inimigo.spawnY, `${tipo} durante cooldown`);
+    });
+
+    sistema.players.forEach(p => { p.vivo = false; });
+    const fantasma = sistema.enemyGroup.children.getChildren()[0];
+    fantasma.y = 900;
+    fantasma.body.setVelocityY(600);
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.y, fantasma.spawnY);
+    assert.equal(fantasma.body.velocity.y, 0);
 });

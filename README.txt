@@ -1,4 +1,13 @@
 [28/11]
+    (11:03) Correções na loja, minotauros, mobs e game over do coop
+        -> Loja ganha CURAR EQUIPE: enche o HP dos dois vivos, respeita o máximo upgradeado e tem 3 usos
+        -> Clique do mouse compra a linha apontada; hover destaca a seleção do P2 e a roda navega
+        -> P2 compra com ENTER e P1 com K; membros inferiores da loja pausam física e mostram feedback de falha
+        -> Minotauros viram para o player vivo mais próximo no spawn e na perseguição
+        -> Clamp de Y dos mobs passa a valer em ataque, cooldown, sem alvo e knockback
+        -> Botões de game over herdam scrollFactor 0, respondem a mouse/hover e removem listeners ao sair
+        -> Controles e texto do pause atualizados; suíte coop: 84 testes passando
+
     (10:17) Refatoração completa das mecânicas coop
         -> Spawn de players, mobs e power-ups sempre alinhado ao chão (y=680), sem flutuação
         -> Minotauro, fantasma e arqueiro usam Y fixo e sem gravidade, inclusive fora da câmera
