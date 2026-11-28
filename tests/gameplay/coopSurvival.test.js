@@ -1618,6 +1618,34 @@ test('COOP: tiros inimigos saem da cena por culling horizontal, vertical e tempo
     assert.equal(expirado.active, false);
 });
 
+test('COOP: flecha do arqueiro causa dano ao player e some no contato', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const overlaps = [];
+    scene.physics.add.overlap = (alvo, tiro, callback) => overlaps.push({ alvo, tiro, callback });
+
+    const arqueiro = sistema._spawnInimigo('arqueiro', false);
+    arqueiro.x = 1000;
+    arqueiro.y = 620;
+    const jogador = sistema.players[0];
+    jogador.sprite.x = 1400;
+    jogador.sprite.y = 620;
+    jogador.vida = 100;
+    sistema.players[1].sprite.x = 3000;
+    sistema.players[1].sprite.y = 620;
+
+    const tiro = sistema._dispararProjetilArqueiro(arqueiro);
+    const contato = overlaps.find(item => item.tiro === tiro && item.alvo === jogador.sprite);
+    assert.ok(contato);
+
+    contato.callback();
+    assert.equal(jogador.vida, 100 - arqueiro.damage);
+    assert.equal(tiro.active, false);
+});
+
 test('COOP: mobs presos ao chão durante ataque, cooldown e sem alvo', () => {
     const sandbox = setupCoopSandbox();
     const scene = criarScene(sandbox);

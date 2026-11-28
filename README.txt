@@ -1,4 +1,8 @@
 [28/11]
+    (12:02) Teste de regressão do dano da flecha do arqueiro no coop
+        -> Confere que a flecha acerta o player mais próximo, debita o dano e é destruída no contato
+        -> Suíte completa: 453 testes passando
+
     (11:31) Correção de facing, primeira onda e flechas do coop
         -> Fantasmas e arqueiros usam a orientação da arte (flip ao olhar para a direita); minotauro mantém a inversão própria
         -> Helper _virarInimigoPara centraliza o facing no spawn, perseguição e ataque
