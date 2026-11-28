@@ -1,3 +1,55 @@
+[28/11]
+    (10:17) Refatoração completa das mecânicas coop
+        -> Spawn de players, mobs e power-ups sempre alinhado ao chão (y=680), sem flutuação
+        -> Minotauro, fantasma e arqueiro usam Y fixo e sem gravidade, inclusive fora da câmera
+        -> Knockback leve apenas do player para o inimigo; IA não sobrescreve o empurrão
+        -> Inimigo não empurra mais o player ao causar dano
+        -> HP individual por player, sem pool compartilhado
+        -> Cada player começa com 100 HP e 3 vidas; revive automático e gratuito após 5s com HP cheio
+        -> Se um player cai enquanto o parceiro espera revive, a partida termina
+        -> Upgrade de vida da loja atualiza a vida máxima dos dois players
+        -> HUD coop minimalista: texto branco simples, sem stroke, badges, ícones ou painéis coloridos
+        -> Removidos revive manual (F/botão meio), barra de progresso e dica de proximidade
+        -> html/controles.html atualizado para o novo esquema
+        -> Suíte coop: 75 testes passando; suíte completa: 439 testes passando
+
+[26/11]
+    (14:36) Remoção do boss das ondas do modo Coop Survival
+        -> Boss minotauro das ondas a cada 5 ondas removido
+        -> Todas as ondas usam spawn, escalonamento de HP e recompensa normais
+        -> Mensagem central não anuncia mais "ONDA X - BOSS"
+        -> Testes atualizados para garantir ausência de boss nas ondas e na recompensa
+
+    (14:26) Correção definitiva do botão RESPAWN do coop
+        -> Reinício agendado fora do evento de input, com guarda contra acionamento duplo
+        -> Física e animações retomadas ao encerrar a partida, antes do restart da cena
+        -> CoopSurvivalSystem.destruir libera hit-stop pendente
+        -> Menu de pausa usa o mesmo caminho robusto de respawn
+        -> Novos testes cobrem botão RESPAWN, tecla R, hit-stop e reinício pelo pause
+
+    (14:11) Correção ampla do modo Coop Survival
+        -> P1 usa WASD para mover/pular, K para atacar e L para defender
+        -> P2 usa setas para mover/pular/esquivar e mouse: esquerdo ataca, direito defende, meio usa item/revive, roda troca de item
+        -> Respawn corrigido: revive imediato por proximidade, limpeza do estado de combate, reposition seguro e game over sem duplicidade
+        -> Loja aceita clique do mouse do P2; instruções atualizadas no menu de pausa
+        -> Removidos collision groups que mascaravam a colisão dos inimigos com o chão; clamp de altura também vale fora da câmera
+        -> HUD limpo: fundo opaco, textos brancos maiores, menos brilhos/ornamentos e item equipado visível
+        -> Mensagens centrais não se sobrepõem; status do jogador usa fundos sólidos e ícones Unicode foram removidos
+        -> SaveManager e respawn da campanha ignoram o estado quando o coop está ativo
+        -> Cleanup de listeners, tweens e caches de HUD ao reiniciar/sair; 12 novos testes de regressão
+        -> Atualizado html/controles.html com os novos esquemas de teclado e mouse
+
+    (13:30) Correção dos controles e spawn do modo Coop Survival
+        -> P1 aceita ESPAÇO/W para pular e K/J para atacar; P2 aceita NUM5/SETAS para pular e NUM1/ENTER para atacar
+        -> Combate usa impactos por tempo como fallback quando a animação não emite eventos
+        -> Corrigido o combo encadeado e o multiplicador combinado de fúria + contra-ataque
+        -> Inimigos corrigidos: fantasmas/arqueiros não caem e minotauros ficam presos à linha do chão
+        -> Onda 1 não spawna boss nem minotauro; boss continua a cada 5 ondas
+        -> Revive usa 1,5s de proximidade e dica mostra a tecla correta do parceiro
+        -> SaveManager continua bloqueado durante coop; recorde permanece em chave própria
+        -> Novos testes de input, ataque sem animação, mobs e boss na onda 1; 410/410 passando
+        -> Atualizado html/controles.html com as teclas alternativas
+
 [25/11]
     (10:30) Ajustes finais no modo Coop Survival
         -> Removido texto de controles na parte inferior da tela (pisca branco removido)

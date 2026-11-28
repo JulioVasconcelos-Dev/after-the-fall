@@ -109,6 +109,7 @@ function createFakeBody(overrides = {}) {
         setCollideWorldBounds() {},
         setSize() {},
         setOffset() {},
+        setBounce() {},
         setMaxVelocity() {},
         setCircle() {},
         ...overrides

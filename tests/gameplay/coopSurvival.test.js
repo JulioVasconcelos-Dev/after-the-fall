@@ -3,908 +3,1360 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSandbox } = require('../helpers/sandbox');
-const { createFakeScene, createFakeSprite } = require('../helpers/fakePhaser');
+const { createFakeSprite } = require('../helpers/fakePhaser');
 
-// Mock Phaser globals needed by the system
+const KEY_CODES = {
+    A: 65, D: 68, W: 87, S: 83, K: 75, J: 74, Q: 81, E: 69, F: 70, L: 76,
+    ONE: 49, TWO: 50, THREE: 51, SHIFT: 16, SPACE: 32, ENTER: 13, ESC: 27,
+    LEFT: 37, RIGHT: 39, UP: 38, DOWN: 40,
+    NUMPAD_ONE: 97, NUMPAD_TWO: 98, NUMPAD_THREE: 99, NUMPAD_FOUR: 100,
+    NUMPAD_FIVE: 101, NUMPAD_SIX: 102, NUMPAD_SEVEN: 103, NUMPAD_EIGHT: 104,
+    NUMPAD_ZERO: 96, NUMPAD_NINE: 105, NUMPAD_ENTER: 108,
+    P: 80, R: 82, F1: 112, SLASH: 191
+};
+
 function setupCoopSandbox() {
     const sandbox = createSandbox();
-    
-    // Mock Phaser classes and constants
+
     sandbox.set('Phaser', {
         Math: {
             Between: (min, max) => Math.floor(min + Math.random() * (max - min + 1)),
-            Clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+            Clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
             Distance: { Between: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1) },
+            Linear: (a, b, t) => a + (b - a) * t,
             RND: { pick: (arr) => arr[Math.floor(Math.random() * arr.length)] },
-            Wrap: (v, min, max) => ((v - min) % (max - min) + (max - min)) % (max - min) + min,
+            Wrap: (value, min, max) => ((value - min) % (max - min) + (max - min)) % (max - min) + min,
             FloatBetween: (min, max) => min + Math.random() * (max - min)
         },
         Display: {
             Color: {
-                IntegerToColor: (c) => ({ rgba: '#' + c.toString(16).padStart(6, '0') }),
-                HexStringToColor: (hex) => {
-                    const h = hex.replace('#', '');
-                    return { color: parseInt(h, 16) };
-                }
+                IntegerToColor: (cor) => ({ rgba: '#' + cor.toString(16).padStart(6, '0'), color: cor }),
+                HexStringToColor: (hex) => ({ color: parseInt(hex.replace('#', ''), 16) })
             }
         },
+        BlendModes: { ADD: 1 },
         Input: {
             Keyboard: {
-                KeyCodes: {
-                    A: 65, D: 68, W: 87, S: 83, Q: 81, E: 69, F: 70,
-                    ONE: 49, TWO: 50, THREE: 51, SHIFT: 16, SPACE: 32, L: 76,
-                    LEFT: 37, RIGHT: 39, UP: 38, DOWN: 40,
-                    NUMPAD_ONE: 97, NUMPAD_TWO: 98, NUMPAD_THREE: 99,
-                    NUMPAD_FOUR: 100, NUMPAD_FIVE: 101, NUMPAD_SIX: 102,
-                    NUMPAD_ZERO: 96, NUMPAD_NINE: 105,
-                    ENTER: 13, ESC: 27, P: 80, R: 82
-                },
-                JustDown: (key) => !!(key && key._justDown)
+                KeyCodes: KEY_CODES,
+                JustDown: (key) => {
+                    if (!key || !key._justDown) return false;
+                    key._justDown = false;
+                    return true;
+                }
             }
         }
     });
-    
-    // Load the system
-    sandbox.load('js/systems/CoopSurvivalSystem.js');
-    
-    // Mock InventarioManager
-    sandbox.set('InventarioManager', {
-        adicionarItem: (item) => true,
-        quantidade: () => 0
+
+    sandbox.set('AudioManager', {
+        getCategoryVolume: () => 1,
+        registerPhaserSound: () => {}
     });
-    sandbox.set('inventory', []);
-    
-    // Mock FXSystem
+
     sandbox.set('FXSystem', {
+        showBloodHit: () => {},
         showBloodDeath: () => {}
     });
-    
-    // Mock AudioManager
-    sandbox.set('AudioManager', {
-        registerPhaserSound: () => {},
-        getCategoryVolume: () => 1,
-        getHtmlVolume: () => 1
+
+    sandbox.set('inventory', []);
+
+    sandbox.set('SettingsManager', {
+        get: () => false,
+        applyShake: () => {}
     });
-    
+
+    sandbox.load('js/systems/TextStyle.js');
+    sandbox.load('js/systems/CoopSurvivalSystem.js');
     return sandbox;
 }
 
-function createMockScene(sandbox) {
-    const scene = createFakeScene();
-    scene.time.now = Date.now();
-    scene.cameras.main.width = 1280;
-    scene.cameras.main.height = 720;
-    scene.cameras.main.scrollX = 0;
-    scene.cameras.main.scrollY = 0;
-    
-    // Mock physics add
-    scene.physics.add.existing = (obj) => {
-        obj.body = sandbox.get('__fakeBody') || {
-            velocity: { x: 0, y: 0 },
-            setVelocity: function(x, y) { this.velocity.x = x; this.velocity.y = y; },
-            setVelocityX: function(x) { this.velocity.x = x; },
-            setVelocityY: function(y) { this.velocity.y = y; },
-            setAllowGravity: () => {},
-            setImmovable: () => {},
-            setCollideWorldBounds: () => {},
-            setSize: () => {},
-            setOffset: () => {},
-            setBounce: () => {},
-            blocked: { down: true },
-            enable: true,
-            checkCollision: { none: false },
-            allowGravity: true
-        };
+function criarSpriteComEventos(sandbox, overrides = {}) {
+    const sprite = createFakeSprite({
+        x: 0,
+        y: 0,
+        setDepth: () => sprite,
+        setVisible: () => sprite,
+        setDisplaySize: function (w, h) { this.displayWidth = w; this.displayHeight = h; return this; },
+        setScale: function (sx, sy) { this.scaleX = sx; this.scaleY = sy === undefined ? sx : sy; return this; },
+        setAlpha: () => sprite,
+        setFlipX: function (valor) { this.flipX = valor; return this; },
+        setTint: () => sprite,
+        clearTint: () => sprite,
+        play: function (chave) { this.animacaoAtual = chave; return this; },
+        setPosition: function (x, y) { this.x = x; this.y = y; return this; },
+        setScrollFactor: () => sprite,
+        setOrigin: () => sprite,
+        setStrokeStyle: () => sprite,
+        setDepth: () => sprite,
+        destroy: function () { this.active = false; return this; },
+        ...overrides
+    });
+    Object.assign(sprite, {
+        clear() { return this; },
+        lineStyle() { return this; },
+        fillStyle() { return this; },
+        fillRoundedRect() { return this; },
+        strokeRoundedRect() { return this; },
+        fillRect() { return this; },
+        fillCircle() { return this; },
+        beginPath() { return this; },
+        moveTo() { return this; },
+        lineTo() { return this; },
+        closePath() { return this; },
+        arc() { return this; },
+        strokePath() { return this; },
+        fillPath() { return this; },
+        setPosition(x, y) { this.x = x; this.y = y; return this; },
+        destroy() { this.active = false; return this; }
+    });
+    sprite.eventos = {};
+    sprite.on = (nome, callback) => {
+        sprite.eventos[nome] = sprite.eventos[nome] || [];
+        sprite.eventos[nome].push(callback);
+        return sprite;
     };
-    scene.physics.add.collider = () => {};
-    scene.physics.add.overlap = () => {};
-    scene.physics.add.sprite = (x, y, key) => createFakeSprite({ x, y });
-    const enemyGroupChildren = [];
-    scene.physics.add.group = () => ({
-        children: { 
-            iterate: (cb) => {
-                enemyGroupChildren.forEach(child => cb(child));
+    sprite.emitir = (nome, ...args) => (sprite.eventos[nome] || []).forEach(cb => cb(...args));
+    return sprite;
+}
+
+function criarScene(sandbox) {
+    const scene = {
+        time: {
+            now: 1000,
+            callbacks: [],
+            delayedCall(delay, callback) {
+                const timer = { destruido: false, destroy() { this.destruido = true; } };
+                this.callbacks.push({ delay, callback, timer });
+                if (delay === 0 && callback) callback();
+                return timer;
+            },
+            addEvent(config) {
+                return { config, destroy() { this.destruido = true; } };
             }
         },
-        add: (obj) => {
-            enemyGroupChildren.push(obj);
+        physics: {
+            pausas: 0,
+            retomadas: 0,
+            pause() { this.pausas++; },
+            resume() { this.retomadas++; },
+world: {
+                createCollisionGroup: () => null,
+                collideGroups() {}
+            },
+            add: {
+                group() {
+                    const children = [];
+                    return {
+                        children: {
+                            iterate(callback) { children.forEach(child => callback(child)); },
+                            getChildren: () => children
+                        },
+                        add(child) { children.push(child); },
+                        countActive: () => children.length,
+                        clear() { children.length = 0; }
+                    };
+                },
+                existing(obj) {
+                    obj.body = obj.body || {
+                        velocity: { x: 0, y: 0 },
+                        blocked: { down: true },
+                        enable: true,
+                        checkCollision: { none: false },
+                        setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; },
+                        setVelocityX(x) { this.velocity.x = x; },
+                        setVelocityY(y) { this.velocity.y = y; },
+                        setAllowGravity(valor) { this.allowGravity = valor; },
+                        setImmovable() {},
+                        setCollideWorldBounds() {},
+                        setSize() {},
+                        setOffset() {},
+                        setBounce() {}
+                    };
+                },
+                sprite(x, y) { return criarSpriteComEventos(sandbox, { x, y }); },
+                overlap() {},
+                collider() {}
+            }
         },
-        countActive: () => enemyGroupChildren.length,
-        clear: () => { enemyGroupChildren.length = 0; }
-    });
-    
-    scene.add.sprite = (x, y, key) => createFakeSprite({ x, y });
-    scene.add.rectangle = (x, y, w, h, c, a) => createFakeSprite({ x, y });
-    scene.add.circle = (x, y, r, c) => createFakeSprite({ x, y });
-    scene.add.text = (x, y, t, s) => createFakeSprite({ x, y });
-    scene.add.graphics = () => ({ 
-        fillStyle: () => ({}), 
-        lineStyle: () => ({}), 
-        fillRoundedRect: () => ({}), 
-        strokeRoundedRect: () => ({}), 
-        fillRect: () => ({}), 
-        strokeRect: () => ({}), 
-        clear: () => ({}), 
-        beginPath: () => ({}), 
-        moveTo: () => ({}), 
-        lineTo: () => ({}), 
-        strokePath: () => ({}), 
-        arc: () => ({}), 
-        fillPath: () => ({}), 
-        fillCircle: () => ({}), 
-        closePath: () => ({}), 
-        setDepth: () => ({}), 
-        setPosition: () => ({}), 
-        destroy: () => ({}) 
-    });
-    scene.add.container = () => createFakeSprite();
-    scene.add.particles = () => ({ setDepth: () => {} });
-    
-    scene.tweens.add = (config) => {
-        if (config.onComplete) config.onComplete();
-        return config;
+        add: {
+            sprites: [],
+            textos: [],
+            sprite(x, y) {
+                const sprite = criarSpriteComEventos(sandbox, { x, y });
+                this.sprites.push(sprite);
+                return sprite;
+            },
+            rectangle(x, y) { return criarSpriteComEventos(sandbox, { x, y }); },
+            circle(x, y) { return criarSpriteComEventos(sandbox, { x, y }); },
+            text(x, y, texto, estilo) {
+                const sprite = criarSpriteComEventos(sandbox, { x, y, text: texto, estilo });
+                sprite.setText = function (valor) { this.text = valor; return this; };
+                sprite.setColor = function (cor) { this.estilo.fill = cor; return this; };
+                sprite.setStroke = function (cor, espessura) {
+                    this.estilo.stroke = cor;
+                    this.estilo.strokeThickness = espessura;
+                    return this;
+                };
+                this.textos.push(sprite);
+                return sprite;
+            },
+            graphics() { return criarSpriteComEventos(sandbox, {}); },
+            container(x, y) {
+                const container = criarSpriteComEventos(sandbox, { x, y });
+                container.list = [];
+                container.add = function (...filhos) { this.list.push(...filhos); return this; };
+                return container;
+            },
+            particles() { return { setDepth: () => {}, destroy() { this.destruido = true; } }; }
+        },
+        tweens: {
+            configs: [],
+            add(config) { this.configs.push(config); return config; },
+            killTweensOf() {}
+        },
+        cameras: {
+            main: {
+                width: 1280,
+                height: 720,
+                scrollX: 0,
+                scrollY: 0,
+                shakes: [],
+                flashes: [],
+                shake(duration, intensity) { this.shakes.push({ duration, intensity }); },
+                flash(...args) { this.flashes.push(args); },
+                startFollow() {},
+                setDeadzone(width, height) { this.deadzone = { width, height }; },
+                followOffset: { set(x, y) { this.x = x; this.y = y; } },
+                setBounds() {},
+                once() {}
+            }
+        },
+        input: {
+            keys: {},
+            listeners: {},
+            on(nome, callback) {
+                this.listeners[nome] = this.listeners[nome] || [];
+                this.listeners[nome].push(callback);
+            },
+            off(nome, callback) {
+                if (!this.listeners[nome]) return;
+                this.listeners[nome] = this.listeners[nome].filter(item => item !== callback);
+            },
+            activePointer: {
+                isDown: false,
+                button: -1,
+                leftButtonDown() { return this.isDown && this.button === 0; },
+                middleButtonDown() { return this.isDown && this.button === 1; },
+                rightButtonDown() { return this.isDown && this.button === 2; }
+            },
+            keyboard: {
+                addKey(code) {
+                    const armazenamento = this.keys || scene.input.keys;
+                    if (!armazenamento[code]) armazenamento[code] = { code, isDown: false, _justDown: false, on() {} };
+                    return armazenamento[code];
+                },
+                addCapture() {},
+                on() {},
+                once() {}
+            }
+        },
+        sound: {
+            tocados: [],
+            play(chave, opcoes) { this.tocados.push({ chave, opcoes }); }
+        },
+        anims: { create() {}, exists: () => false, generateFrameNumbers: () => [] },
+        textures: {
+            exists: () => false,
+            createCanvas: () => ({
+                getContext: () => ({ fillStyle: '', beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, closePath() {}, fill() {} }),
+                refresh() {}
+            })
+        },
+        scene: { get: () => null, pause() {}, resume() {}, restart() {}, stop() {}, launch() {} },
+        fx_poeira_particles: false
     };
-    
-    scene.time.delayedCall = (delay, callback) => {
-        const timer = { destroyed: false, remove: () => { timer.destroyed = true; }, destroy: () => { timer.destroyed = true; } };
-        // Simula execução imediata para testes
-        if (delay === 0) callback();
-        return timer;
-    };
-    scene.time.addEvent = (config) => ({
-        destroy: () => {},
-        callback: config.callback
-    });
-    
-    scene.cameras.main.shake = () => {};
-    scene.cameras.main.flash = () => {};
-    scene.cameras.main.fadeOut = () => {};
-    scene.cameras.main.startFollow = () => {};
-    scene.cameras.main.setDeadzone = () => {};
-    scene.cameras.main.setBounds = () => {};
-    scene.cameras.main.once = () => {};
-    
-    scene.input.keyboard.addKey = (code) => ({ 
-        isDown: false, 
-        _justDown: false,
-        on: () => {}
-    });
-    scene.input.keyboard.on = () => {};
-    scene.input.keyboard.once = () => {};
-    scene.input.keyboard.removeCapture = () => {};
-    scene.input.on = () => {};
-    scene.input.mouse = { disableContextMenu: () => {} };
-    scene.input.gamepad = {
-        gamepads: [],
-        on: () => {},
-        once: () => {}
-    };
-    
-    scene.sound = {
-        add: () => ({ play: () => {}, stop: () => {}, on: () => {} }),
-        get: () => null,
-        play: () => {}
-    };
-    
-    scene.anims = {
-        create: () => {},
-        exists: () => false,
-        generateFrameNumbers: () => []
-    };
-    
-    // Textures mock with createCanvas
-    scene.textures = { 
-        exists: () => false,
-        createCanvas: (key, w, h) => ({
-            getContext: () => ({
-                fillStyle: '',
-                beginPath: () => {},
-                moveTo: () => {},
-                lineTo: () => {},
-                arc: () => {},
-                closePath: () => {},
-                fill: () => {},
-                fillRect: () => {},
-                createRadialGradient: () => ({
-                    addColorStop: () => {}
-                })
-            }),
-            refresh: () => {}
-        })
-    };
-    
-    scene.scale = { width: 1280, height: 720 };
-    scene.scene = { start: () => {}, stop: () => {}, restart: () => {}, pause: () => {}, resume: () => {}, launch: () => {}, get: () => null };
-    scene.game = { loop: { delta: 16 } };
-    
     sandbox.set('__fakeScene', scene);
     return scene;
 }
 
-test('COOP: COOP_CONFIG tem valores padrão sensatos', () => {
+function criarSistema(sandbox, scene, options = {}) {
+    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
+    return new CoopSurvivalSystem(scene, options);
+}
+
+function cristalizarDelta(system, delay) {
+    system.scene.time.callbacks
+        .filter(item => item.delay === delay)
+        .forEach(item => item.callback());
+}
+
+function dispararInput(cena, nome, ...args) {
+    (cena.input.listeners[nome] || []).forEach(callback => callback(...args));
+}
+
+function definirMouse(cena, botao, pressionado) {
+    cena.input.activePointer.button = botao;
+    cena.input.activePointer.isDown = pressionado;
+}
+
+function soltarMouse(cena) {
+    definirMouse(cena, -1, false);
+}
+
+test('COOP: config espelha o mundo principal', () => {
     const sandbox = setupCoopSandbox();
     const config = sandbox.evaluate('COOP_CONFIG');
-    
-    assert.equal(config.ondaInicial, 1);
-    assert.equal(config.inimigosBasePorOnda, 5);
-    assert.equal(config.inimigosIncrementoPorOnda, 2);
-    assert.equal(config.vidaMaxima, 200);
-    assert.equal(config.reviveTempo, 3000);
-    assert.equal(config.reviveCustoAlmas, 0);
-    assert.equal(config.reviveDistancia, 80);
-    assert.equal(config.maxDistanciaTela, 1.0);
-    assert.equal(config.tetherForca, 120);
-    assert.ok(config.shopItens);
-    assert.ok(config.shopItens.vidaMaxima);
-    assert.ok(config.shopItens.dano);
-    assert.ok(config.shopItens.velocidade);
-    assert.ok(config.shopItens.stamina);
-    assert.ok(Array.isArray(config.powerUpTipos));
-    assert.ok(config.powerUpTipos.includes('cruz'));
-    assert.ok(config.powerUpTipos.includes('agua_benta'));
-    assert.equal(config.maxInimigosVivos, 12);
-    assert.equal(config.hpMultiplicadorPorOnda, 1.10);
-    assert.equal(config.speedMultiplicadorPorOnda, 1.03);
-    assert.equal(config.spawnMargemForaTelaMin, 600);
-    assert.equal(config.spawnMargemForaTelaMax, 900);
-    assert.equal(config.spawnIntervaloMinMs, 2000);
-    assert.equal(config.spawnIntervaloMaxMs, 4000);
-    assert.ok(config.tipoPesos.fantasma);
-    assert.ok(config.tipoPesos.minotauro);
-    assert.ok(config.tipoPesos.arqueiro);
-    assert.equal(config.bossWaveInterval, 5);
-    assert.equal(config.globalSpeedReduction, 0.5);
+
+    assert.equal(config.vidaMaxima, 100);
+    assert.equal(config.vidasPorJogador, 3);
+    assert.equal(config.reviveEsperaMs, 5000);
+    assert.equal(config.knockbackInimigoVelocidade, 160);
+    assert.equal(config.knockbackInimigoDuracaoMs, 180);
+    assert.equal(config.staminaMaxima, 100);
+    assert.equal(config.danoBaseJogador, 25);
+    assert.equal(config.velocidadeCaminhada, 200);
+    assert.equal(config.velocidadeCorrida, 320);
+    assert.equal(config.puloForca, -500);
+    assert.equal(config.puloDuploCustoStamina, 20);
+    assert.equal(config.esquivaCooldownMs, 750);
+    assert.equal(config.contraAtaqueMultiplicador, 2.5);
+    assert.equal(config.furiaLimiar, 0.2);
+    assert.equal(config.furiaMultiplicador, 1.5);
+    assert.equal(config.mapaLargura, 18000);
+    assert.equal(config.groundLineY, 680);
+    assert.equal(config.spawnMargemForaTelaMin, 220);
+    assert.equal(config.spawnMargemForaTelaMax, 380);
+    assert.equal(config.cullingMargem, 400);
+    assert.equal(config.screenShakeIntensity, 0.0025);
+    assert.equal(config.globalSpeedReduction, undefined);
+    assert.equal(config.hpIncrementoPorOnda, undefined);
 });
 
-test('COOP: COOP_PLAYER_KEYS define controles para dois jogadores', () => {
+test('COOP: controles usam WASD+K/L no P1 e setas+mouse no P2', () => {
     const sandbox = setupCoopSandbox();
     const keys = sandbox.evaluate('COOP_PLAYER_KEYS');
-    
-    assert.ok(keys.p1);
-    assert.ok(keys.p2);
-    
-    // Verifica teclas essenciais do P1 (WASD)
-    assert.equal(keys.p1.esquerda, 65); // A
-    assert.equal(keys.p1.direita, 68);  // D
-    assert.equal(keys.p1.cima, 87);     // W
-    assert.equal(keys.p1.baixo, 83);    // S
-    assert.equal(keys.p1.ataque, 81);   // Q
-    assert.equal(keys.p1.esquiva, 69);  // E
-    assert.equal(keys.p1.pular, 32);    // SPACE
-    assert.equal(keys.p1.corrida, 16);  // SHIFT
-    assert.equal(keys.p1.defesa, 76);   // L
-    
-    // Verifica teclas essenciais do P2 (Setas + Numpad)
-    assert.equal(keys.p2.esquerda, 37);    // LEFT
-    assert.equal(keys.p2.direita, 39);     // RIGHT
-    assert.equal(keys.p2.cima, 38);        // UP
-    assert.equal(keys.p2.baixo, 40);       // DOWN
-    assert.equal(keys.p2.ataque, 97);      // NUMPAD_1
-    assert.equal(keys.p2.esquiva, 98);     // NUMPAD_2
-    assert.equal(keys.p2.pular, 13);       // ENTER
-    assert.equal(keys.p2.corrida, 96);     // NUMPAD_0
-    assert.equal(keys.p2.defesa, 105);     // NUMPAD_9
+    const aliases = sandbox.evaluate('COOP_PLAYER_KEY_ALIASES');
+    const mouse = sandbox.evaluate('COOP_MOUSE_BUTTONS');
+
+    assert.equal(keys.p1.esquerda, KEY_CODES.A);
+    assert.equal(keys.p1.direita, KEY_CODES.D);
+    assert.equal(keys.p1.cima, KEY_CODES.W);
+    assert.equal(keys.p1.baixo, KEY_CODES.S);
+    assert.equal(keys.p1.ataque, KEY_CODES.K);
+    assert.equal(keys.p1.defesa, KEY_CODES.L);
+    assert.equal(keys.p1.esquiva, KEY_CODES.Q);
+    assert.equal(keys.p1.revive, undefined);
+    assert.equal(keys.p1.item, KEY_CODES.E);
+    assert.equal(keys.p1.pular, KEY_CODES.SPACE);
+
+    assert.equal(keys.p2.esquerda, KEY_CODES.LEFT);
+    assert.equal(keys.p2.direita, KEY_CODES.RIGHT);
+    assert.equal(keys.p2.cima, KEY_CODES.UP);
+    assert.equal(keys.p2.baixo, KEY_CODES.DOWN);
+    assert.equal(keys.p2.pular, KEY_CODES.UP);
+    assert.equal(keys.p2.esquiva, KEY_CODES.DOWN);
+    assert.equal(keys.p2.ataque, undefined);
+    assert.equal(keys.p2.defesa, undefined);
+    assert.equal(keys.p2.revive, undefined);
+    assert.deepEqual(aliases.p1, { pular: [KEY_CODES.W] });
+    assert.deepEqual(aliases.p2, {});
+    assert.deepEqual(mouse, { esquerdo: 0, meio: 1, direito: 2 });
 });
 
-test('COOP: CoopSurvivalSystem inicializa estado corretamente', () => {
+test('COOP: COMBO_DATA usa frames, alcance, reachY e frame traseiro', () => {
     const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    
-    // Não deve inicializar automaticamente
-    assert.equal(system.isInitialized, false);
-    assert.equal(system.players.length, 0);
+    const combo = sandbox.evaluate('COOP_COMBO_DATA');
+
+    assert.deepEqual(combo[1].impactFrames, [5]);
+    assert.deepEqual(combo[2].impactFrames, [6]);
+    assert.deepEqual(combo[3].impactFrames, [4, 6, 9]);
+    assert.deepEqual(combo[3].rearImpactFrames, [6]);
+    assert.equal(combo[1].range, 150);
+    assert.equal(combo[3].range, 170);
+    assert.equal(combo[3].reachY, 80);
+    assert.equal(combo[3].hitstop, 110);
 });
 
-test('COOP: init() cria jogadores e grupo de inimigos', () => {
+test('COOP: multiplicador de HP é exponencial e consistente', () => {
     const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
+
+    assert.equal(system._calcularHpMultiplicadorOnda(1), 1);
+    assert.ok(Math.abs(system._calcularHpMultiplicadorOnda(10) - Math.pow(1.1, 9)) < 0.0001);
+
     system.init();
-    
-    assert.equal(system.isInitialized, true);
-    assert.equal(system.players.length, 2);
-    assert.ok(system.enemyGroup);
-    assert.ok(system.cameraTarget);
-    
-    // Verifica jogadores
-    assert.ok(system.players[0].sprite);
-    assert.ok(system.players[1].sprite);
-    assert.equal(system.players[0].index, 0);
-    assert.equal(system.players[1].index, 1);
-    
-    // Verifica estado global
-    const estado = sandbox.evaluate('coopEstado');
-    assert.equal(estado.ativo, true);
-    assert.equal(estado.ondaAtual, 1);
-    assert.equal(estado.vidaCompartilhada, 200);
-});
-
-test('COOP: iniciarProximaOnda configura inimigos e incrementa onda', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    sandbox.set('__fakeBody', {
-        velocity: { x: 0, y: 0 },
-        setVelocity: () => {},
-        setVelocityX: () => {},
-        setVelocityY: () => {},
-        setAllowGravity: () => {},
-        setImmovable: () => {},
-        setCollideWorldBounds: () => {},
-        setSize: () => {},
-        setOffset: () => {},
-        setBounce: () => {},
-        blocked: { down: true },
-        enable: true,
-        checkCollision: { none: false },
-        allowGravity: true
-    });
-    
-    const ondaInicial = sandbox.evaluate('coopEstado.ondaAtual');
     system.iniciarProximaOnda();
-    
     const estado = sandbox.evaluate('coopEstado');
-    assert.equal(estado.ondaEmAndamento, true);
-    assert.equal(estado.ondaAtual, ondaInicial); // Ainda não incrementou
-    assert.ok(estado.inimigosParaSpawnar > 0);
-    assert.ok(estado.inimigosRestantes > 0);
-    assert.ok(estado.ondaIniciadaEm > 0);
+    assert.ok(estado.hordaVidaMaximaOnda > 0);
+
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+    system._prepararFilaSpawn(3);
+    const hpBase = sandbox.evaluate('COOP_CONFIG.minotauro.hpBase');
+    const hpMinotauro = Math.round(hpBase * system._calcularHpMultiplicadorOnda(5));
+    assert.equal(hpMinotauro, Math.round(620 * Math.pow(1.1, 4)));
 });
 
-test('COOP: _spawnInimigo cria fantasma com stats escalados', () => {
+test('COOP: init cria jogadores com escala, corpo e câmera do mundo principal', () => {
     const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
     system.init();
-    
-    // Força onda 1
-    sandbox.evaluate('coopEstado.ondaAtual = 1; coopEstado.faseDificuldade = 1');
-    
-    sandbox.set('__fakeBody', {
-        velocity: { x: 0, y: 0 },
-        setVelocity: () => {},
-        setVelocityX: () => {},
-        setVelocityY: () => {},
-        setAllowGravity: () => {},
-        setImmovable: () => {},
-        setCollideWorldBounds: () => {},
-        setSize: () => {},
-        setOffset: () => {},
-        setBounce: () => {},
-        blocked: { down: true },
-        enable: true,
-        checkCollision: { none: false },
-        allowGravity: true
+
+    assert.equal(system.players.length, 2);
+    assert.deepEqual(scene.cameras.main.deadzone, { width: 300, height: 200 });
+    system.players.forEach(p => {
+        assert.equal(p.sprite.scaleX, 2);
+        assert.equal(p.sprite.y, 600);
+        assert.equal(p.vida, 100);
+        assert.equal(p.vidaMaxima, 100);
+        assert.equal(p.vidasRestantes, 3);
+        assert.equal(p.stamina, 100);
+        assert.equal(p.danoBase, 25);
+        if (p.index === 0) {
+            assert.ok(p.keyObjects.ataque);
+            assert.ok(p.keyObjects.defesa);
+            assert.equal(p.keyObjects.revive, undefined);
+        } else {
+            assert.ok(p.keyObjects.esquerda);
+            assert.ok(p.keyObjects.direita);
+            assert.ok(p.keyObjects.pular);
+            assert.ok(p.keyObjects.esquiva);
+        }
     });
-    
+});
+
+test('COOP: fantasma não tem colisão física e usa status da campanha', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
+    system.init();
+
     const fantasma = system._spawnInimigo('fantasma', false);
-    
-    assert.ok(fantasma);
-    assert.equal(fantasma.enemyType, 'fantasma');
-    assert.equal(fantasma.maxHealth, 20); // Base HP na onda 1
-    assert.equal(fantasma.damage, 8); // Base damage
-    assert.equal(fantasma.soulsValue, 20);
-    assert.equal(fantasma.iaEstado, 'perseguicao');
-    assert.ok(fantasma.hpBar);
-    assert.ok(fantasma.hpBarBg);
+    assert.equal(fantasma.displayWidth, 125);
+    assert.equal(fantasma.maxHealth, 100);
+    assert.equal(fantasma.damage, 12);
+    assert.equal(fantasma.body.checkCollision.none, true);
+    assert.equal(fantasma.spawnY, 617.5);
+    assert.equal(fantasma.y + 32 * (125 / 64), 680);
 });
 
-test('COOP: _spawnInimigo escala stats do fantasma nas ondas maiores', () => {
+test('COOP: minotauro usa corpo 70x100 e offset 29/28', () => {
     const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
     system.init();
-    
-    sandbox.set('__fakeBody', {
-        velocity: { x: 0, y: 0 },
-        setVelocity: () => {},
-        setVelocityX: () => {},
-        setVelocityY: () => {},
-        setAllowGravity: () => {},
-        setImmovable: () => {},
-        setCollideWorldBounds: () => {},
-        setSize: () => {},
-        setOffset: () => {},
-        setBounce: () => {},
-        blocked: { down: true },
-        enable: true,
-        checkCollision: { none: false },
-        allowGravity: true
-    });
-    
-    // Força onda 5
-    sandbox.evaluate('coopEstado.ondaAtual = 5; coopEstado.faseDificuldade = 1');
-    
-    const fantasma = system._spawnInimigo('fantasma', false);
-    
-    // HP deve ser maior: 20 * 1.10^4 ≈ 29
-    assert.ok(fantasma.maxHealth > 20);
-    assert.ok(fantasma.damage > 8);
-    // Speed escala com onda mas tem redução global de 50%
-    // speedBase=140 * 1.03^4 * 0.5 ≈ 79
-    assert.ok(fantasma.speed !== 140); // Deve ser diferente do base (escalado)
-});
 
-test('COOP: _spawnInimigo cria minotauro com stats corretos', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    sandbox.set('__fakeBody', {
-        velocity: { x: 0, y: 0 },
-        setVelocity: () => {},
-        setVelocityX: () => {},
-        setVelocityY: () => {},
-        setAllowGravity: () => {},
-        setImmovable: () => {},
-        setCollideWorldBounds: () => {},
-        setSize: () => {},
-        setOffset: () => {},
-        setBounce: () => {},
-        blocked: { down: true },
-        enable: true,
-        checkCollision: { none: false },
-        allowGravity: true
-    });
-    
-    // Força onda 1
-    sandbox.evaluate('coopEstado.ondaAtual = 1; coopEstado.faseDificuldade = 1');
-    
     const minotauro = system._spawnInimigo('minotauro', false);
-    
-    assert.ok(minotauro);
+    assert.equal(minotauro.displayWidth, 185);
+    assert.equal(minotauro.maxHealth, 620);
+    assert.equal(minotauro.damage, 35);
     assert.equal(minotauro.enemyType, 'minotauro');
-    assert.equal(minotauro.maxHealth, 50); // Base HP
-    assert.equal(minotauro.damage, 25);
-    assert.equal(minotauro.soulsValue, 100);
-    assert.equal(minotauro.iaEstado, 'perseguicao');
-    assert.ok(minotauro.hpBar);
-    assert.ok(minotauro.hpBarBg);
-    assert.ok(minotauro.animIdle);
-    assert.ok(minotauro.animAttack);
+    assert.equal(minotauro.hpBarWidth, 78);
+    assert.equal(minotauro.hpBarOffsetY, -96);
+    assert.equal(minotauro.spawnY, 587.5);
+    assert.equal(minotauro.y + 64 * (185 / 128), 680);
+    assert.equal(minotauro.body.checkCollision.none, true);
 });
 
-test('COOP: registrarAtaqueJogador aplica dano em inimigos no alcance', () => {
+test('COOP: minotauro não vira boss na onda 5', () => {
     const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
     system.init();
-    
-    sandbox.set('__fakeBody', {
-        velocity: { x: 0, y: 0 },
-        setVelocity: () => {},
-        setVelocityX: () => {},
-        setVelocityY: () => {},
-        setAllowGravity: () => {},
-        setImmovable: () => {},
-        setCollideWorldBounds: () => {},
-        setSize: () => {},
-        setOffset: () => {},
-        setBounce: () => {},
-        blocked: { down: true },
-        enable: true,
-        checkCollision: { none: false },
-        allowGravity: true
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+
+    const minotauro = system._spawnInimigo('minotauro');
+    assert.equal(minotauro.displayWidth, 185);
+    assert.equal(minotauro.maxHealth, Math.round(620 * Math.pow(1.1, 4)));
+    assert.equal(minotauro.damage, Math.round(35 * Math.pow(1.1, 4)));
+    assert.equal(minotauro.isBoss, undefined);
+});
+
+test('COOP: arqueiro usa animações próprias e flecha sem inversão para a direita', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
+    system.init();
+
+    const arqueiro = system._spawnInimigo('arqueiro', false);
+    assert.equal(arqueiro.animAttack, 'arqueiro_attack');
+    assert.equal(arqueiro.animacaoAtual, 'arqueiro_idle');
+
+    system._dispararProjetilArqueiro(arqueiro, system.players[0], 1);
+    const projetil = scene.add.sprites[scene.add.sprites.length - 1];
+    assert.equal(projetil.flipX, false);
+    system._dispararProjetilArqueiro(arqueiro, system.players[1], -1);
+    const projetilEsquerda = scene.add.sprites[scene.add.sprites.length - 1];
+    assert.equal(projetilEsquerda.flipX, true);
+});
+
+test('COOP: arqueiro fica no chão sem colisão e não oscila', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
+    system.init();
+
+    const arqueiro = system._spawnInimigo('arqueiro', false);
+    assert.equal(arqueiro.spawnY, 620);
+    assert.equal(arqueiro.body.checkCollision.none, true);
+
+    arqueiro.y = 900;
+    arqueiro.body.setVelocityY(600);
+    system._atualizarInimigos(16);
+
+    assert.equal(arqueiro.y, 620);
+    assert.equal(arqueiro.body.velocity.y, 0);
+});
+
+test('COOP: ataque acerta só à frente e respeita reachY', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const system = criarSistema(sandbox, scene);
+    system.init();
+
+    const frente = system._spawnInimigo('fantasma', false);
+    const atras = system._spawnInimigo('fantasma', false);
+    const alto = system._spawnInimigo('fantasma', false);
+    [frente, atras, alto].forEach(enemy => { enemy.health = 100; enemy.maxHealth = 100; });
+    frente.x = 1050; frente.y = 560;
+    atras.x = 950; atras.y = 560;
+    alto.x = 1050; alto.y = 300;
+
+    const atingidos = system.registrarAtaqueJogador(0, 25, {
+        x: 1085, y: 560, origemX: 1000, origemY: 560, direcao: 1, range: 150, reachY: 70
     });
-    
-    // Spawna um inimigo fantasma próximo
-    const inimigo = system._spawnInimigo('fantasma', false);
-    // Move inimigo para posição do jogador (spawn padrão é fora da tela)
-    inimigo.x = 1000;
+
+    assert.equal(atingidos, 1);
+    assert.equal(frente.health, 75);
+    assert.equal(atras.health, 100);
+    assert.equal(alto.health, 100);
+});
+
+test('COOP: impactos por animação não repetem dano no mesmo golpe', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const inimigo = sistema._spawnInimigo('fantasma', false);
+    inimigo.x = 1050; inimigo.y = 560; inimigo.health = 200; inimigo.maxHealth = 200;
+
+    const jogador = sistema.players[0];
+    jogador.sprite.x = 1000; jogador.sprite.y = 560;
+    jogador.hitIds = {};
+    sistema._executarAtaque(jogador, 0);
+    const golpe = sandbox.evaluate('COOP_COMBO_DATA[1]');
+
+    sistema._aplicarImpactoCombo(jogador, golpe, 5);
+    sistema._aplicarImpactoCombo(jogador, golpe, 5);
+
+    assert.equal(inimigo.health, 175);
+    assert.ok(scene.sound.tocados.some(item => item.chave === 'sfx_espada'));
+});
+
+test('COOP: frame traseiro inverte o lado do hitbox', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const inimigo = sistema._spawnInimigo('fantasma', false);
+    inimigo.x = 950; inimigo.y = 560; inimigo.health = 100; inimigo.maxHealth = 100;
+    const jogador = sistema.players[0];
+    jogador.sprite.x = 1000; jogador.sprite.y = 560;
+
+    sistema._aplicarImpactoCombo(jogador, sandbox.evaluate('COOP_COMBO_DATA[3]'), 6);
+    assert.equal(inimigo.health, 75);
+});
+
+test('COOP: hit-stop pausa física e retoma com segurança', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sistema._aplicarHitStop(70);
+    assert.equal(scene.physics.pausas, 1);
+    cristalizarDelta(sistema, 70);
+    assert.equal(scene.physics.retomadas, 1);
+    assert.equal(sistema.hitstopAtivo, false);
+});
+
+test('COOP: esquiva cancela ataque, aplica cooldown e abrange janela de contra-ataque', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const jogador = sistema.players[0];
+    jogador.isAttacking = true;
+    jogador.stamina = 100;
+    sistema._executarEsquiva(jogador);
+
+    assert.equal(jogador.isAttacking, false);
+    assert.equal(jogador.isDodging, true);
+    assert.equal(jogador.stamina, 70);
+    assert.equal(jogador.counterWindow, scene.time.now + 1200);
+    assert.equal(jogador.dodgeReadyAt, scene.time.now + 750);
+
+    sistema._executarEsquiva(jogador);
+    assert.equal(jogador.stamina, 70);
+});
+
+test('COOP: defesa bloqueia dano sem custo por hit e drena 10/s no update', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const jogador = sistema.players[0];
+    jogador.isDefending = true;
+    jogador.stamina = 100;
+    jogador.vida = 100;
+    sistema._aplicarDanoJogador(jogador, 25, { x: 900 });
+    assert.equal(jogador.vida, 100);
+    assert.equal(jogador.stamina, 100);
+
+    jogador.keyObjects.defesa.isDown = true;
+    sistema._atualizarJogador(jogador, 0, 1000);
+    assert.equal(Math.round(jogador.stamina), 90);
+});
+
+test('COOP: pulo duplo custa 20 e usa força -500', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const jogador = sistema.players[0];
+    jogador.stamina = 100;
+    jogador.jumpCount = 1;
+    jogador.sprite.body.blocked.down = false;
+    jogador.keyObjects.pular._justDown = true;
+
+    sistema._atualizarJogador(jogador, 0, 16);
+    assert.equal(jogador.sprite.body.velocity.y, -500);
+    assert.equal(jogador.stamina, 80);
+    assert.equal(jogador.jumpCount, 2);
+});
+
+test('COOP: furia multiplica dano e contra-ataque substitui omultiplicador', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const inimigo = sistema._spawnInimigo('fantasma', false);
+    inimigo.x = 1050; inimigo.y = 560; inimigo.health = 500; inimigo.maxHealth = 500;
+    const jogador = sistema.players[0];
+    jogador.sprite.x = 1000; jogador.sprite.y = 560;
+    jogador.furiaAtiva = true;
+    jogador.counterAttackAte = scene.time.now + 1800;
+    jogador.hitIds = {};
+
+    sistema._aplicarImpactoCombo(jogador, sandbox.evaluate('COOP_COMBO_DATA[1]'), 5);
+    assert.equal(inimigo.health, 500 - Math.round(25 * 1.5 * 2.5));
+    assert.equal(jogador.counterAttackAte, 0);
+});
+
+test('COOP: dano não dispara callback de queda até o jogador cair', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    let quedas = 0;
+    const sistema = criarSistema(sandbox, scene, { onPlayerDown: () => quedas++ });
+    sistema.init();
+
+    const jogador = sistema.players[0];
+    jogador.vida = 100;
+    sistema._aplicarDanoJogador(jogador, 20, { x: 900 });
+    assert.equal(quedas, 0);
+    sistema._aplicarDanoJogador(jogador, 90, { x: 900 });
+    assert.equal(quedas, 1);
+    assert.equal(jogador.revivendo, true);
+});
+
+test('COOP: revive é automático após 5s, sem custo e com HP cheio', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 40');
+
+    const caido = sistema.players[0];
+    const vivo = sistema.players[1];
+    caido.sprite.x = 1000;
+    vivo.sprite.x = 4000;
+
+    sistema._derrubarJogador(caido);
+    assert.equal(caido.vidasRestantes, 2);
+    assert.equal(caido.revivendo, true);
+    assert.equal(sistema.tentarReviveManual, undefined);
+
+    cristalizarDelta(sistema, 5000);
+
+    assert.equal(caido.vivo, true);
+    assert.equal(caido.revivendo, false);
+    assert.equal(caido.vida, 100);
+    assert.equal(caido.vidasRestantes, 2);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 40);
+    assert.equal(caido.sprite.y, 600);
+});
+
+test('COOP: cada player tem HP próprio e o dano não afeta o parceiro', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+    p2.vida = 55;
+    const velocidadeInicial = { x: p1.sprite.body.velocity.x, y: p1.sprite.body.velocity.y };
+
+    sistema._aplicarDanoJogador(p1, 25, { x: 900 });
+
+    assert.equal(p1.vida, 75);
+    assert.equal(p2.vida, 55);
+    assert.equal(sandbox.evaluate('coopEstado.vidaCompartilhada'), undefined);
+    assert.deepEqual(p1.sprite.body.velocity, velocidadeInicial);
+});
+
+test('COOP: cada player tem 3 vidas e não revive na 4ª morte', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    let gameOvers = 0;
+    const sistema = criarSistema(sandbox, scene, { onGameOver: () => gameOvers++ });
+    sistema.init();
+
+    const caido = sistema.players[0];
+
+    for (let morte = 1; morte <= 3; morte++) {
+        caido.vida = 1;
+        sistema._derrubarJogador(caido);
+        assert.equal(caido.vidasRestantes, 3 - morte);
+        cristalizarDelta(sistema, 5000);
+        assert.equal(caido.vivo, true);
+    }
+
+    caido.vida = 1;
+    sistema._derrubarJogador(caido);
+    assert.equal(caido.vidasRestantes, 0);
+    assert.equal(caido.revivendo, false);
+    assert.equal(caido.vivo, false);
+    assert.equal(gameOvers, 0);
+
+    sistema._derrubarJogador(sistema.players[1]);
+    assert.equal(gameOvers, 1);
+});
+
+test('COOP: queda do parceiro durante revive encerra a partida', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    let gameOvers = 0;
+    const sistema = criarSistema(sandbox, scene, { onGameOver: () => gameOvers++ });
+    sistema.init();
+
+    sistema._derrubarJogador(sistema.players[0]);
+    assert.equal(gameOvers, 0);
+    sistema._derrubarJogador(sistema.players[1]);
+
+    assert.equal(gameOvers, 1);
+    assert.equal(sandbox.evaluate('coopEstado.jogoFinalizado'), true);
+});
+
+test('COOP: texto de revive é branco, simples e sem caixa preta', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const caido = sistema.players[0];
+    sistema._derrubarJogador(caido);
+
+    assert.equal(caido.reviveText.text, 'CAÍDO\nREVIVE EM 5s');
+    assert.equal(caido.reviveText.estilo.fill, '#ffffff');
+    assert.equal(caido.reviveText.estilo.strokeThickness, 0);
+    assert.equal(caido.reviveText.estilo.fontStyle, 'normal');
+    assert.equal(caido.reviveText.estilo.backgroundColor, undefined);
+    assert.equal(caido.reviveHintText, undefined);
+});
+
+test('COOP: tether é aplicado depois do movimento e limpa a linha ao voltar', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+    p1.sprite.x = 1000; p2.sprite.x = 2600;
+    p1.sprite.body.velocity.x = 200;
+    p2.sprite.body.velocity.x = -200;
+
+    sistema._aplicarTether();
+    assert.equal(p1.sprite.body.velocity.x, 320);
+    assert.equal(p2.sprite.body.velocity.x, -320);
+
+    p2.sprite.x = 1100;
+    sistema._aplicarTether();
+    assert.equal(sistema.tetherLine.invalidado, undefined);
+});
+
+test('COOP: inimigos têm cooldown real após atacar', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const fantasma = sistema._spawnInimigo('fantasma', false);
+    scene.cameras.main.scrollX = sistema.players[0].sprite.x - 400;
+    fantasma.x = sistema.players[0].sprite.x + 50;
+    fantasma.y = sistema.players[0].sprite.y;
+    fantasma.iaEstado = 'ataque';
+    sistema._atualizarInimigos(16);
+
+    assert.equal(fantasma.isAttacking, true);
+    assert.ok(fantasma.attackReadyAt > scene.time.now);
+    const pronto = fantasma.attackReadyAt;
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.attackReadyAt, pronto);
+});
+
+test('COOP: tamanho de spawn e morte preserva displayBaseSize', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const minotauro = sistema._spawnInimigo('minotauro', false);
+    assert.equal(minotauro.displayBaseSize, 185);
+    const tweenSpawn = scene.tweens.configs[scene.tweens.configs.length - 1];
+    assert.equal(tweenSpawn.scaleX, minotauro.baseScaleX);
+    assert.equal(tweenSpawn.scale, undefined);
+
+    sistema._matarInimigo(minotauro);
+    const tweenMorte = scene.tweens.configs.find(c => c.targets === minotauro);
+    assert.equal(tweenMorte && tweenMorte.scale, undefined);
+});
+
+test('COOP: power-up usa apenas setDisplaySize e inventário local', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('COOP_CONFIG.powerUpChance = 1');
+    sistema._spawnPowerUp();
+    const powerUp = scene.add.sprites[scene.add.sprites.length - 1];
+    assert.equal(powerUp.displayWidth, 48);
+    assert.equal(powerUp.scaleX, 1);
+
+    sistema._coletarPowerUp(sistema.players[0], 'cruz');
+    assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 1);
+    assert.deepEqual(sandbox.evaluate('inventory'), []);
+});
+
+test('COOP: itens locais curam e consomem sem tocar no inventário da campanha', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.inventarioLocal.cruz = 1; coopEstado.itemSelecionado.p1 = "cruz"');
+    sistema.players[0].vida = 50;
+    sistema.players[1].vida = 70;
+
+    assert.equal(sistema.usarItemJogador(0), true);
+    assert.equal(sistema.players[0].vida, 90);
+    assert.equal(sistema.players[1].vida, 70);
+    assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 0);
+    assert.equal(sandbox.evaluate('coopEstado.itemSelecionado.p1'), 'espada');
+});
+
+test('COOP: UI de loja e contagem usa centro da viewport com scrollX alto', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    scene.cameras.main.scrollX = 3000;
+    scene.cameras.main.scrollY = 1500;
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sistema._abrirShop();
+    assert.equal(sistema.shopUI.container.x, 640);
+    assert.equal(sistema.shopUI.container.y, 360);
+
+    sistema._iniciarContagemRegressiva();
+    assert.equal(sandbox.evaluate('coopEstado.waveCountdownText').x, 640);
+    assert.equal(sandbox.evaluate('coopEstado.waveCountdownText').y, 360);
+});
+
+test('COOP: fim de onda leva à contagem e depois à loja', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.ondaAtual = 1; coopEstado.melhorOnda = 1');
+
+    sistema._finalizarOnda();
+    assert.equal(sandbox.evaluate('coopEstado.shopAtivo'), false);
+    assert.ok(sandbox.evaluate('coopEstado.waveCountdownText'));
+
+    const contagem = scene.time.callbacks.filter(item => item.delay === 1000);
+    for (let i = 0; i < 10; i++) contagem[contagem.length - 1].callback();
+    assert.equal(sandbox.evaluate('coopEstado.shopAtivo'), true);
+});
+
+test('COOP: recorde fica em chave própria', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.melhorOnda = 7');
+
+    sistema._registrarRecorde();
+    assert.equal(sandbox.evaluate('localStorage.getItem("atf_coop_recorde")'), '7');
+});
+
+test('COOP: culling usa margem de 400 px e zera velocidade fora da viewport', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const fantasma = sistema._spawnInimigo('fantasma', false);
+    fantasma.x = 1900;
+    fantasma.body.velocity.x = 100;
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.body.velocity.x, 0);
+});
+
+test('COOP: nenhuma onda prepara inimigo marcado como boss', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+
+    sistema._prepararFilaSpawn(12);
+    assert.equal(sistema.spawnQueue.length, 12);
+    assert.ok(sistema.spawnQueue.every(spawn => spawn.isBoss === undefined));
+});
+
+test('COOP: onda 1 não spawna minotauro e não há mais onda de boss', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sistema._prepararFilaSpawn(20);
+    assert.ok(sistema.spawnQueue.every(spawn => spawn.tipo !== 'minotauro'));
+    assert.equal(sistema._ehOndaBoss, undefined);
+});
+
+test('COOP: onda 5 usa recompensa normal sem bônus de boss', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.ondaAtual = 5; coopEstado.almasTotais = 0');
+
+    sistema._finalizarOnda();
+    assert.equal(
+        sandbox.evaluate('coopEstado.almasTotais'),
+        sandbox.evaluate('COOP_CONFIG.almasBonusOnda')
+    );
+});
+
+test('COOP: P1 usa WASD+K/L e P2 usa setas', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+    p1.sprite.body.blocked.down = true;
+    p2.sprite.body.blocked.down = true;
+
+    scene.input.keys[KEY_CODES.A].isDown = true;
+    sistema._atualizarJogador(p1, 0, 16);
+    assert.equal(p1.sprite.body.velocity.x, -200);
+    assert.equal(p1.sprite.flipX, true);
+
+    scene.input.keys[KEY_CODES.A].isDown = false;
+    scene.input.keys[KEY_CODES.W]._justDown = true;
+    sistema._atualizarJogador(p1, 0, 16);
+    assert.equal(p1.sprite.body.velocity.y, -500);
+    assert.equal(p1.jumpCount, 1);
+
+    scene.input.keys[KEY_CODES.K]._justDown = true;
+    sistema._atualizarJogador(p1, 0, 16);
+    assert.equal(p1.isAttacking, true);
+
+    scene.input.keys[KEY_CODES.RIGHT].isDown = true;
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(p2.sprite.body.velocity.x, 200);
+    assert.equal(p2.sprite.flipX, false);
+
+    scene.input.keys[KEY_CODES.RIGHT].isDown = false;
+    scene.input.keys[KEY_CODES.UP]._justDown = true;
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(p2.sprite.body.velocity.y, -500);
+    assert.equal(p2.jumpCount, 1);
+
+    scene.input.keys[KEY_CODES.DOWN]._justDown = true;
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(p2.isDodging, true);
+});
+
+test('COOP: ataque aplica dano por tempo mesmo sem eventos de animação', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const inimigo = sistema._spawnInimigo('fantasma', false);
+    inimigo.x = 1050;
     inimigo.y = 560;
     inimigo.health = 100;
     inimigo.maxHealth = 100;
-    const mockBody = {
-        velocity: { x: 0, y: 0 },
-        setVelocityX: function(v) { this.velocity.x = v; },
-        setVelocityY: function(v) { this.velocity.y = v; },
-        setVelocity: function(x, y) { this.velocity.x = x; this.velocity.y = y; }
+    const jogador = sistema.players[0];
+    jogador.sprite.x = 1000;
+    jogador.sprite.y = 560;
+
+    sistema._executarAtaque(jogador, 0);
+    const esperado = 5 * 1000 / 14;
+    scene.time.callbacks
+        .filter(item => Math.abs(item.delay - esperado) < 0.0001)
+        .forEach(item => item.callback());
+
+    assert.equal(inimigo.health, 75);
+});
+
+test('COOP: inimigos não caem através do chão', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    scene.cameras.main.scrollX = sistema.players[0].sprite.x - 400;
+
+    const minotauro = sistema._spawnInimigo('minotauro', false);
+    assert.equal(minotauro.y, 587.5);
+    minotauro.x = sistema.players[0].sprite.x + 50;
+    minotauro.y = 900;
+    minotauro.body.velocity.y = 600;
+    sistema._atualizarInimigos(16);
+    assert.equal(minotauro.y, 587.5);
+    assert.equal(minotauro.body.velocity.y, 0);
+
+    const fantasma = sistema._spawnInimigo('fantasma', false);
+    fantasma.x = sistema.players[0].sprite.x + 50;
+    fantasma.y = 400;
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.y, 617.5);
+    assert.equal(fantasma.body.velocity.y, 0);
+});
+
+test('COOP: mouse do P2 ataca, defende, usa item e troca de arma', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+    p2.sprite.body.blocked.down = true;
+
+    definirMouse(scene, 0, true);
+    sistema._atualizarEstadoMouse();
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(p2.isAttacking, true);
+    assert.equal(p1.isAttacking, false);
+
+    p2.isAttacking = false;
+    p2.comboStep = 0;
+    soltarMouse(scene);
+    sistema._atualizarEstadoMouse();
+
+    definirMouse(scene, 2, true);
+    sistema._atualizarEstadoMouse();
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(p2.isDefending, true);
+
+    soltarMouse(scene);
+    sistema._atualizarEstadoMouse();
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(p2.isDefending, false);
+
+    sandbox.evaluate('coopEstado.inventarioLocal.cruz = 1; coopEstado.itemSelecionado.p2 = "cruz"');
+    p2.vida = 50;
+    definirMouse(scene, 1, true);
+    sistema._atualizarEstadoMouse();
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(p2.vida, 90);
+    assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 0);
+
+    soltarMouse(scene);
+    sistema._atualizarEstadoMouse();
+    sandbox.evaluate('coopEstado.inventarioLocal.agua_benta = 1; coopEstado.itemSelecionado.p2 = "espada"');
+    dispararInput(scene, 'wheel', null, null, 0, 120);
+    sistema._atualizarJogador(p2, 1, 16);
+    assert.equal(sandbox.evaluate('coopEstado.itemSelecionado.p2'), 'agua_benta');
+});
+
+test('COOP: botão meio do mouse não revive manualmente o parceiro', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const caido = sistema.players[0];
+    const p2 = sistema.players[1];
+    sistema._derrubarJogador(caido);
+    caido.sprite.x = 1000;
+    p2.sprite.x = 1000;
+
+    definirMouse(scene, 1, true);
+    sistema._atualizarEstadoMouse();
+    sistema._atualizarJogador(p2, 1, 16);
+
+    assert.equal(caido.vivo, false);
+    assert.equal(caido.revivendo, true);
+});
+
+test('COOP: botão meio continua consumindo item com parceiro caído', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const caido = sistema.players[0];
+    const p2 = sistema.players[1];
+    sandbox.evaluate('coopEstado.inventarioLocal.cruz = 1; coopEstado.itemSelecionado.p2 = "cruz"');
+    sistema._derrubarJogador(caido);
+    p2.vida = 50;
+
+    definirMouse(scene, 1, true);
+    sistema._atualizarEstadoMouse();
+    sistema._atualizarJogador(p2, 1, 16);
+
+    assert.equal(caido.vivo, false);
+    assert.equal(p2.vida, 90);
+    assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 0);
+});
+
+test('COOP: revive reativa corpo, reposiciona e limpa estado de combate', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    let revives = 0;
+    const sistema = criarSistema(sandbox, scene, { onPlayerRevive: () => revives++ });
+    sistema.init();
+
+    const caido = sistema.players[0];
+    sistema._derrubarJogador(caido);
+    Object.assign(caido, {
+        isAttacking: true,
+        isDodging: true,
+        isDefending: true,
+        comboStep: 3,
+        jumpCount: 2,
+        counterWindow: 9999,
+        counterAttackAte: 9999,
+        stamina: 0
+    });
+    sistema.cameraTarget = { x: 1000, y: 560 };
+
+    sistema._reviverJogador(0);
+
+    assert.equal(caido.sprite.body.enable, true);
+    assert.equal(caido.sprite.x, 950);
+    assert.equal(caido.sprite.y, 600);
+    assert.equal(caido.vida, 100);
+    assert.equal(caido.isAttacking, false);
+    assert.equal(caido.isDodging, false);
+    assert.equal(caido.isDefending, false);
+    assert.equal(caido.comboStep, 0);
+    assert.equal(caido.jumpCount, 0);
+    assert.equal(caido.stamina, 30);
+    assert.equal(revives, 1);
+
+    sistema._reviverJogador(0);
+    assert.equal(revives, 1);
+});
+
+test('COOP: game over dispara callback uma única vez', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    let gameOvers = 0;
+    const sistema = criarSistema(sandbox, scene, { onGameOver: () => gameOvers++ });
+    sistema.init();
+
+    sistema._gameOver();
+    sistema._gameOver();
+
+    assert.equal(gameOvers, 1);
+    assert.equal(sandbox.evaluate('coopEstado.jogoFinalizado'), true);
+});
+
+test('COOP: game over libera hit-stop e retoma a física', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sistema._aplicarHitStop(50);
+    assert.equal(scene.physics.pausas, 1);
+
+    sistema._gameOver();
+
+    assert.ok(scene.physics.retomadas >= 1);
+    assert.equal(sistema.hitstopAtivo, false);
+});
+
+test('COOP: inimigo fora da câmera continua preso ao chão', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    scene.cameras.main.scrollX = 5000;
+    const minotauro = sistema._spawnInimigo('minotauro', false);
+    minotauro.x = 1000;
+    minotauro.y = 900;
+    minotauro.body.velocity.y = 600;
+
+    sistema._atualizarInimigos(16);
+
+    assert.equal(minotauro.y, 587.5);
+    assert.equal(minotauro.body.velocity.y, 0);
+});
+
+test('COOP: getEstado espelha o estado vivo dos jogadores', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sistema._derrubarJogador(sistema.players[0]);
+
+    const estado = sistema.getEstado();
+    assert.equal(estado.jogadores[0].vivo, false);
+    assert.equal(estado.jogadores[1].vivo, true);
+    assert.equal(estado.vidaCompartilhada, undefined);
+    assert.equal(estado.vidaMaximaCompartilhada, undefined);
+});
+
+test('COOP: loja aceita clique esquerdo do mouse do P2', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 200');
+    sistema._abrirShop();
+
+    definirMouse(scene, 0, true);
+    sistema._atualizarEstadoMouse();
+    sistema._atualizarShop(16);
+
+    assert.equal(sandbox.evaluate('coopEstado.shopNiveis.vidaMaxima'), 1);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 150);
+});
+
+test('COOP: textos da loja são brancos e sem contorno após atualizar seleção', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.almasTotais = 200');
+
+    sistema._abrirShop();
+    sistema._atualizarShopSelecao();
+
+    const textos = scene.add.textos;
+    assert.ok(textos.length >= 10);
+    textos.forEach(texto => {
+        assert.equal(texto.estilo.fill, '#ffffff');
+        assert.equal(texto.estilo.stroke, '#ffffff');
+        assert.equal(texto.estilo.strokeThickness, 0);
+    });
+});
+
+test('COOP: upgrade de vida da loja vale para os dois players', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sistema.players[0].vida = 60;
+    sistema.players[1].vida = 90;
+    sistema._aplicarShopBonus('vidaMaxima', 1);
+
+    assert.equal(sistema.players[0].vidaMaxima, 120);
+    assert.equal(sistema.players[1].vidaMaxima, 120);
+    assert.equal(sistema.players[0].vida, 80);
+    assert.equal(sistema.players[1].vida, 110);
+});
+
+test('COOP: knockback do jogador para fantasma sobrevive à IA', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const fantasma = sistema._spawnInimigo('fantasma', false);
+    fantasma.x = 1050;
+    fantasma.y = 617.5;
+    fantasma.health = 100;
+    fantasma.maxHealth = 100;
+    sistema.players[0].sprite.x = 1000;
+
+    sistema._aplicarDanoInimigo(fantasma, 25, sistema.players[0]);
+    assert.equal(fantasma.body.velocity.x, 160);
+    assert.equal(fantasma.isKnockedBack, true);
+
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.body.velocity.x, 160);
+
+    cristalizarDelta(sistema, 180);
+    fantasma.x = 1400;
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.isKnockedBack, false);
+    assert.ok(fantasma.body.velocity.x < 0);
+});
+
+test('COOP: fantasma não empurra o player ao causar dano', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const jogador = sistema.players[0];
+    jogador.sprite.body.setVelocity(0, 0);
+    sistema._aplicarDanoJogador(jogador, 12, { x: 1100, y: 600 });
+
+    assert.equal(jogador.vida, 88);
+    assert.deepEqual(jogador.sprite.body.velocity, { x: 0, y: 0 });
+});
+
+test('COOP: HUD recebe vidas e máximos por player', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const chamadas = [];
+    const hud = {
+        atualizarVidaP1: (vida, maxima) => chamadas.push(['vida1', vida, maxima]),
+        atualizarVidaP2: (vida, maxima) => chamadas.push(['vida2', vida, maxima]),
+        atualizarVidasRestantes: (p1, p2) => chamadas.push(['vidas', p1, p2])
     };
-    inimigo.body = mockBody;
-    inimigo.active = true;
-    inimigo.isDying = false;
-    
-    // Posiciona jogador próximo
-    system.players[0].sprite.x = 1000;
-    system.players[0].sprite.y = 560;
-    system.players[0].sprite.active = true;
-    
-    // Registra ataque no alcance
-    system.registrarAtaqueJogador(0, 50, { x: 1000, y: 560, width: 200, height: 100 });
-    
-    assert.ok(inimigo.health < 100);
-});
+    const sistema = criarSistema(sandbox, scene, { hud });
+    sistema.init();
 
-test('COOP: _aplicarDanoJogador reduz vida e aplica knockback', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    const player = system.players[0];
-    player.vida = 200;
-    const mockBody = { 
-        velocity: { x: 0, y: 0 }, 
-        setVelocityX: function(v) { this.velocity.x = v; }, 
-        setVelocityY: function(v) { this.velocity.y = v; } 
-    };
-    player.sprite.body = mockBody;
-    
-    const inimigo = { x: 900, y: 560, damage: 20 };
-    
-    system._aplicarDanoJogador(player, 20, inimigo);
-    
-    assert.equal(player.vida, 180);
-    assert.ok(player.sprite.body.velocity.x !== 0);
-});
+    sistema.players[0].vida = 70;
+    sistema.players[1].vida = 45;
+    sistema._atualizarHUD();
 
-test('COOP: _aplicarDanoJogador não dano se esquivando', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    const player = system.players[0];
-    player.vida = 200;
-    player.isDodging = true;
-    player.sprite.body = { velocity: { x: 0, y: 0 }, setVelocityX: () => {}, setVelocityY: () => {} };
-    
-    const inimigo = { x: 900, y: 560, damage: 20 };
-    
-    system._aplicarDanoJogador(player, 20, inimigo);
-    
-    assert.equal(player.vida, 200); // Sem dano
-});
-
-test('COOP: _aplicarDanoJogador bloqueia dano se defendendo', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    const player = system.players[0];
-    player.vida = 200;
-    player.stamina = 100;
-    player.isDefending = true;
-    player.sprite.body = { velocity: { x: 0, y: 0 }, setVelocityX: () => {}, setVelocityY: () => {} };
-    
-    const inimigo = { x: 900, y: 560, damage: 20 };
-    
-    system._aplicarDanoJogador(player, 20, inimigo);
-    
-    assert.equal(player.vida, 200); // Sem dano
-    assert.ok(player.stamina < 100); // Gastou stamina
-});
-
-test('COOP: _derrubarJogador marca como morto e inicia revive', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    const player = system.players[0];
-    player.vida = 10;
-    player.sprite.body = { velocity: { x: 0, y: 0 }, setVelocityX: () => {}, setVelocityY: () => {}, setVelocity: () => {}, enable: true };
-    player.sprite.active = true;
-    
-    const inimigo = { x: 900, y: 560, damage: 20 };
-    
-    system._aplicarDanoJogador(player, 20, inimigo);
-    
-    assert.equal(player.vivo, false);
-    assert.equal(player.vida, 0);
-    assert.equal(player.revivendo, true);
-    assert.ok(player.reviveText);
-});
-
-test('COOP: _reviverJogador restaura vida e posição', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    const player = system.players[0];
-    player.vivo = false;
-    player.vida = 0;
-    player.revivendo = true;
-    player.reviveText = { destroy: () => {} };
-    player.reviveUpdateTimer = { destroy: () => {} };
-    player.sprite.active = true;
-    player.sprite.body = { enable: false };
-    
-    system._reviverJogador(0, false);
-    
-    assert.equal(player.vivo, true);
-    assert.ok(player.vida > 0);
-    assert.equal(player.revivendo, false);
-    assert.equal(player.sprite.body.enable, true);
-});
-
-test('COOP: tentarReviveManual revive jogador caído sem custo de almas', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    // Derrota player 1
-    const p1 = system.players[0];
-    p1.vivo = false;
-    p1.vida = 0;
-    p1.revivendo = true;
-    p1.reviveText = { destroy: () => {} };
-    p1.reviveUpdateTimer = { destroy: () => {} };
-    p1.sprite.active = true;
-    p1.sprite.body = { enable: false };
-    
-    // Player 2 tenta reviver
-    const almasAntes = sandbox.evaluate('coopEstado.almasTotais');
-    system.tentarReviveManual(1);
-    
-    assert.equal(p1.vivo, true);
-    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), almasAntes); // Sem custo
-});
-
-test('COOP: _gameOver finaliza jogo e chama callback', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    let gameOverCalled = false;
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene, {
-        onGameOver: (ondas, almas) => { gameOverCalled = true; }
-    });
-    system.init();
-    
-    // Primeiro jogador cai
-    system._derrubarJogador(system.players[0]);
-    
-    // Segundo jogador cai - deve disparar game over imediato
-    system._derrubarJogador(system.players[1]);
-    
-    const estado = sandbox.evaluate('coopEstado');
-    assert.equal(estado.jogoFinalizado, true);
-    assert.equal(estado.vitoria, false);
-    assert.ok(gameOverCalled);
-});
-
-test('COOP: _atualizarCameraTarget posiciona no centro dos jogadores vivos', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    system.players[0].sprite.x = 1000;
-    system.players[0].sprite.y = 500;
-    system.players[0].vivo = true;
-    system.players[0].sprite.active = true;
-    
-    system.players[1].sprite.x = 2000;
-    system.players[1].sprite.y = 600;
-    system.players[1].vivo = true;
-    system.players[1].sprite.active = true;
-    
-    system._atualizarCameraTarget();
-    
-    assert.equal(system.cameraTarget.x, 1500);
-    assert.equal(system.cameraTarget.y, 550);
-});
-
-test('COOP: _atualizarCameraTarget segue jogador único se só um vivo', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    system.players[0].sprite.x = 1000;
-    system.players[0].sprite.y = 500;
-    system.players[0].vivo = true;
-    system.players[0].sprite.active = true;
-    
-    system.players[1].vivo = false;
-    
-    system._atualizarCameraTarget();
-    
-    assert.equal(system.cameraTarget.x, 1000);
-    assert.equal(system.cameraTarget.y, 500);
-});
-
-test('COOP: destruir() limpa recursos corretamente', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    system.destruir();
-    
-    const estado = sandbox.evaluate('coopEstado');
-    assert.equal(estado.ativo, false);
-    assert.equal(system.isInitialized, false);
-    assert.equal(system.players.length, 2); // Array mantido mas limpo
-});
-
-test('COOP: Power-up de dano aumenta dano temporariamente', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    const player = system.players[0];
-    const danoBase = player.danoBase;
-    
-    system._coletarPowerUp(player, 'damage_boost');
-    
-    assert.ok(player.danoBase > danoBase);
-});
-
-test('COOP: Onda de boss a cada 5 ondas tem minotauro maior', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    sandbox.set('__fakeBody', {
-        velocity: { x: 0, y: 0 },
-        setVelocity: () => {},
-        setVelocityX: () => {},
-        setVelocityY: () => {},
-        setAllowGravity: () => {},
-        setImmovable: () => {},
-        setCollideWorldBounds: () => {},
-        setSize: () => {},
-        setOffset: () => {},
-        setBounce: () => {},
-        blocked: { down: true },
-        enable: true,
-        checkCollision: { none: false },
-        allowGravity: true
-    });
-    
-    // Força onda 5 (boss wave)
-    sandbox.evaluate('coopEstado.ondaAtual = 5; coopEstado.faseDificuldade = 1');
-    
-    system.iniciarProximaOnda();
-    
-    const estado = sandbox.evaluate('coopEstado');
-    assert.equal(estado.ondaAtual, 5);
-    assert.ok(estado.inimigosParaSpawnar > 0);
-    // Primeiro da fila inicial deve ser boss minotauro (verifica _initialSpawnQueue pois _processarFilaSpawn consome a fila)
-    assert.equal(system._initialSpawnQueue[0].tipo, 'minotauro');
-    assert.equal(system._initialSpawnQueue[0].isBoss, true);
-});
-
-test('COOP: Spawn de inimigos respeita limite de vivos simultâneos', () => {
-    const sandbox = setupCoopSandbox();
-    const scene = createMockScene(sandbox);
-    sandbox.set('__fakeScene', scene);
-    
-    const CoopSurvivalSystem = sandbox.get('CoopSurvivalSystem');
-    const system = new CoopSurvivalSystem(scene);
-    system.init();
-    
-    sandbox.set('__fakeBody', {
-        velocity: { x: 0, y: 0 },
-        setVelocity: () => {},
-        setVelocityX: () => {},
-        setVelocityY: () => {},
-        setAllowGravity: () => {},
-        setImmovable: () => {},
-        setCollideWorldBounds: () => {},
-        setSize: () => {},
-        setOffset: () => {},
-        setBounce: () => {},
-        blocked: { down: true },
-        enable: true,
-        checkCollision: { none: false },
-        allowGravity: true
-    });
-    
-    sandbox.evaluate('coopEstado.ondaAtual = 1; coopEstado.faseDificuldade = 1');
-    system.iniciarProximaOnda();
-    
-    const estado = sandbox.evaluate('coopEstado');
-    assert.ok(estado.inimigosParaSpawnar > 0);
-    // Verifica que a configuração de limite existe
-    const config = sandbox.evaluate('COOP_CONFIG');
-    assert.equal(config.maxInimigosVivos, 12);
-});
-
-test('COOP: Velocidade global reduzida em 50%', () => {
-    const sandbox = setupCoopSandbox();
-    const config = sandbox.evaluate('COOP_CONFIG');
-    
-    assert.equal(config.globalSpeedReduction, 0.5);
-});
-
-test('COOP: Arqueiro tem configuração de ataque à distância', () => {
-    const sandbox = setupCoopSandbox();
-    const config = sandbox.evaluate('COOP_CONFIG');
-    
-    assert.ok(config.arqueiro);
-    assert.equal(config.arqueiro.attackRange, 350);
-    assert.ok(config.arqueiro.projectileKey);
-    assert.ok(config.arqueiro.projectileSpeed);
-});
-
-test('COOP: Configuração de spawn fora da tela', () => {
-    const sandbox = setupCoopSandbox();
-    const config = sandbox.evaluate('COOP_CONFIG');
-    
-    assert.equal(config.spawnMargemForaTelaMin, 600);
-    assert.equal(config.spawnMargemForaTelaMax, 900);
-});
-
-test('COOP: Contagem regressiva entre ondas configurada', () => {
-    const sandbox = setupCoopSandbox();
-    const config = sandbox.evaluate('COOP_CONFIG');
-    
-    assert.equal(config.pauseEntreOndasMs, 8000);
-});
-
-test('COOP: Tipos de inimigos com pesos configurados', () => {
-    const sandbox = setupCoopSandbox();
-    const config = sandbox.evaluate('COOP_CONFIG');
-    
-    assert.ok(config.tipoPesos.fantasma > 0);
-    assert.ok(config.tipoPesos.minotauro > 0);
-    assert.ok(config.tipoPesos.arqueiro > 0);
-    assert.equal(config.tipoPesos.fantasma + config.tipoPesos.minotauro + config.tipoPesos.arqueiro, 100);
+    assert.deepEqual(chamadas, [
+        ['vida1', 70, 100],
+        ['vida2', 45, 100],
+        ['vidas', 3, 3]
+    ]);
 });

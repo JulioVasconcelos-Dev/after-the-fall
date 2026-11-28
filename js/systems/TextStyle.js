@@ -5,9 +5,10 @@
  * 
  * Todas as chamadas de criação de texto devem usar as funções deste módulo
  * para garantir consistência visual: fill branco (#FFFFFF), stroke preto 1px,
- * fonte Courier New bold.
- * 
- * Exceções permitidas (cores de estado):
+ * fonte Courier New bold. No modo cooperativo o texto é simples: branco,
+ * sem contorno e sem negrito (TEXT_STYLE.COOP / estiloTextoCoop).
+ *
+ * Exceções permitidas fora do modo cooperativo (cores de estado):
  * - VIVO: #55FF55 (verde vibrante)
  * - CAÍDO: #FF5555 (vermelho vibrante)
  * - ALERTA/DESTAQUE: conforme necessário (ouro, ciano, etc.)
@@ -22,6 +23,14 @@ const TEXT_STYLE = {
         fill: '#FFFFFF',
         stroke: '#000000',
         strokeThickness: 1
+    },
+
+    // Modo cooperativo: texto branco simples, sem contorno e sem negrito
+    COOP: {
+        fontStyle: 'normal',
+        fill: '#ffffff',
+        stroke: '#ffffff',
+        strokeThickness: 0
     },
     
     // Cores de estado (exceções à regra do fill branco)
@@ -57,6 +66,14 @@ const TEXT_STYLE = {
  */
 function createTextStyle(overrides = {}) {
     return { ...TEXT_STYLE.BASE, ...overrides };
+}
+
+/**
+ * Aplica o estilo de texto do modo cooperativo: branco, sem contorno e sem negrito.
+ * As sobrescritas do chamador vêm primeiro; o estilo coop prevalece.
+ */
+function estiloTextoCoop(options = {}) {
+    return { ...options, ...TEXT_STYLE.COOP };
 }
 
 /**
@@ -141,7 +158,7 @@ function drawStatusText(scene, x, y, text, options = {}) {
         'ALERTA': TEXT_STYLE.STATUS.ALERTA
     };
     
-    const fill = statusColors[text.toUpperCase()] ?? options.fill ?? TEXT_STYLE.BASE.fill;
+    const fill = options.fill ?? statusColors[text.toUpperCase()] ?? TEXT_STYLE.BASE.fill;
     
     return drawHUDText(scene, x, y, text, {
         ...options,
@@ -207,7 +224,7 @@ function drawHighlightLabel(scene, x, y, text, options = {}) {
     return drawText(scene, x, y, text, {
         ...options,
         fontSize: options.fontSize ?? TEXT_STYLE.SIZE.NORMAL,
-        fill: TEXT_STYLE.BASE.fill,
+        fill: options.fill ?? TEXT_STYLE.BASE.fill,
         depth: options.depth ?? 5000,
         origin: options.origin ?? [0.5, 0.5]
     });
@@ -232,7 +249,7 @@ function drawDebugText(scene, x, y, text, options = {}) {
     return drawText(scene, x, y, text, {
         ...options,
         fontSize: options.fontSize ?? TEXT_STYLE.SIZE.SMALL,
-        fill: TEXT_STYLE.STATUS.DEBUG,
+        fill: options.fill ?? TEXT_STYLE.STATUS.DEBUG,
         depth: options.depth ?? 2000,
         origin: options.origin ?? [0, 0],
         scrollFactor: 0
@@ -272,6 +289,7 @@ if (typeof window !== 'undefined') {
     window.TextStyle = {
         TEXT_STYLE,
         createTextStyle,
+        estiloTextoCoop,
         drawText,
         drawHUDText,
         drawBarText,
@@ -293,6 +311,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         TEXT_STYLE,
         createTextStyle,
+        estiloTextoCoop,
         drawText,
         drawHUDText,
         drawBarText,

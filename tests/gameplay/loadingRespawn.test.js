@@ -227,3 +227,21 @@ test('Respawn: inicio do respawn toca morte e trava dano', () => {
     assert.equal(sandbox.evaluate('playerCanTakeDamage'), false);
     assert.equal(player.anims.currentAnim.key, 'morte');
 });
+
+test('Respawn: campanha não respawn enquanto o coop está ativo', () => {
+    const sandbox = createGameSandbox();
+    const player = createFakeSprite();
+    sandbox.set('player', player);
+    sandbox.evaluate(`
+        coopEstado.ativo = true;
+        playerHealth = 12;
+        SaveManager.estadoAtual.checkpoint = { x: 123, y: 456 };
+        game.scene.getScene = () => null;
+        respawnPlayer();
+        executarLogicaDeRespawnReal();
+    `);
+
+    assert.equal(sandbox.evaluate('playerHealth'), 12);
+    assert.notEqual(player.x, 123);
+    assert.notEqual(player.y, 456);
+});

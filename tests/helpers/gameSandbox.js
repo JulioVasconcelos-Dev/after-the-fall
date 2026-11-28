@@ -8,6 +8,7 @@ function createGameSandbox(options = {}) {
         'js/systems/SaveManager.js',
         'js/systems/InventarioManager.js',
         'js/systems/SettingsManager.js',
+        'js/systems/TextStyle.js',
         'js/systems/CoopSurvivalSystem.js',
         'js/scenes/CoopSurvivalScene.js',
         'js/scenes/CoopPauseScene.js'

@@ -16,7 +16,6 @@ class CoopSurvivalScene extends Phaser.Scene {
         // Listener para erros de carregamento (ex: texturas muito grandes para WebGL)
         this.load.on('loaderror', (file) => {
             if (file.key === 'nuvens') {
-                console.warn('[CoopSurvivalScene] Falha ao carregar nuvens.png (muito grande para WebGL?), usando fallback procedural');
                 this._nuvensLoadFailed = true;
             }
         });
@@ -104,15 +103,27 @@ class CoopSurvivalScene extends Phaser.Scene {
             this.load.image("fantasma4", "../assets/sprites/fantasma4.png");
         }
         
-        // Som de vento (música de combate)
+        // Arqueiro: variantes de fantasma, sem reutilizar arte de boss
+        if (!this.textures.exists('arqueiro_idle')) {
+            this.load.image("arqueiro_idle", "../assets/sprites/fantasma3.png");
+        }
+        if (!this.textures.exists('arqueiro_attack')) {
+            this.load.image("arqueiro_attack", "../assets/sprites/fantasma4.png");
+        }
+
         if (!this.cache.audio.exists('som_vento')) {
             this.load.audio("som_vento", "../assets/sounds/vento.mp3");
+        }
+        if (!this.cache.audio.exists('sfx_espada')) {
+            this.load.audio("sfx_espada", "../assets/sounds/sword.mp3");
+        }
+        if (!this.cache.audio.exists('sfx_revive')) {
+            this.load.audio("sfx_revive", "../assets/sounds/swip.mp3");
         }
     }
     
     create() {
         this._criarAnimacoes();
-        console.log('[CoopSurvivalScene] Iniciando modo cooperativo...');
         
         // Para música da fase anterior
         if (this.ventoAmbiente) {
@@ -125,36 +136,44 @@ class CoopSurvivalScene extends Phaser.Scene {
             AudioManager.registerPhaserSound(this.musicaCombate, 'music', 0.08);
         }
         this.musicaCombate.play();
+
+        this.soundsCoop = {
+            sfx_espada: this.sound.add('sfx_espada', { volume: 0.5 }),
+            sfx_revive: this.sound.add('sfx_revive', { volume: 0.4 })
+        };
+        if (typeof AudioManager !== 'undefined' && AudioManager.registerPhaserSound) {
+            AudioManager.registerPhaserSound(this.soundsCoop.sfx_espada, 'sfx', 0.5);
+            AudioManager.registerPhaserSound(this.soundsCoop.sfx_revive, 'sfx', 0.4);
+        }
         
         // Configura mundo
         this.physics.world.setBounds(0, 0, COOP_CONFIG.mapaLargura, 720);
         this.cameras.main.setBounds(0, 0, COOP_CONFIG.mapaLargura, 720);
         
         // ── Novo Sistema Unificado de Chão e Background ──────────────
-        try {
+        if (typeof GroundBackgroundSystem !== 'undefined' && GroundBackgroundSystem.createGroundBackground) {
             this.groundBgSystem = GroundBackgroundSystem.createGroundBackground(this, {
                 mapWidth: COOP_CONFIG.mapaLargura,
                 mapHeight: 720,
-                groundLineY: 700
+                groundLineY: COOP_CONFIG.groundLineY
             });
             this.ground = this.groundBgSystem.elements.groundBody;
-        } catch (e) {
-            console.error('[CoopSurvivalScene] Falha ao criar GroundBackgroundSystem:', e);
-            // Fallback: chão simples para não quebrar o jogo
-            this.ground = this.add.rectangle(COOP_CONFIG.mapaLargura / 2, 680, COOP_CONFIG.mapaLargura, 80, 0x1a1a2e, 0);
-            this.physics.add.existing(this.ground, true);
-            this.groundBgSystem = null;
         }
-        
-        // Ajuste de escala responsiva para caber no monitor
+        if (!this.ground) {
+            this.ground = this.add.rectangle(COOP_CONFIG.mapaLargura / 2, COOP_CONFIG.groundLineY,
+                COOP_CONFIG.mapaLargura, 80, 0x0a0806, 1);
+            this.physics.add.existing(this.ground, true);
+        }
+
         if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
             window.GroundBackgroundSystem.setupResponsiveScale(this.game);
         }
-        this.scale.on('resize', () => {
+        this._onResize = () => {
             if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
                 window.GroundBackgroundSystem.setupResponsiveScale(this.game);
             }
-        });
+        };
+        if (this.scale && this.scale.on) this.scale.on('resize', this._onResize);
         
         // Inicializa sistema coop
         this.coopSystem = new CoopSurvivalSystem(this, {
@@ -187,7 +206,8 @@ class CoopSurvivalScene extends Phaser.Scene {
         
         // Cria HUD do coop
         this._criarHUDCoop();
-        
+        if (this.events && this.events.once) this.events.once('shutdown', this.shutdown, this);
+
         // Teclas globais
         this._setupGlobalKeys();
         
@@ -196,6 +216,7 @@ class CoopSurvivalScene extends Phaser.Scene {
         
         // Flag para evitar múltiplos game over
         this._gameOverTratado = false;
+        this._reinicioAgendado = false;
     }
     
     _criarBackground() {
@@ -292,11 +313,12 @@ class CoopSurvivalScene extends Phaser.Scene {
         this._desenharNevoaProcedural();
         
         // Atualiza névoa procedural ao rolar a câmera
-        this.cameras.main.on('cameraupdate', () => {
+        this._onCameraUpdate = () => {
             if (this.nevoa && this.nevoa.clear) {
                 this._desenharNevoaProcedural();
             }
-        });
+        };
+        this.cameras.main.on('cameraupdate', this._onCameraUpdate);
         
         // === CAMADA 7: Partículas de ambiente (parallax 1.0) ===
         // Já criadas em _criarParticulasAmbiente()
@@ -456,119 +478,34 @@ class CoopSurvivalScene extends Phaser.Scene {
     }
     
     _criarAnimacoes() {
-        // Animações do player (iguais à CenaJogo)
-        this.anims.create({
-            key: "idle",
-            frames: this.anims.generateFrameNumbers("player_idle", { start: 0, end: 5 }),
-            frameRate: 6,
-            repeat: -1
+        const criar = (config) => {
+            if (!this.anims || this.anims.exists(config.key)) return;
+            this.anims.create(config);
+        };
+        const spritesheet = (key, texture, start, end, frameRate, repeat = 0) => criar({
+            key,
+            frames: this.anims.generateFrameNumbers(texture, { start, end }),
+            frameRate,
+            repeat
         });
-        
-        this.anims.create({
-            key: "walk",
-            frames: this.anims.generateFrameNumbers("player_walk", { start: 0, end: 3 }),
-            frameRate: 8,
-            repeat: -1
-        });
-        
-        this.anims.create({
-            key: "run",
-            frames: this.anims.generateFrameNumbers("player_run", { start: 0, end: 9 }),
-            frameRate: 14,
-            repeat: -1
-        });
-        
-        this.anims.create({
-            key: "jump_subindo",
-            frames: this.anims.generateFrameNumbers("player_jump", { start: 0, end: 3 }),
-            frameRate: 12,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "jump_caindo",
-            frames: this.anims.generateFrameNumbers("player_jump", { start: 4, end: 7 }),
-            frameRate: 10,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "jump2_subindo",
-            frames: this.anims.generateFrameNumbers("player_jump2", { start: 0, end: 4 }),
-            frameRate: 14,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "jump2_caindo",
-            frames: this.anims.generateFrameNumbers("player_jump2", { start: 5, end: 8 }),
-            frameRate: 10,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "morte",
-            frames: this.anims.generateFrameNumbers("player_morte", { start: 0, end: 4 }),
-            frameRate: 3,
-            repeat: 0
-        });
-        
-        // Animações de ataque (usadas pelo CoopSurvivalSystem)
-        this.anims.create({
-            key: "ataque1",
-            frames: this.anims.generateFrameNumbers("player_ataque1", { start: 0, end: 5 }),
-            frameRate: 12,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "ataque2",
-            frames: this.anims.generateFrameNumbers("player_ataque2", { start: 0, end: 5 }),
-            frameRate: 12,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "ataque3",
-            frames: this.anims.generateFrameNumbers("player_ataque3", { start: 0, end: 7 }),
-            frameRate: 14,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "defesa_hold",
-            frames: this.anims.generateFrameNumbers("player_defesa", { start: 0, end: 3 }),
-            frameRate: 10,
-            repeat: 0
-        });
-        
-        this.anims.create({
-            key: "defesa_release",
-            frames: this.anims.generateFrameNumbers("player_defesa", { start: 4, end: 7 }),
-            frameRate: 10,
-            repeat: 0
-        });
-        
-        if (!this.anims.exists("jogar_agua_benta")) {
-            this.anims.create({
-                key: "jogar_agua_benta",
-                frames: this.anims.generateFrameNumbers("player_jogando_agua_benta", { start: 0, end: 5 }),
-                frameRate: 12,
-                repeat: 0
-            });
-        }
-        
-        if (!this.anims.exists("agua_benta_voo")) {
-            this.anims.create({
-                key: "agua_benta_voo",
-                frames: this.anims.generateFrameNumbers("aguabentajogada", { start: 0, end: 7 }),
-                frameRate: 14,
-                repeat: -1
-            });
-        }
-        
-        // Animações dos inimigos (fantasmas - usam imagens individuais)
-        this.anims.create({
+
+        spritesheet("idle", "player_idle", 0, 5, 6, -1);
+        spritesheet("walk", "player_walk", 0, 3, 8, -1);
+        spritesheet("run", "player_run", 0, 9, 14, -1);
+        spritesheet("jump_subindo", "player_jump", 0, 3, 12);
+        spritesheet("jump_caindo", "player_jump", 4, 7, 10);
+        spritesheet("jump2_subindo", "player_jump2", 0, 4, 14);
+        spritesheet("jump2_caindo", "player_jump2", 5, 8, 10);
+        spritesheet("morte", "player_morte", 0, 4, 3);
+        spritesheet("ataque1", "player_ataque1", 0, 10, 14);
+        spritesheet("ataque2", "player_ataque2", 0, 8, 18);
+        spritesheet("ataque3", "player_ataque3", 0, 12, 12);
+        spritesheet("defesa_hold", "player_defesa", 0, 3, 10);
+        spritesheet("defesa_release", "player_defesa", 4, 7, 10);
+        spritesheet("jogar_agua_benta", "player_jogando_agua_benta", 0, 5, 12);
+        spritesheet("agua_benta_voo", "aguabentajogada", 0, 7, 14, -1);
+
+        criar({
             key: "fantasma_andar",
             frames: [
                 { key: "fantasma1" }, { key: "fantasma2" },
@@ -577,481 +514,209 @@ class CoopSurvivalScene extends Phaser.Scene {
             frameRate: 3,
             repeat: -1
         });
-        
-        this.anims.create({
+        criar({
             key: "fantasma_ataque",
             frames: [{ key: "fantasma4" }, { key: "fantasma3" }, { key: "fantasma4" }],
             frameRate: 6,
             repeat: 0
         });
-        
-        this.anims.create({
+        criar({
             key: "fantasma_hit",
             frames: [{ key: "fantasma4" }],
             frameRate: 1,
             repeat: 0
         });
-        
-        // Animações do Minotauro
-        this.anims.create({
-            key: "minotauro_idle_anim",
-            frames: this.anims.generateFrameNumbers("minotauro_idle", { start: 0, end: 9 }),
-            frameRate: 6,
+
+        spritesheet("minotauro_idle_anim", "minotauro_idle", 0, 9, 6, -1);
+        spritesheet("minotauro_walk_anim", "minotauro_walk", 0, 11, 6, -1);
+        spritesheet("minotauro_attack_anim", "minotauro_attack", 0, 4, 4);
+        spritesheet("minotauro_dead_anim", "minotauro_dead", 0, 4, 4);
+
+        criar({
+            key: "arqueiro_idle",
+            frames: [{ key: "arqueiro_idle" }],
+            frameRate: 1,
             repeat: -1
         });
-        
-        this.anims.create({
-            key: "minotauro_walk_anim",
-            frames: this.anims.generateFrameNumbers("minotauro_walk", { start: 0, end: 11 }),
-            frameRate: 6,
+        criar({
+            key: "arqueiro_walk",
+            frames: [{ key: "arqueiro_idle" }],
+            frameRate: 4,
             repeat: -1
         });
-        
-        this.anims.create({
-            key: "minotauro_attack_anim",
-            frames: this.anims.generateFrameNumbers("minotauro_attack", { start: 0, end: 4 }),
-            frameRate: 8,
+        criar({
+            key: "arqueiro_attack",
+            frames: [{ key: "arqueiro_attack" }],
+            frameRate: 2,
             repeat: 0
         });
-        
-        this.anims.create({
-            key: "minotauro_dead_anim",
-            frames: this.anims.generateFrameNumbers("minotauro_dead", { start: 0, end: 4 }),
-            frameRate: 4,
+        criar({
+            key: "arqueiro_dead",
+            frames: [{ key: "arqueiro_attack" }],
+            frameRate: 1,
             repeat: 0
         });
     }
     
     _criarParticulasAmbiente() {
-        // Referência para uso no sistema de combate
         this.fx_poeira_particles = true;
-        
-        // Camada 1: Cinzas lentas (fundo)
-        this.cinzasEmitter = this.add.particles(0, 0, 'fx_poeira', {
-            x: { min: 0, max: COOP_CONFIG.mapaLargura },
-            y: { min: 0, max: 720 },
-            lifespan: { min: 12000, max: 20000 },
-            speedX: { min: -10, max: 10 },
-            speedY: { min: -20, max: -3 },
-            scale: { start: 0.2, end: 0 },
-            alpha: { start: 0.2, end: 0 },
-            quantity: 1,
-            frequency: 600,
-            blendMode: 'ADD',
-            tint: [0x444466, 0x555577, 0x666688]
-        });
-        this.cinzasEmitter.setDepth(-30);
-        
-        // Camada 2: Partículas médias
-        this.cinzasEmitter2 = this.add.particles(0, 0, 'fx_poeira', {
-            x: { min: 0, max: COOP_CONFIG.mapaLargura },
-            y: { min: 200, max: 600 },
-            lifespan: { min: 6000, max: 10000 },
-            speedX: { min: -30, max: 30 },
-            speedY: { min: -40, max: -10 },
-            scale: { start: 0.4, end: 0 },
-            alpha: { start: 0.4, end: 0 },
-            quantity: 1,
-            frequency: 1000,
-            blendMode: 'ADD',
-            tint: [0x6688aa, 0x7799bb, 0x88aacc]
-        });
-        this.cinzasEmitter2.setDepth(-20);
-        
-        // Camada 3: Embers brilhantes (mais raro)
-        this.embersEmitter = this.add.particles(0, 0, 'fx_poeira', {
-            x: { min: 0, max: COOP_CONFIG.mapaLargura },
-            y: { min: 400, max: 680 },
-            lifespan: { min: 3000, max: 6000 },
-            speedX: { min: -50, max: 50 },
-            speedY: { min: -80, max: -30 },
-            scale: { start: 0.6, end: 0 },
-            alpha: { start: 0.8, end: 0 },
-            quantity: 1,
-            frequency: 2000,
-            blendMode: 'ADD',
-            tint: [0xffaa44, 0xffcc66, 0xffee88]
-        });
-        this.embersEmitter.setDepth(-10);
+
+        const w = this.cameras.main.width;
+        const h = this.cameras.main.height;
+        const criarEmissor = (yMin, yMax, frequencia, tamanho, alpha, tint, depth) => {
+            const emissor = this.add.particles(0, 0, 'fx_poeira', {
+                x: { min: 0, max: w },
+                y: { min: yMin, max: yMax },
+                lifespan: { min: 5000, max: 10000 },
+                speedX: { min: -20, max: 20 },
+                speedY: { min: -30, max: -5 },
+                scale: { start: tamanho, end: 0 },
+                alpha: { start: alpha, end: 0 },
+                quantity: 1,
+                frequency: frequencia,
+                blendMode: 'ADD',
+                tint
+            });
+            emissor.setDepth(depth);
+            if (emissor.setScrollFactor) emissor.setScrollFactor(0);
+            return emissor;
+        };
+
+        this.cinzasEmitter = criarEmissor(0, h / 2, 600, 0.2, 0.2, [0x444466, 0x555577, 0x666688], -30);
+        this.cinzasEmitter2 = criarEmissor(h / 4, h * 0.75, 1000, 0.4, 0.4, [0x6688aa, 0x7799bb, 0x88aacc], -20);
+        this.embersEmitter = criarEmissor(h * 0.55, h, 2000, 0.6, 0.8, [0xc89733, 0xffcc66, 0xffee88], -10);
     }
     
     // Constantes de estilo do HUD (centralizadas para fácil ajuste)
     static HUD_TEXT_COLOR = '#ffffff';
-    static HUD_TEXT_STROKE = '#000000';
-    static HUD_TEXT_STROKE_THICKNESS = 1;  // Reduzido de 3 para 1 - stroke fino para não cobrir o fill
+    static HUD_TEXT_STROKE = '#ffffff';
+    static HUD_TEXT_STROKE_THICKNESS = 0;
     static HUD_TEXT_FONT = 'Courier New';
-    static HUD_TEXT_FONT_STYLE = 'bold';
+    static HUD_TEXT_FONT_STYLE = 'normal';
     
     _criarHUDCoop() {
         const w = this.cameras.main.width;
         const h = this.cameras.main.height;
-        
-        // Container PRINCIPAL do HUD (fixo na câmera) - ESTE é o único com setScrollFactor(0)
-        // Todos os filhos devem ser adicionados AQUI e NÃO ter seu próprio setScrollFactor(0)
+
+        // Container PRINCIPAL do HUD (fixo na câmera) - todos os filhos entram aqui
         this.hudContainer = this.add.container(0, 0).setDepth(1000).setScrollFactor(0);
-        
-        // === VIDA COMPARTILHADA (Centro topo) - Estilo moderno ===
-        const vidaW = 440, vidaH = 32;
-        const vidaX = w / 2, vidaY = 45;
-        
-        // Fundo com gradiente simulado
-        this.hudElements.vidaBg = this.add.graphics().setDepth(1000);
-        this._desenharBarraHP(this.hudElements.vidaBg, vidaX - vidaW/2, vidaY - vidaH/2, vidaW, vidaH, 0);
-        
-        this.hudElements.vidaBar = this.add.graphics().setDepth(1001);
-        this.hudElements.vidaBarGlow = this.add.graphics().setDepth(1002);
-        
-        this.hudElements.vidaText = drawBarText(this, vidaX, vidaY, '200 / 200', {
-            fontSize: '16px',
-            origin: [0.5, 0.5],
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        // Borda animada
-        this.hudElements.vidaBorder = this.add.graphics().setDepth(1004);
-        this._desenharBordaVida(this.hudElements.vidaBorder, vidaX - vidaW/2, vidaY - vidaH/2, vidaW, vidaH);
-        
-        this.hudContainer.add([this.hudElements.vidaBg, this.hudElements.vidaBar, this.hudElements.vidaBarGlow, this.hudElements.vidaText, this.hudElements.vidaBorder]);
-        
-        // Animação de pulso na borda
-        this.tweens.add({
-            targets: this.hudElements.vidaBorder,
-            alpha: { from: 0.5, to: 1 },
-            duration: 1500,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut'
-        });
-        
-        // === ONDA (Canto superior esquerdo) - Estilo badge ===
-        this.hudElements.ondaBadge = this.add.container(90, 45).setDepth(1000);
-        this.hudElements.ondaBadgeBg = this.add.graphics();
-        this._desenharBadge(this.hudElements.ondaBadgeBg, 0, 0, 180, 50, 0x1a1a2e, 0x4488ff);
-        
-        this.hudElements.ondaIcon = drawHUDText(this, -80, -8, '⚔', {
+
+        const textoTopo = (texto, x, y, fontSize, origin = [0, 0.5]) => drawHUDText(this, x, y, texto, estiloTextoCoop({
+            fontSize,
+            origin,
+            depth: 1001
+        }));
+
+        // Texto branco simples no topo: sem badges, ícones, fundos ou bordas
+        this.hudElements.ondaText = textoTopo('ONDA 1', 28, 28, '18px');
+        this.hudElements.inimigosText = textoTopo('INIMIGOS: 0', 28, 52, '13px');
+        this.hudElements.hordaText = textoTopo('ORDA 0 / 0', w / 2, 28, '14px', [0.5, 0.5]);
+        this.hudElements.almasText = textoTopo('ALMAS: 0', w - 28, 28, '18px', [1, 0.5]);
+
+        this.hudElements.p1 = this._criarHUDPlayer(0, 140, h - 76);
+        this.hudElements.p2 = this._criarHUDPlayer(1, w - 140, h - 76);
+
+        this.hudElements.mensagemCentral = drawHUDText(this, w / 2, h / 2 - 100, '', estiloTextoCoop({
             fontSize: '28px',
-            origin: [0.5, 0.5],
-            depth: 1001,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        this.hudElements.ondaText = drawHUDText(this, -30, -8, 'ONDA 1', {
-            fontSize: '20px',
-            origin: [0, 0.5],
-            depth: 1001,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        this.hudElements.inimigosText = drawHUDText(this, -80, 18, 'INIMIGOS: 0', {
-            fontSize: '12px',
-            origin: [0, 0.5],
-            depth: 1001,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        this.hudElements.ondaBadge.add([this.hudElements.ondaBadgeBg, this.hudElements.ondaIcon, this.hudElements.ondaText, this.hudElements.inimigosText]);
-        
-        // === ALMAS (Canto superior direito) - Estilo badge ===
-        this.hudElements.almasBadge = this.add.container(w - 90, 45).setDepth(1000);
-        this.hudElements.almasBadgeBg = this.add.graphics();
-        this._desenharBadge(this.hudElements.almasBadgeBg, 0, 0, 180, 50, 0x1a1a2e, 0xff4488);
-        
-        this.hudElements.almasIcon = drawHUDText(this, -80, -8, '✦', {
-            fontSize: '32px',
-            origin: [0.5, 0.5],
-            depth: 1001,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        this.hudElements.almasText = drawHUDText(this, -30, -8, 'ALMAS: 0', {
-            fontSize: '20px',
-            origin: [0, 0.5],
-            depth: 1001,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        this.hudElements.almasBadge.add([this.hudElements.almasBadgeBg, this.hudElements.almasIcon, this.hudElements.almasText]);
-        
-        // Animação do ícone de almas
-        this.tweens.add({
-            targets: this.hudElements.almasIcon,
-            scale: { from: 1, to: 1.2 },
-            duration: 1000,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut'
-        });
-        
-        // === JOGADORES (Barras laterais) - posições ajustadas para ficar dentro da tela ===
-        // Painel largura 220, precisa de margem de 110 de cada lado do centro
-        this.hudElements.p1 = this._criarHUDPlayer(0, 140, h - 95, 0x4488ff);    // P1: centro em 140 = painel de 30 a 250
-        this.hudElements.p2 = this._criarHUDPlayer(1, w - 140, h - 95, 0xff4488);  // P2: centro em w-140 = painel de w-250 a w-30
-        
-        // === MENSAGENS CENTRAIS ===
-        this.hudElements.mensagemCentral = drawHUDText(this, w / 2, h / 2 - 100, '', {
-            fontSize: '36px',
             align: 'center',
             origin: [0.5, 0.5],
-            visible: false,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
+            visible: false
+        }));
+
         this.hudContainer.add([
-            this.hudElements.ondaBadge,
-            this.hudElements.almasBadge,
+            this.hudElements.ondaText,
+            this.hudElements.inimigosText,
+            this.hudElements.hordaText,
+            this.hudElements.almasText,
             this.hudElements.p1.container,
             this.hudElements.p2.container,
             this.hudElements.mensagemCentral
         ]);
     }
     
-    _desenharBarraHP(gfx, x, y, w, h, pct) {
-        gfx.clear();
-        // Sombra sutil
-        gfx.fillStyle(0x000000, 0.4);
-        gfx.fillRoundedRect(x + 2, y + 2, w, h, 8);
-        // Fundo semi-transparente
-        gfx.fillStyle(0x0a0806, 0.85);
-        gfx.fillRoundedRect(x, y, w, h, 8);
-        gfx.lineStyle(2, 0x334466, 0.8);
-        gfx.strokeRoundedRect(x, y, w, h, 8);
-    }
-    
-    _desenharBordaVida(gfx, x, y, w, h) {
-        gfx.clear();
-        gfx.lineStyle(2, 0x4466aa, 0.8);
-        gfx.strokeRoundedRect(x, y, w, h, 8);
-        // Cantos decorativos
-        gfx.lineStyle(3, 0x6688cc, 1);
-        const cs = 12;
-        // TL
-        gfx.beginPath();
-        gfx.moveTo(x, y + cs);
-        gfx.lineTo(x, y);
-        gfx.lineTo(x + cs, y);
-        gfx.strokePath();
-        // TR
-        gfx.beginPath();
-        gfx.moveTo(x + w - cs, y);
-        gfx.lineTo(x + w, y);
-        gfx.lineTo(x + w, y + cs);
-        gfx.strokePath();
-        // BL
-        gfx.beginPath();
-        gfx.moveTo(x, y + h - cs);
-        gfx.lineTo(x, y + h);
-        gfx.lineTo(x + cs, y + h);
-        gfx.strokePath();
-        // BR
-        gfx.beginPath();
-        gfx.moveTo(x + w - cs, y + h);
-        gfx.lineTo(x + w, y + h);
-        gfx.lineTo(x + w, y + h - cs);
-        gfx.strokePath();
-    }
-    
-    _desenharBadge(gfx, x, y, w, h, fillColor, borderColor) {
-        gfx.clear();
-        // Sombra sutil
-        gfx.fillStyle(0x000000, 0.3);
-        gfx.fillRoundedRect(x - w/2 + 2, y - h/2 + 2, w, h, 8);
-        // Fundo semi-transparente
-        gfx.fillStyle(0x0a0806, 0.8);
-        gfx.fillRoundedRect(x - w/2, y - h/2, w, h, 8);
-        // Borda colorida
-        gfx.lineStyle(2, borderColor, 0.8);
-        gfx.strokeRoundedRect(x - w/2, y - h/2, w, h, 8);
-        // Glow interno superior
-        gfx.lineStyle(1, Phaser.Display.Color.IntegerToColor(borderColor).color, 0.4);
-        gfx.beginPath();
-        gfx.moveTo(x - w/2 + 8, y - h/2);
-        gfx.lineTo(x + w/2 - 8, y - h/2);
-        gfx.strokePath();
-    }
-    
-    _criarHUDPlayer(index, x, y, cor) {
-        // Container do jogador - SEM setScrollFactor(0), será adicionado ao hudContainer principal
+    _criarHUDPlayer(index, x, y) {
         const container = this.add.container(x, y).setDepth(1000);
-        const corHex = Phaser.Display.Color.IntegerToColor(cor).rgba;
-        const w = 220, h = 150; // Aumentado altura para caber barra de vida
-        
-        // Background panel
-        const bg = this.add.graphics();
-        this._desenharPainelJogador(bg, -w/2, -h/2, w, h, cor);
-        
-        // Nome com ícone
-        const nome = drawHUDText(this, 0, -h/2 + 15, `P${index + 1}`, {
-            fontSize: '18px',
-            origin: [0.5, 0.5],
-            depth: 1001,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        // === VIDA INDIVIDUAL (topo do painel) ===
-        const hpW = 180, hpH = 14;
-        const hpX = -hpW/2, hpY = -h/2 + 35;
-        
-        const hpBg = this.add.graphics().setDepth(1001);
-        hpBg.fillStyle(0x0d0d1a, 0.9);
-        hpBg.fillRoundedRect(hpX, hpY, hpW, hpH, 4);
-        hpBg.lineStyle(2, 0x444466);
-        hpBg.strokeRoundedRect(hpX, hpY, hpW, hpH, 4);
-        
-        const hpBar = this.add.graphics().setDepth(1002);
-        const hpGlow = this.add.graphics().setDepth(1003);
-        
-        const hpText = drawBarText(this, 0, hpY + hpH/2, '200 / 200', {
-            fontSize: '11px',
-            origin: [0.5, 0.5],
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        // Stamina bar
-        const spW = 180, spH = 16;
-        const spX = -spW/2, spY = hpY + hpH + 8;
-        
-        const staminaBg = this.add.graphics().setDepth(1001);
-        staminaBg.fillStyle(0x0d0d1a, 0.9);
-        staminaBg.fillRoundedRect(spX, spY, spW, spH, 4);
-        staminaBg.lineStyle(2, 0x444466);
-        staminaBg.strokeRoundedRect(spX, spY, spW, spH, 4);
-        
-        const staminaBar = this.add.graphics().setDepth(1002);
-        const staminaGlow = this.add.graphics().setDepth(1003);
-        
-        const staminaText = drawBarText(this, 0, spY + spH/2, '120 / 120', {
-            fontSize: '11px',
-            origin: [0.5, 0.5],
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        // Ícone de arma - profundidade alta para ficar acima do painel
-        const armaIcon = drawHUDText(this, -w/2 + 20, spY + 28, '⚔', {
-            fontSize: '18px',
+        const w = 220, h = 116;
+        const fundoBarra = 0x333333;
+
+        const nome = drawHUDText(this, -w / 2 + 12, -h / 2 + 16, `P${index + 1}`, estiloTextoCoop({
+            fontSize: '16px',
             origin: [0, 0.5],
-            depth: 1020,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        const armaText = drawHUDText(this, -w/2 + 50, spY + 28, 'ESPADA', {
+            depth: 1001
+        }));
+
+        const statusText = drawHUDText(this, w / 2 - 12, -h / 2 + 16, 'VIVO', estiloTextoCoop({
+            fontSize: '14px',
+            origin: [1, 0.5],
+            depth: 1001
+        }));
+
+        const vidasText = drawHUDText(this, w / 2 - 12, -h / 2 + 38, 'VIDAS 3', estiloTextoCoop({
+            fontSize: '12px',
+            origin: [1, 0.5],
+            depth: 1001
+        }));
+
+        const hpW = 180, hpH = 14;
+        const hpX = -hpW / 2, hpY = -h / 2 + 56;
+        const hpBg = this.add.graphics().setDepth(1001);
+        hpBg.fillStyle(fundoBarra, 0.7);
+        hpBg.fillRoundedRect(hpX, hpY, hpW, hpH, 4);
+
+        const hpBar = this.add.graphics().setDepth(1002);
+        const hpText = drawHUDText(this, 0, hpY + hpH / 2, '100 / 100', estiloTextoCoop({
+            fontSize: '12px',
+            origin: [0.5, 0.5],
+            depth: 1003
+        }));
+
+        const spW = 180, spH = 14;
+        const spX = -spW / 2, spY = hpY + hpH + 10;
+        const staminaBg = this.add.graphics().setDepth(1001);
+        staminaBg.fillStyle(fundoBarra, 0.7);
+        staminaBg.fillRoundedRect(spX, spY, spW, spH, 4);
+
+        const staminaBar = this.add.graphics().setDepth(1002);
+        const staminaText = drawHUDText(this, 0, spY + spH / 2, '100 / 100', estiloTextoCoop({
+            fontSize: '12px',
+            origin: [0.5, 0.5],
+            depth: 1003
+        }));
+
+        const armaText = drawHUDText(this, -w / 2 + 12, spY + spH + 16, 'ESPADA', estiloTextoCoop({
             fontSize: '12px',
             origin: [0, 0.5],
-            depth: 1020,
-            fill: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        // Status: cores vibrantes para contraste (VIVO = verde claro, CAÍDO = vermelho claro)
-        // SEM stroke - usa background para contraste
-        const STATUS_VIVO_COLOR = '#55ff55';
-        const STATUS_CAIDO_COLOR = '#ff5555';
-        
-        // Background para o texto de status - PROFUNDIDADE ABAIXO do texto mas ACIMA do painel
-        const statusBg = this.add.graphics().setDepth(1010);
-        statusBg.fillStyle(0x000000, 0.85);
-        statusBg.fillRoundedRect(-60, h/2 - 30, 120, 24, 6);
-        
-        const statusText = drawStatusText(this, 0, h/2 - 18, 'VIVO', {
-            origin: [0.5, 0.5],
-            depth: 1012,
-            strokeThickness: 0,  // SEM stroke - evita borrão
-            fontSize: '14px',
-            fill: '#55ff55'  // Força cor verde vibrante
-        });
-        
-        // Indicador de poder ativo (amarelo claro)
-        const powerText = drawHUDText(this, w/2 - 15, -h/2 + 15, '', {
-            fontSize: '10px',
-            fill: '#ffff55',
-            origin: [1, 0.5],
-            depth: 1001,
-            visible: false,
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
-        // Guarda as cores de status no objeto hud para uso nas callbacks
-        // corInt é a cor inteira para fillStyle, corHex é RGBA string para textos
-        const hud = { 
-            container, 
-            hpBar, hpGlow, hpText, hpX, hpY, hpW, hpH,
-            staminaBar, 
-            staminaGlow,
-            staminaText, 
-            armaText, 
-            statusText, 
-            statusBg,
-            nome,
-            powerText,
-            cor: corHex,
-            corInt: cor,  // cor inteira para fillStyle
-            spX, spY, spW, spH,
-            STATUS_VIVO_COLOR,
-            STATUS_CAIDO_COLOR
+            depth: 1001
+        }));
+
+        const hud = {
+            container,
+            altura: h,
+            hpBar, hpText, hpX, hpY, hpW, hpH,
+            staminaBar, staminaText, spX, spY, spW, spH,
+            statusText, vidasText, nome, armaText
         };
-        
-        container.add([bg, nome, hpBg, hpBar, hpGlow, hpText, staminaBg, staminaBar, staminaGlow, staminaText, armaIcon, armaText, statusBg, statusText, powerText]);
-        
+
+        container.add([nome, statusText, vidasText, hpBg, hpBar, hpText, staminaBg, staminaBar, staminaText, armaText]);
+
         return hud;
     }
-    
-    _desenharPainelJogador(gfx, x, y, w, h, cor) {
-        gfx.clear();
-        // Sombra sutil
-        gfx.fillStyle(0x000000, 0.3);
-        gfx.fillRoundedRect(x + 2, y + 2, w, h, 12);
-        // Fundo semi-transparente (para ver chão/inimigos atrás)
-        gfx.fillStyle(0x0a0806, 0.75);
-        gfx.fillRoundedRect(x, y, w, h, 12);
-        // Borda colorida
-        gfx.lineStyle(2, cor, 0.8);
-        gfx.strokeRoundedRect(x, y, w, h, 12);
-        // Linha superior brilhante (destaque)
-        gfx.lineStyle(1, Phaser.Display.Color.IntegerToColor(cor).color, 0.4);
-        gfx.beginPath();
-        gfx.moveTo(x + 12, y);
-        gfx.lineTo(x + w - 12, y);
-        gfx.strokePath();
-        // Linha inferior sutil
-        gfx.lineStyle(1, 0x2a2620, 0.4);
-        gfx.beginPath();
-        gfx.moveTo(x + 12, y + h);
-        gfx.lineTo(x + w - 12, y + h);
-        gfx.strokePath();
-    }
-    
+
     _setupGlobalKeys() {
-        // ESC - Pausar / Menu
-        this.input.keyboard.on('keydown-ESC', () => this._togglePause());
-        
-        // F1 - Debug info
-        this.input.keyboard.on('keydown-F1', () => this._toggleDebugInfo());
-        
-        // R - Reiniciar (apenas em game over)
-        this.input.keyboard.on('keydown-R', () => {
+        this._pauseHandler = () => this._togglePause();
+        this.input.keyboard.on('keydown-ESC', this._pauseHandler);
+
+        this._debugHandler = () => this._toggleDebugInfo();
+        this.input.keyboard.on('keydown-F1', this._debugHandler);
+
+        this._restartHandler = () => {
             if (coopEstado.jogoFinalizado) this._reiniciarPartida();
-        });
-        
-        // Teclas de revive manual (F para P1, Num3 para P2)
-        this.reviveKeyP1 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
-        this.reviveKeyP2 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.NUMPAD_THREE);
-        
-        this.reviveKeyP1.on('down', () => this.coopSystem?.tentarReviveManual(0));
-        this.reviveKeyP2.on('down', () => this.coopSystem?.tentarReviveManual(1));
+        };
+        this.input.keyboard.on('keydown-R', this._restartHandler);
     }
-    
+
     _togglePause() {
-        if (coopEstado.jogoFinalizado) return;
+        if (coopEstado.jogoFinalizado || coopEstado.shopAtivo) return;
         
         this.scene.pause();
         this.scene.launch('CoopPauseScene');
@@ -1059,7 +724,7 @@ class CoopSurvivalScene extends Phaser.Scene {
     
     _toggleDebugInfo() {
         if (!this.debugText) {
-            this.debugText = drawDebugText(this, 20, 100, '');
+            this.debugText = drawHUDText(this, 20, 100, '', estiloTextoCoop({ origin: [0, 0] }));
         }
         this.debugText.setVisible(!this.debugText.visible);
     }
@@ -1075,9 +740,7 @@ class CoopSurvivalScene extends Phaser.Scene {
             if (this.groundBgSystem) {
                 this.groundBgSystem.drawProceduralFog();
             }
-        } catch (e) {
-            console.error('[CoopSurvivalScene] Erro ao atualizar névoa:', e);
-        }
+        } catch (e) {}
         
         // ── Atualiza depth sorting e sombras do novo sistema de chão ─────
         try {
@@ -1098,9 +761,7 @@ class CoopSurvivalScene extends Phaser.Scene {
                 // Atualiza sombras
                 this.groundBgSystem.updateAllShadows(entities);
             }
-        } catch (e) {
-            console.error('[CoopSurvivalScene] Erro no update do GroundBackgroundSystem:', e);
-        }
+        } catch (e) {}
         
         // Aplica screen shake ao HUD container inteiro
         // O container tem setScrollFactor(0) então ignora o shake da câmera automaticamente
@@ -1114,22 +775,11 @@ class CoopSurvivalScene extends Phaser.Scene {
     }
     
     _aplicarShakeHUD() {
+        // HUD fixo: o tremor da câmera não deve deslocar os textos
         if (!this.hudContainer) return;
-        
-        const cam = this.cameras.main;
-        const shake = cam._shake;
-        
-        if (shake && (shake.offsetX !== 0 || shake.offsetY !== 0)) {
-            // O shake da câmera move o viewport; elementos com scrollFactor(0) não acompanham
-            // Aplicamos o mesmo offset no container do HUD para que tudo trema junto
-            this.hudContainer.x = shake.offsetX;
-            this.hudContainer.y = shake.offsetY;
-        } else {
-            // Sem shake - reseta posição base
-            if (this.hudContainer.x !== 0 || this.hudContainer.y !== 0) {
-                this.hudContainer.x = 0;
-                this.hudContainer.y = 0;
-            }
+        if (this.hudContainer.x !== 0 || this.hudContainer.y !== 0) {
+            this.hudContainer.x = 0;
+            this.hudContainer.y = 0;
         }
     }
     
@@ -1137,10 +787,10 @@ class CoopSurvivalScene extends Phaser.Scene {
         const p1 = this.coopSystem.players[0];
         const p2 = this.coopSystem.players[1];
         this.debugText.setText([
-            `Onda: ${coopEstado.ondaAtual} | Inimigos: ${coopEstado.inimigosRestantes} | Fase Diff: ${coopEstado.faseDificuldade}`,
-            `Almas: ${coopEstado.almasTotais} | Vida: ${coopEstado.vidaCompartilhada}/${coopEstado.vidaMaximaCompartilhada}`,
-            `P1: ${p1?.vivo ? 'VIVO' : 'MORTO'} | HP: ${p1?.vida} | SP: ${Math.round(p1?.stamina)} | Atk: ${p1?.isAttacking} | Dog: ${p1?.isDodging} | Def: ${p1?.isDefending}`,
-            `P2: ${p2?.vivo ? 'VIVO' : 'MORTO'} | HP: ${p2?.vida} | SP: ${Math.round(p2?.stamina)} | Atk: ${p2?.isAttacking} | Dog: ${p2?.isDodging} | Def: ${p2?.isDefending}`,
+            `Onda: ${coopEstado.ondaAtual} | Inimigos: ${coopEstado.inimigosRestantes} | Recorde: ${coopEstado.recordeOnda}`,
+            `Almas: ${coopEstado.almasTotais}`,
+            `P1: ${p1?.vivo ? 'VIVO' : 'MORTO'} | HP: ${p1?.vida}/${p1?.vidaMaxima || COOP_CONFIG.vidaMaxima} | Vidas: ${p1?.vidasRestantes ?? 3} | SP: ${Math.round(p1?.stamina)}`,
+            `P2: ${p2?.vivo ? 'VIVO' : 'MORTO'} | HP: ${p2?.vida}/${p2?.vidaMaxima || COOP_CONFIG.vidaMaxima} | Vidas: ${p2?.vidasRestantes ?? 3} | SP: ${Math.round(p2?.stamina)}`,
             `Enemies active: ${this.coopSystem.enemyGroup?.countActive() || 0}`
         ].join('\n'));
     }
@@ -1148,69 +798,27 @@ class CoopSurvivalScene extends Phaser.Scene {
     // =========================
     // HUD CALLBACKS
     // =========================
-    // ORDA - barra superior central (vida total dos inimigos vivos)
-    atualizarVida(vidaAtual, maxOverride) {
-        if (!this.hudElements.vidaBar) return;
-        const max = maxOverride || coopEstado.hordaVidaMaximaOnda || coopEstado.hordaVidaMaxima || 1;
-        const pct = Phaser.Math.Clamp(vidaAtual / max, 0, 1);
-        
-        // Redesenha barra com graphics
-        const w = 440, h = 32;
-        const x = this.cameras.main.width / 2 - w/2;
-        const y = 45 - h/2;
-        
-        this.hudElements.vidaBar.clear();
-        const barW = (w - 4) * pct;
-        
-        // Cor da horda (vermelho/laranja para diferenciar da vida do jogador)
-        let hordaCor = 0xff4444;
-        if (pct <= 0.3) hordaCor = 0xff6666;
-        else if (pct <= 0.6) hordaCor = 0xffaa44;
-        
-        this.hudElements.vidaBar.fillStyle(hordaCor, 1);
-        this.hudElements.vidaBar.fillRoundedRect(x + 2, y + 2, barW, h - 4, 6);
-        
-        // Glow
-        this.hudElements.vidaBarGlow.clear();
-        if (pct > 0 && pct < 1) {
-            this.hudElements.vidaBarGlow.fillStyle(Phaser.Display.Color.IntegerToColor(hordaCor).color, 0.4);
-            this.hudElements.vidaBarGlow.fillRoundedRect(x + 2, y + 2, barW, h - 4, 6);
-        }
-        
-        this.hudElements.vidaText.setText(`ORDA ${Math.round(vidaAtual)} / ${max}`);
-        if (typeof this.hudElements.vidaText.setColor === 'function') {
-            this.hudElements.vidaText.setColor(CoopSurvivalScene.HUD_TEXT_COLOR);
-        }
-        
-        // Pulse quando horda baixa
-        if (pct <= 0.25 && !this._lowHordeShake) {
-            this._lowHordeShake = true;
-            this.tweens.add({
-                targets: this.hudElements.vidaBorder,
-                alpha: { from: 1, to: 0.3 },
-                duration: 200,
-                yoyo: true,
-                repeat: -1
-            });
-        } else if (pct > 0.25 && this._lowHordeShake) {
-            this._lowHordeShake = false;
-            this.tweens.killTweensOf(this.hudElements.vidaBorder);
-            this.hudElements.vidaBorder.setAlpha(1);
-        }
+    atualizarHordaVida(vidaAtual, max) {
+        if (!this.hudElements.hordaText) return;
+        const total = Math.max(0, Math.round(max || 0));
+        this.hudElements.hordaText.setText(`ORDA ${Math.round(vidaAtual)} / ${total}`);
+    }
+
+    atualizarStaminaP1(stamina, max) { this._atualizarStaminaHUD(0, stamina, max); }
+    atualizarStaminaP2(stamina, max) { this._atualizarStaminaHUD(1, stamina, max); }
+    
+    atualizarVidaP1(vida, max) { this._atualizarVidaHUD(0, vida, max); }
+    atualizarVidaP2(vida, max) { this._atualizarVidaHUD(1, vida, max); }
+    
+    atualizarVidasRestantes(vidasP1, vidasP2) {
+        [vidasP1, vidasP2].forEach((vidas, index) => {
+            const hud = this.hudElements[`p${index + 1}`];
+            if (hud && hud.vidasText) hud.vidasText.setText(`VIDAS ${vidas}`);
+        });
     }
     
-    atualizarVidaMaxima(max) {
-        // Não necessário - usa coopEstado.hordaVidaMaxima
-    }
-    
-    atualizarStaminaP1(stamina) { this._atualizarStaminaHUD(0, stamina); }
-    atualizarStaminaP2(stamina) { this._atualizarStaminaHUD(1, stamina); }
-    
-    atualizarVidaP1(vida) { this._atualizarVidaHUD(0, vida); }
-    atualizarVidaP2(vida) { this._atualizarVidaHUD(1, vida); }
-    
-    _atualizarVidaHUD(index, vida) {
-        const max = COOP_CONFIG.vidaMaxima;
+    _atualizarVidaHUD(index, vida, maxOverride) {
+        const max = maxOverride || COOP_CONFIG.vidaMaxima;
         const pct = Phaser.Math.Clamp(vida / max, 0, 1);
         const hud = this.hudElements[`p${index + 1}`];
         if (!hud || !hud.hpW) return;
@@ -1223,22 +831,15 @@ class CoopSurvivalScene extends Phaser.Scene {
         else if (pct <= 0.6) vidaCor = 0xffcc00;
         hud.hpBar.fillStyle(vidaCor, 1);
         hud.hpBar.fillRoundedRect(hud.hpX + 2, hud.hpY + 2, barW, hud.hpH - 4, 3);
-        
-        // Glow
-        hud.hpGlow.clear();
-        if (pct > 0 && pct < 1) {
-            hud.hpGlow.fillStyle(vidaCor, 0.4);
-            hud.hpGlow.fillRoundedRect(hud.hpX + 2, hud.hpY + 2, barW, hud.hpH - 4, 3);
-        }
-        
+
         hud.hpText.setText(`${Math.round(vida)} / ${max}`);
         if (typeof hud.hpText.setColor === 'function') {
             hud.hpText.setColor(CoopSurvivalScene.HUD_TEXT_COLOR);
         }
     }
     
-    _atualizarStaminaHUD(index, stamina) {
-        const max = COOP_CONFIG.staminaMaxima;
+    _atualizarStaminaHUD(index, stamina, maxOverride) {
+        const max = maxOverride || COOP_CONFIG.staminaMaxima;
         const pct = Phaser.Math.Clamp(stamina / max, 0, 1);
         const hud = this.hudElements[`p${index + 1}`];
         if (!hud || !hud.spW) return;
@@ -1253,143 +854,117 @@ class CoopSurvivalScene extends Phaser.Scene {
         hud.staminaBar.clear();
         hud.staminaBar.fillStyle(staminaCor, 1);
         hud.staminaBar.fillRoundedRect(hud.spX + 2, hud.spY + 2, barW, hud.spH - 4, 3);
-        
-        // Glow
-        hud.staminaGlow.clear();
-        if (pct > 0 && pct < 1) {
-            hud.staminaGlow.fillStyle(staminaCor, 0.4);
-            hud.staminaGlow.fillRoundedRect(hud.spX + 2, hud.spY + 2, barW, hud.spH - 4, 3);
-        }
-        
+
         hud.staminaText.setText(`${Math.round(stamina)} / ${max}`);
         if (typeof hud.staminaText.setColor === 'function') {
             hud.staminaText.setColor(CoopSurvivalScene.HUD_TEXT_COLOR);
         }
     }
-    
+
+    atualizarInventarioLocal(inventarioLocal, itemSelecionado) {
+        const nomes = {
+            espada: 'ESPADA',
+            agua_benta: 'AGUA BENTA',
+            cruz: 'CRUZ'
+        };
+        [0, 1].forEach(index => {
+            const hud = this.hudElements[`p${index + 1}`];
+            if (!hud) return;
+            const dono = index === 0 ? 'p1' : 'p2';
+            const chave = itemSelecionado && itemSelecionado[dono]
+                ? itemSelecionado[dono]
+                : 'espada';
+            if (hud.armaText && hud.armaText.setText) {
+                hud.armaText.setText(nomes[chave] || 'ESPADA');
+            }
+        });
+    }
+
     atualizarAlmas(almas) {
-        if (this.hudElements.almasText) {
-            this.hudElements.almasText.setText(`ALMAS: ${almas}`);
-            
-            // Pop animation
-            this.tweens.killTweensOf(this.hudElements.almasText);
-            this.hudElements.almasText.setScale(1);
-            this.tweens.add({
-                targets: this.hudElements.almasText,
-                scale: { from: 1.3, to: 1 },
-                duration: 200,
-                ease: 'Back.easeOut'
-            });
-        }
+        if (!this.hudElements.almasText) return;
+        if (this._ultimasAlmasHUD === almas) return;
+        this._ultimasAlmasHUD = almas;
+        this.hudElements.almasText.setText(`ALMAS: ${almas}`);
     }
     
     atualizarOnda(onda, inimigosRestantes) {
-        if (this.hudElements.ondaText) {
+        if (this.hudElements.ondaText && this._ultimaOndaHUD !== onda) {
+            this._ultimaOndaHUD = onda;
             this.hudElements.ondaText.setText(`ONDA ${onda}`);
-            
-            // Pop animation
-            this.tweens.killTweensOf(this.hudElements.ondaText);
-            this.hudElements.ondaText.setScale(1);
-            this.tweens.add({
-                targets: this.hudElements.ondaText,
-                scale: { from: 1.4, to: 1 },
-                duration: 300,
-                ease: 'Back.easeOut'
-            });
         }
         if (this.hudElements.inimigosText) {
             this.hudElements.inimigosText.setText(`INIMIGOS: ${inimigosRestantes}`);
         }
-        
-        // Atualiza badge de onda - usa novos valores (180x50) e cor azul brilhante
-        if (this.hudElements.ondaBadgeBg) {
-            this._desenharBadge(this.hudElements.ondaBadgeBg, 0, 0, 180, 50, 0x1a1a2e, 0x4488ff);
-        }
     }
-    
+
     // =========================
     // EVENTOS DO SISTEMA
     // =========================
     _onWaveComplete(onda, almas) {
-        // Mensagem central épica
-        this._mostrarMensagemCentral(`⚔ ONDA ${onda} COMPLETA! ⚔`, 3000, 0x44dd44);
-        
-        // Recompensa de almas
-        this._mostrarMensagemSecundaria(`+${almas} ALMAS`, 2000, 0x44ddff);
-        
+        this._mostrarMensagemCentral(`ONDA ${onda} COMPLETA! +${almas} ALMAS`, 3000);
+
         // Partículas de celebração
         this._criarParticulasCelebracao();
-        
-        // Pulse na onda badge
-        this.tweens.add({
-            targets: this.hudElements.ondaBadge,
-            scale: { from: 1.2, to: 1 },
-            duration: 400,
-            ease: 'Back.easeOut'
-        });
     }
     
     _criarParticulasCelebracao() {
         const w = this.cameras.main.width;
         const h = this.cameras.main.height;
-        const centerX = this.cameras.main.scrollX + w/2;
-        const centerY = this.cameras.main.scrollY + h/2;
+        const centerX = w / 2;
+        const centerY = h / 2;
+        const reduceMotion = typeof SettingsManager !== 'undefined' && SettingsManager.get('reduceMotion');
+
+        if (!this.fx_poeira_particles || reduceMotion) return;
         
-        if (!this.fx_poeira_particles) return;
-        
-        // Explosão de partículas douradas
         const emitter = this.add.particles(centerX, centerY, 'fx_poeira', {
-            x: { min: -w/2, max: w/2 },
-            y: { min: -h/2, max: h/2 },
-            lifespan: 1500,
-            speed: { min: 100, max: 400 },
-            scale: { start: 1.0, end: 0 },
-            alpha: { start: 1, end: 0 },
-            quantity: 30,
+            x: { min: -w / 4, max: w / 4 },
+            y: { min: -h / 4, max: h / 4 },
+            lifespan: 900,
+            speed: { min: 60, max: 180 },
+            scale: { start: 0.6, end: 0 },
+            alpha: { start: 0.8, end: 0 },
+            quantity: 12,
             blendMode: 'ADD',
-            tint: [0xc89733, 0xffdd44, 0xffee88, 0xffffff]
+            tint: [0xc89733, 0xffdd44, 0xd4c4a0]
         });
-        this.time.delayedCall(1500, () => emitter.destroy());
+        emitter.setScrollFactor?.(0);
+        this.time.delayedCall(900, () => emitter.destroy());
         
-        // Anel expansivo
-        const ring = this.add.circle(centerX, centerY, 50, 0xc89733, 0).setStrokeStyle(4, 0xc89733, 0.8).setDepth(1500).setScrollFactor(0);
+        const ring = this.add.circle(centerX, centerY, 50, 0xc89733, 0)
+            .setStrokeStyle(4, 0xc89733, 0.8).setDepth(1500).setScrollFactor(0);
         this.tweens.add({
             targets: ring,
-            radius: Math.max(w, h),
+            radius: Math.min(w, h) / 2,
             alpha: 0,
-            duration: 800,
+            duration: 600,
             ease: 'Power2',
             onComplete: () => ring.destroy()
         });
     }
     
-    _mostrarMensagemSecundaria(texto, duracao, cor) {
+    _mostrarMensagemSecundaria(texto, duracao) {
         const w = this.cameras.main.width;
         const h = this.cameras.main.height;
-        const msg = drawHUDText(this, w/2, h/2 + 50, texto, {
-            fontSize: '24px',
-            fill: Phaser.Display.Color.IntegerToColor(cor).rgba,
+        const msg = drawHUDText(this, w / 2, h / 2 + 40, texto, estiloTextoCoop({
+            fontSize: '20px',
             align: 'center',
             origin: [0.5, 0.5],
             depth: 2000,
-            scrollFactor: 0,
-            strokeThickness: 0  // Sem contorno, texto cheio
-        });
-        
+            scrollFactor: 0
+        }));
+        if (msg.setScrollFactor) msg.setScrollFactor(0);
+
         this.tweens.add({
             targets: msg,
-            y: h/2,
-            scale: { from: 0.5, to: 1 },
             alpha: { from: 0, to: 1 },
-            duration: 300,
-            ease: 'Back.easeOut',
+            duration: 220,
+            ease: 'Power2',
             onComplete: () => {
                 this.time.delayedCall(duracao, () => {
                     this.tweens.add({
                         targets: msg,
-                        y: h/2 - 50,
                         alpha: 0,
-                        duration: 300,
+                        duration: 220,
                         ease: 'Power2',
                         onComplete: () => msg.destroy()
                     });
@@ -1408,63 +983,50 @@ class CoopSurvivalScene extends Phaser.Scene {
         this._mostrarTelaGameOver(ondas, almas);
     }
     
-    _onPlayerDown(index, vida) {
+    _onPlayerDown(index) {
         const hud = this.hudElements[`p${index + 1}`];
-        if (hud) {
-            hud.statusText.setText('CAÍDO');
-            hud.statusText.setColor(hud.STATUS_CAIDO_COLOR);
-            hud.nome.setColor(hud.STATUS_CAIDO_COLOR);
-            if (hud.statusBg) {
-                hud.statusBg.clear();
-                hud.statusBg.fillStyle(0x880000, 0.9);
-                hud.statusBg.fillRoundedRect(-60, hud.container.height/2 - 30, 120, 24, 6);
-            }
-        }
-        // Mensagem "JOGADOR X CAIU!" removida
+        if (!hud) return;
+        hud.statusText.setText('CAÍDO');
+        hud.statusText.setColor?.(CoopSurvivalScene.HUD_TEXT_COLOR);
+        hud.nome.setColor?.(CoopSurvivalScene.HUD_TEXT_COLOR);
     }
     
     _onPlayerRevive(index) {
         const hud = this.hudElements[`p${index + 1}`];
         if (hud) {
             hud.statusText.setText('VIVO');
-            hud.statusText.setColor(hud.STATUS_VIVO_COLOR);
-            hud.nome.setColor(CoopSurvivalScene.HUD_TEXT_COLOR);
-            if (hud.statusBg) {
-                hud.statusBg.clear();
-                hud.statusBg.fillStyle(0x000000, 0.8);
-                hud.statusBg.fillRoundedRect(-60, hud.container.height/2 - 30, 120, 24, 6);
-            }
+            hud.statusText.setColor?.(CoopSurvivalScene.HUD_TEXT_COLOR);
+            hud.nome.setColor?.(CoopSurvivalScene.HUD_TEXT_COLOR);
         }
-        
-        this._mostrarMensagemCentral(`JOGADOR ${index + 1} REVIVIDO!`, 2000, 0x44dd44);
+
+        this._mostrarMensagemCentral(`P${index + 1} REVIVIDO`, 1600);
         
         if (this.sound.get('sfx_revive')) {
             this.sound.play('sfx_revive', { volume: 0.4 });
         }
     }
     
-    _mostrarMensagemCentral(texto, duracao, cor) {
+    _mostrarMensagemCentral(texto, duracao) {
         const msg = this.hudElements.mensagemCentral;
+        if (!msg) return;
+        this.tweens.killTweensOf(msg);
         msg.setText(texto);
-        msg.setColor(Phaser.Display.Color.IntegerToColor(cor).rgba);
+        msg.setColor(CoopSurvivalScene.HUD_TEXT_COLOR);
+        if (msg.setFontSize) msg.setFontSize('28px');
         msg.setVisible(true);
         msg.setAlpha(1);
-        msg.setScale(1);
-        
-        // Animação de entrada
+
         this.tweens.add({
             targets: msg,
-            scale: { from: 0.5, to: 1 },
             alpha: { from: 0, to: 1 },
-            duration: 300,
-            ease: 'Back.easeOut',
+            duration: 220,
+            ease: 'Power2',
             onComplete: () => {
                 this.time.delayedCall(duracao, () => {
                     this.tweens.add({
                         targets: msg,
                         alpha: 0,
-                        scale: 1.2,
-                        duration: 500,
+                        duration: 300,
                         ease: 'Power2',
                         onComplete: () => msg.setVisible(false)
                     });
@@ -1473,214 +1035,114 @@ class CoopSurvivalScene extends Phaser.Scene {
         });
     }
     
-    // Nova mensagem de início de onda no centro da tela
-    mostrarMensagemOnda(onda, isBossWave) {
+    // Mensagem de início de onda no centro da tela
+    mostrarMensagemOnda(onda) {
         const msg = this.hudElements.mensagemCentral;
-        const texto = isBossWave ? `⚔ ONDA ${onda} - BOSS ⚔` : `ONDA ${onda}`;
-        const cor = isBossWave ? 0xff3333 : 0x44dd44;
-        
-        msg.setText(texto);
-        msg.setColor(Phaser.Display.Color.IntegerToColor(cor).rgba);
-        msg.setFontSize('48px');
+        if (!msg) return;
+
+        this.tweens.killTweensOf(msg);
+        msg.setText(`ONDA ${onda}`);
+        msg.setColor(CoopSurvivalScene.HUD_TEXT_COLOR);
+        if (msg.setFontSize) msg.setFontSize('32px');
         msg.setVisible(true);
         msg.setAlpha(1);
-        msg.setScale(1);
         
-        // Animação de entrada dramática
         this.tweens.add({
             targets: msg,
-            scale: { from: 0.3, to: 1.1 },
             alpha: { from: 0, to: 1 },
-            duration: 500,
-            ease: 'Back.easeOut',
+            duration: 260,
+            ease: 'Power2',
             onComplete: () => {
-                // Pausa no tamanho máximo
-                this.time.delayedCall(1500, () => {
+                this.time.delayedCall(1200, () => {
                     this.tweens.add({
                         targets: msg,
                         alpha: 0,
-                        scale: 0.8,
-                        duration: 400,
+                        duration: 320,
                         ease: 'Power2',
                         onComplete: () => {
                             msg.setVisible(false);
-                            msg.setFontSize('36px'); // Reset para tamanho padrão
+                            if (msg.setFontSize) msg.setFontSize('28px');
                         }
                     });
                 });
             }
         });
     }
-    
+
     _mostrarTelaGameOver(ondas, almas) {
         const w = this.cameras.main.width;
         const h = this.cameras.main.height;
-        const centerX = w/2, centerY = h/2;
-        
-        // Container para o game over
+        const centerX = w / 2, centerY = h / 2;
+
         this.gameOverContainer = this.add.container(0, 0).setDepth(5000).setScrollFactor(0);
-        
-        // Overlay escuro com gradiente
+
+        // Overlay simples, sem vinheta nem painéis coloridos
         const overlay = this.add.graphics();
-        overlay.fillStyle(0x000000, 0.95);
+        overlay.fillStyle(0x000000, 0.75);
         overlay.fillRect(0, 0, w, h);
-        
-        // Vignette
-        const vignette = this.add.graphics();
-        for (let i = 0; i < 10; i++) {
-            vignette.fillStyle(0x000000, 0.05);
-            vignette.fillRect(i * 20, 0, 20, h);
-        }
-        
-        // Título dramático (vermelho claro para alerta)
-        const titulo = drawTitleText(this, centerX, centerY - 150, '☠ VOCÊ MORREU ☠', {
-            fill: '#ff5555',
-            depth: 5001,
-            alpha: 0,
-            scale: 0.5
-        });
-        
-        // Subtítulo (branco, consistente com HUD)
-        const subtitulo = drawSubtitleText(this, centerX, centerY - 60, 'A escuridão prevaleceu...', {
+
+        const titulo = drawTitleText(this, centerX, centerY - 120, 'VOCÊ MORREU', estiloTextoCoop({
+            fontSize: '32px',
             depth: 5001,
             alpha: 0
-        });
-        
-        // Stats container
-        const statsContainer = this.add.container(centerX, centerY + 30).setDepth(5001).setAlpha(0);
-        
-        const statsBg = this.add.graphics();
-        statsBg.fillStyle(0x111122, 0.9);
-        statsBg.fillRoundedRect(-180, -40, 360, 120, 16);
-        statsBg.lineStyle(2, 0x333355);
-        statsBg.strokeRoundedRect(-180, -40, 360, 120, 16);
-        
-        const ondasText = drawHighlightLabel(this, 0, -20, `ONDAS SOBREVIVIDAS`, {
+        }));
+
+        const subtitulo = drawSubtitleText(this, centerX, centerY - 70, 'A escuridão prevaleceu...', estiloTextoCoop({
+            fontSize: '16px',
+            depth: 5001,
+            alpha: 0
+        }));
+
+        const statsContainer = this.add.container(centerX, centerY - 10).setDepth(5001).setAlpha(0);
+
+        const ondasText = drawHUDText(this, 0, -22, `ONDAS SOBREVIVIDAS: ${ondas}`, estiloTextoCoop({
+            fontSize: '14px',
             origin: [0.5, 0.5]
-        });
-        
-        const ondasValor = drawHighlightValue(this, 0, 5, `${ondas}`, {
-            fill: '#c89733',
+        }));
+        const almasText = drawHUDText(this, 0, 8, `ALMAS COLETADAS: ${almas}`, estiloTextoCoop({
+            fontSize: '14px',
             origin: [0.5, 0.5]
-        });
-        
-        const almasText = drawHighlightLabel(this, 0, 55, `ALMAS COLETADAS`, {
-            origin: [0.5, 0.5]
-        });
-        
-        const almasValor = drawHighlightValue(this, 0, 80, `${almas}`, {
-            fontSize: '36px',
-            fill: '#44ddff',
-            origin: [0.5, 0.5]
-        });
-        
-        statsContainer.add([statsBg, ondasText, ondasValor, almasText, almasValor]);
-        
-        // Botões de ação
-        const botoesContainer = this.add.container(centerX, centerY + 170).setDepth(5001).setAlpha(0);
-        
-        // Botão Respawn
-        const btnRestart = this.add.container(0, 0).setInteractive(new Phaser.Geom.Rectangle(-150, -25, 300, 50), Phaser.Geom.Rectangle.Contains);
-        const btnRestartBg = this.add.graphics();
-        btnRestartBg.fillStyle(0x44dd44, 1);
-        btnRestartBg.fillRoundedRect(-150, -25, 300, 50, 8);
-        const btnRestartText = drawButtonText(this, 0, 0, 'RESPAWN (R)', {
-            origin: [0.5, 0.5]
-        });
-        btnRestart.add([btnRestartBg, btnRestartText]);
-        
-        btnRestart.on('pointerover', () => {
-            btnRestartBg.clear();
-            btnRestartBg.fillStyle(0x66ee66, 1);
-            btnRestartBg.fillRoundedRect(-150, -25, 300, 50, 8);
-        });
-        btnRestart.on('pointerout', () => {
-            btnRestartBg.clear();
-            btnRestartBg.fillStyle(0x44dd44, 1);
-            btnRestartBg.fillRoundedRect(-150, -25, 300, 50, 8);
-        });
-        btnRestart.on('pointerdown', () => this._reiniciarPartida());
-        
-        // Botão Menu
-        const btnMenu = this.add.container(0, 70).setInteractive(new Phaser.Geom.Rectangle(-150, -25, 300, 50), Phaser.Geom.Rectangle.Contains);
-        const btnMenuBg = this.add.graphics();
-        btnMenuBg.fillStyle(0x333355, 1);
-        btnMenuBg.fillRoundedRect(-150, -25, 300, 50, 8);
-        const btnMenuText = drawButtonText(this, 0, 0, 'MENU PRINCIPAL (ESC)', {
+        }));
+        statsContainer.add([ondasText, almasText]);
+
+        // Áreas clicáveis invisíveis: apenas texto branco, sem fundo ou borda
+        const botoesContainer = this.add.container(centerX, centerY + 90).setDepth(5001).setAlpha(0);
+
+        const btnRestart = this.add.container(0, 0).setInteractive(
+            new Phaser.Geom.Rectangle(-150, -22, 300, 44),
+            Phaser.Geom.Rectangle.Contains
+        );
+        const btnRestartText = drawButtonText(this, 0, 0, 'RESPAWN (R)', estiloTextoCoop({
             fontSize: '18px',
             origin: [0.5, 0.5]
-        });
-        btnMenu.add([btnMenuBg, btnMenuText]);
-        
-        btnMenu.on('pointerover', () => {
-            btnMenuBg.clear();
-            btnMenuBg.fillStyle(0x555577, 1);
-            btnMenuBg.fillRoundedRect(-150, -25, 300, 50, 8);
-        });
-        btnMenu.on('pointerout', () => {
-            btnMenuBg.clear();
-            btnMenuBg.fillStyle(0x333355, 1);
-            btnMenuBg.fillRoundedRect(-150, -25, 300, 50, 8);
-        });
+        }));
+        btnRestart.add([btnRestartText]);
+        btnRestart.on('pointerdown', () => this._reiniciarPartida());
+
+        const btnMenu = this.add.container(0, 54).setInteractive(
+            new Phaser.Geom.Rectangle(-150, -22, 300, 44),
+            Phaser.Geom.Rectangle.Contains
+        );
+        const btnMenuText = drawButtonText(this, 0, 0, 'MENU PRINCIPAL (ESC)', estiloTextoCoop({
+            fontSize: '16px',
+            origin: [0.5, 0.5]
+        }));
+        btnMenu.add([btnMenuText]);
         btnMenu.on('pointerdown', () => this._voltarAoMenu());
-        
+
         botoesContainer.add([btnRestart, btnMenu]);
-        
-        this.gameOverContainer.add([overlay, vignette, titulo, subtitulo, statsContainer, botoesContainer]);
-        
-        // Animação de entrada cinematográfica
-        this.tweens.add({
-            targets: titulo,
-            alpha: 1,
-            scale: 1,
-            duration: 800,
-            ease: 'Back.easeOut',
-            delay: 300
-        });
-        
-        this.tweens.add({
-            targets: subtitulo,
-            alpha: 1,
-            duration: 500,
-            delay: 800,
-            ease: 'Power2'
-        });
-        
-        this.tweens.add({
-            targets: statsContainer,
-            alpha: 1,
-            y: statsContainer.y - 30,
-            duration: 600,
-            delay: 1000,
-            ease: 'Back.easeOut'
-        });
-        
-        this.tweens.add({
-            targets: botoesContainer,
-            alpha: 1,
-            y: botoesContainer.y - 30,
-            duration: 600,
-            delay: 1300,
-            ease: 'Back.easeOut'
-        });
-        
-        // Partículas de cinzas na tela de game over
+
+        this.gameOverContainer.add([overlay, titulo, subtitulo, statsContainer, botoesContainer]);
+
+        this.tweens.add({ targets: titulo, alpha: 1, duration: 300, ease: 'Power2' });
+        this.tweens.add({ targets: subtitulo, alpha: 1, duration: 300, ease: 'Power2' });
+        this.tweens.add({ targets: statsContainer, alpha: 1, duration: 300, ease: 'Power2' });
+        this.tweens.add({ targets: botoesContainer, alpha: 1, duration: 300, ease: 'Power2' });
+
         this._criarParticulasGameOver();
-        
-        // Piscar botão reiniciar
-        this.tweens.add({
-            targets: btnRestartBg,
-            alpha: { from: 1, to: 0.6 },
-            duration: 1000,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut'
-        });
-        
-        // Setup input handlers
         this._setupGameOverInput();
     }
-    
+
     _criarParticulasGameOver() {
         const w = this.cameras.main.width;
         const h = this.cameras.main.height;
@@ -1704,58 +1166,73 @@ class CoopSurvivalScene extends Phaser.Scene {
     }
     
     _voltarAoMenu() {
+        this.input.keyboard.off('keydown-R', this._restartHandler);
+        this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
+        this.input.keyboard.off('once:keydown-ESC', this._gameOverMenuHandler);
+
         if (this.goParticles) this.goParticles.destroy();
         if (this.gameOverContainer) this.gameOverContainer.destroy();
         
         this.musicaCombate?.stop();
         this.coopSystem?.destruir();
         
-        // Volta para o menu inicial (página HTML)
         window.location.href = 'Pg_inicial.html';
     }
     
     _setupGameOverInput() {
-        this._gameOverRestartHandler = function() { this._reiniciarPartida(); }.bind(this);
-        this._gameOverMenuHandler = function() { this._voltarAoMenu(); }.bind(this);
-        
-        this.input.keyboard.once('keydown-R', this._gameOverRestartHandler);
+        this._gameOverMenuHandler = () => this._voltarAoMenu();
         this.input.keyboard.once('keydown-ESC', this._gameOverMenuHandler);
     }
     
     _reiniciarPartida() {
-        // Limpa handlers
-        this.input.keyboard.off('keydown-R', this._gameOverRestartHandler);
+        if (this._reinicioAgendado) return;
+        this._reinicioAgendado = true;
+
         this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
-        
+        this.input.keyboard.off('once:keydown-ESC', this._gameOverMenuHandler);
+
+        if (this.physics && this.physics.resume) this.physics.resume();
         if (this.goParticles) this.goParticles.destroy();
         if (this.gameOverContainer) this.gameOverContainer.destroy();
-        
-        // Reset estado
+        this.coopSystem?.destruir();
+
+        coopEstado.ativo = true;
         coopEstado.jogoFinalizado = false;
         coopEstado.vitoria = false;
         this._gameOverTratado = false;
-        
-        // Reinicia cena
-        this.scene.restart();
+        this._ultimasAlmasHUD = undefined;
+        this._ultimaOndaHUD = undefined;
+        this._lowHordeShake = false;
+
+        this.time.delayedCall(0, () => this.scene.restart());
     }
     
-    _voltarAoMenu() {
-        this.input.keyboard.off('keydown-R', this._gameOverRestartHandler);
-        this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
-        
-        if (this.goParticles) this.goParticles.destroy();
-        if (this.gameOverContainer) this.gameOverContainer.destroy();
-        
-        this.musicaCombate?.stop();
-        this.coopSystem?.destruir();
-        this.scene.start('PgInicialScene');
-    }
-    
-    // Cleanup
     shutdown() {
+        if (this._onResize && this.scale && this.scale.off) this.scale.off('resize', this._onResize);
+        if (this.nevoa && this.cameras.main.off) this.cameras.main.off('cameraupdate', this._onCameraUpdate);
+        if (this._pauseHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-ESC', this._pauseHandler);
+        if (this._debugHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-F1', this._debugHandler);
+        if (this._restartHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-R', this._restartHandler);
+        if (this._gameOverMenuHandler && this.input.keyboard.off) {
+            this.input.keyboard.off('keydown-ESC', this._gameOverMenuHandler);
+            this.input.keyboard.off('once:keydown-ESC', this._gameOverMenuHandler);
+        }
+
+        [this.cinzasEmitter, this.cinzasEmitter2, this.embersEmitter, this.goParticles].forEach(emitter => emitter?.destroy());
+        this.gameOverContainer?.destroy();
+        this.hudContainer?.destroy();
+        this.hudContainer = null;
+        this.hudElements = {};
+        this._ultimasAlmasHUD = undefined;
+        this._ultimaOndaHUD = undefined;
+        this._lowHordeShake = false;
+        this.debugText?.destroy();
+        this.groundBgSystem?.destruir?.();
+
         this.coopSystem?.destruir();
+        this.musicaCombate?.stop();
         this.musicaCombate?.destroy();
-        this.cinzasEmitter?.destroy();
+        this.soundsCoop = null;
     }
 }
 

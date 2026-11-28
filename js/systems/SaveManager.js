@@ -64,7 +64,12 @@ const SaveManager = {
         };
     },
 
+    _coopAtivo() {
+        return typeof coopEstado !== "undefined" && coopEstado && coopEstado.ativo === true;
+    },
+
     salvarAuto() {
+        if (this._coopAtivo()) return;
         if (typeof player === "undefined" || !player) return;
 
         let estado = this.criarEstadoBase();
@@ -73,6 +78,7 @@ const SaveManager = {
     },
 
     carregarAuto() {
+        if (this._coopAtivo()) return false;
         let raw = localStorage.getItem(this.autoKey);
         if (!raw) return false;
 
@@ -89,6 +95,7 @@ const SaveManager = {
     },
 
     salvarCheckpoint(slot, checkpointId) {
+        if (this._coopAtivo()) return;
         if (typeof player === "undefined" || !player) return;
 
         let estado = this.criarEstadoBase();
@@ -109,6 +116,7 @@ const SaveManager = {
     },
 
     carregarCheckpoint(slot) {
+        if (this._coopAtivo()) return false;
         let raw = localStorage.getItem(this.slotPrefix + slot);
         if (!raw) return false;
 
@@ -129,7 +137,7 @@ const SaveManager = {
     },
 
     marcarBauAberto(id) {
-        if (!id) return;
+        if (this._coopAtivo() || !id) return;
         this.estadoAtual.openedChests = this.estadoAtual.openedChests || {};
         this.estadoAtual.openedChests[id] = true;
     },
@@ -140,7 +148,7 @@ const SaveManager = {
     },
 
     marcarInimigoMorto(id) {
-        if (!id) return;
+        if (this._coopAtivo() || !id) return;
         this.estadoAtual.deadEnemies = this.estadoAtual.deadEnemies || {};
         this.estadoAtual.deadEnemies[id] = true;
     },
@@ -151,6 +159,10 @@ const SaveManager = {
     },
 
     aplicarEstadoPendente() {
+        if (this._coopAtivo()) {
+            this.estadoPendente = null;
+            return;
+        }
         if (!this.estadoPendente) return;
 
         let estado = this.estadoPendente;
@@ -255,6 +267,7 @@ const SaveManager = {
     },
 
     deletarAutosave() {
+        if (this._coopAtivo()) return;
         // Apaga APENAS o autosave — os slots de checkpoint ficam intactos
         localStorage.removeItem(this.autoKey);
     },
@@ -265,6 +278,7 @@ const SaveManager = {
     },
 
     deletarTudo() {
+        if (this._coopAtivo()) return;
         // Apaga autosave E todos os slots — usar só no "Novo Jogo" completo
         localStorage.removeItem(this.autoKey);
         localStorage.removeItem(this.slotPrefix + "1");
@@ -274,7 +288,7 @@ const SaveManager = {
     },
 
     salvarSnapshotBoss(fase) {
-        if (typeof inventory === "undefined") return;
+        if (this._coopAtivo() || typeof inventory === "undefined") return;
         this._bossPhaseSnapshots[fase] = inventory.slice();
     },
 

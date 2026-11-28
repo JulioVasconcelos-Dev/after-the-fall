@@ -42,6 +42,7 @@ Comando direto para um arquivo ou mecânica:
 node --test tests/systems/saveManager.test.js
 node --test tests/gameplay/combateJogador.test.js
 node --test tests/integration/estruturaProjeto.test.js
+npm run test:coop
 ```
 
 ## 2. Visão geral do projeto
@@ -151,14 +152,17 @@ tests/
 │   ├── inimigos.test.js
 │   ├── boss.test.js
 │   ├── progressaoInventario.test.js
-│   └── loadingRespawn.test.js
+│   ├── loadingRespawn.test.js
+│   ├── coopSurvival.test.js
+│   ├── coopSurvivalScene.test.js
+│   └── coopSave.test.js
 └── integration/
     ├── estruturaProjeto.test.js
     ├── carregamentoScripts.test.js
     └── assetsReferenciados.test.js
 ```
 
-Cobertura atual: 230 testes automatizados, separados por mecânica.
+Cobertura atual: 410 testes automatizados, separados por mecânica.
 
 Mapa de responsabilidades:
 
@@ -176,6 +180,7 @@ Mapa de responsabilidades:
 | Combate | combo, esquiva, contra-ataque, fúria, dano e morte |
 | Inimigos | configuração, hordas, reforços, drops, IA e culling |
 | Boss | construtor, dano, imunidade, transformação, freeze e reset |
+| COOP | controles dos dois jogadores, combo, spawn, boss por onda, mobs no chão, HUD, loja e saves isolados |
 | Progressão | upgrades de arma, vida e stamina, almas e sincronização |
 | Loading/Respawn | barra, mensagens, cena ativa, checkpoint e respawn |
 | Estrutura | scripts, ordem, assets, HTML, CSS, Electron e configurações |

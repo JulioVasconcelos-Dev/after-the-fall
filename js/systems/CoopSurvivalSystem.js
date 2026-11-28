@@ -1,6 +1,6 @@
 // ============================================================
 // COOP SURVIVAL SYSTEM — Modo cooperativo de sobrevivência
-// Dois jogadores, ondas infinitas com spawn escalonado, bosses,
+// Dois jogadores, ondas infinitas com spawn escalonado,
 // inimigos variados e HUD de ondas com contagem regressiva
 // ============================================================
 
@@ -9,57 +9,82 @@
 // ============================================================
 const COOP_CONFIG = {
     // ── Mundo ──────────────────────────────────────────────
-    mapaLargura: 50000,
-    spawnY: 560,
-    groundLineY: 700,
+    mapaLargura: 18000,
+    groundLineY: 680,
 
     // ── Jogadores ──────────────────────────────────────────
-    vidaMaxima: 200,
-    staminaMaxima: 120,
-    vidaCompartilhada: true,
-    danoBaseJogador: 35,
-    maxDistanciaTela: 1.0,          // multiplicador da largura da tela (1.0 = 1 tela)
-    tetherForca: 120,               // força que puxa jogadores juntos
+    vidaMaxima: 100,
+    vidasPorJogador: 3,
+    staminaMaxima: 100,
+    danoBaseJogador: 25,
+    velocidadeCaminhada: 200,
+    velocidadeCorrida: 320,
+    drenoStaminaCorrida: 25,
+    regeneracaoStamina: 10,
+    puloForca: -500,
+    puloDuploCustoStamina: 20,
+    esquivaVelocidade: 500,
+    esquivaDuracaoMs: 280,
+    esquivaCooldownMs: 750,
+    esquivaCustoStamina: 30,
+    esquivaJanelaPerfeitaMs: 1200,
+    contraAtaqueDuracaoMs: 1800,
+    contraAtaqueMultiplicador: 2.5,
+    defesaCustoStaminaPorSegundo: 10,
+    furiaLimiar: 0.2,
+    furiaMultiplicador: 1.5,
+    maxDistanciaTela: 1.0,
+    tetherFolga: 50,
+    tetherForca: 120,
+
+    jogador: {
+        frameAltura: 80,
+        displaySize: 160,
+        corpoOffsetY: 8,
+        corpoHeight: 72,
+    },
 
     // ── Ondas ──────────────────────────────────────────────
     ondaInicial: 1,
-    inimigosBasePorOnda: 5,           // 5 + onda * 2
+    inimigosBasePorOnda: 5,
     inimigosIncrementoPorOnda: 2,
     multiplicadorDoisJogadores: 1.5,
-    maxInimigosVivos: 12,             // limite simultâneo
-    hpMultiplicadorPorOnda: 1.10,     // +10% vida por onda
-    speedMultiplicadorPorOnda: 1.03,  // +3% velocidade por onda
-    speedMultiplicadorTeto: 1.8,      // teto máximo de velocidade
-    pauseEntreOndasMs: 8000,          // 8 segundos de pausa
+    maxInimigosVivos: 12,
+    hpMultiplicadorPorOnda: 1.10,
+    speedMultiplicadorPorOnda: 1.03,
+    speedMultiplicadorTeto: 1.8,
+    pauseEntreOndasMs: 8000,
 
     // ── Spawn ──────────────────────────────────────────────
-    spawnMargemForaTelaMin: 600,      // px além da borda da câmera
-    spawnMargemForaTelaMax: 900,
-    spawnGruposMin: 1,                // inimigos por grupo
+    spawnMargemForaTelaMin: 220,
+    spawnMargemForaTelaMax: 380,
+    cullingMargem: 400,
+    spawnGruposMin: 1,
     spawnGruposMax: 3,
-    spawnIntervaloMinMs: 2000,        // 2-4 segundos entre grupos
+    spawnIntervaloMinMs: 2000,
     spawnIntervaloMaxMs: 4000,
+    tiposPrimeiraOnda: ['fantasma', 'arqueiro'],
 
     // ── Tipos de inimigos (pesos para sorteio) ─────────────
-    // fantasma: rápido, frágil | minotauro: lento, forte | arqueiro: à distância
     tipoPesos: { fantasma: 55, minotauro: 30, arqueiro: 15 },
     fantasma: {
-        hpBase: 20,
-        danoBase: 8,
-        speedBase: 140,           // rápido
-        scale: 1.0,
-        displaySize: 140,
-        hpBarWidth: 60,
-        hpBarOffsetY: -85,
-        corpoWidth: 70,
-        corpoHeight: 90,
-        corpoOffsetX: 35,
-        corpoOffsetY: 25,
-        detectRange: 500,
-        attackRange: 90,
+        hpBase: 100,
+        danoBase: 12,
+        speedBase: 90,
+        displaySize: 125,
+        frameAltura: 64,
+        hpBarWidth: 54,
+        hpBarOffsetY: -70,
+        corpoWidth: 0,
+        corpoHeight: 0,
+        corpoOffsetX: 0,
+        corpoOffsetY: 0,
+        detectRange: 360,
+        attackRange: 120,
         attackRangeY: 100,
-        attackDelayMin: 1500,
-        attackDelayMax: 2800,
+        attackDelayMin: 1200,
+        attackDelayMax: 2400,
+        attackAnimDuration: 500,
         animIdle: 'fantasma_andar',
         animWalk: 'fantasma_andar',
         animAttack: 'fantasma_ataque',
@@ -70,55 +95,59 @@ const COOP_CONFIG = {
         color: 0x66aaff,
     },
     minotauro: {
-        hpBase: 50,
-        danoBase: 25,
-        speedBase: 45,            // lento
-        scale: 1.0,
-        displaySize: 220,
-        hpBarWidth: 130,
-        hpBarOffsetY: -135,
-        corpoWidth: 80,
-        corpoHeight: 120,
-        corpoOffsetX: 50,
-        corpoOffsetY: 30,
-        detectRange: 600,
-        attackRange: 140,
-        attackRangeY: 140,
-        attackDelayMin: 3500,
-        attackDelayMax: 5500,
+        hpBase: 620,
+        danoBase: 35,
+        speedBase: 48,
+        displaySize: 185,
+        frameAltura: 128,
+        hpBarWidth: 78,
+        hpBarOffsetY: -96,
+        corpoWidth: 70,
+        corpoHeight: 100,
+        corpoOffsetX: 29,
+        corpoOffsetY: 28,
+        detectRange: 430,
+        attackRange: 125,
+        attackRangeY: 125,
+        attackDelayMin: 2000,
+        attackDelayMax: 4000,
+        attackAnimDuration: 1250,
         animIdle: 'minotauro_idle_anim',
         animWalk: 'minotauro_walk_anim',
         animAttack: 'minotauro_attack_anim',
         animDead: 'minotauro_dead_anim',
-        gravity: true,
+        gravity: false,
         ignoreKnockback: true,
         visualOnlyHitFreeze: true,
-        soulsValue: 100,
+        soulsValue: 150,
         color: 0xff6644,
         attackImpactFrame: 4,
+        attackShakeDuration: 120,
+        attackShakeIntensity: 0.0045,
     },
     arqueiro: {
-        hpBase: 30,
-        danoBase: 15,
-        speedBase: 60,            // médio
-        scale: 1.0,
+        hpBase: 110,
+        danoBase: 18,
+        speedBase: 70,
         displaySize: 120,
+        frameAltura: 64,
         hpBarWidth: 70,
         hpBarOffsetY: -95,
         corpoWidth: 50,
         corpoHeight: 80,
         corpoOffsetX: 25,
         corpoOffsetY: 20,
-        detectRange: 800,
-        attackRange: 350,         // ataque à distância
+        detectRange: 480,
+        attackRange: 350,
         attackRangeY: 80,
         attackDelayMin: 2500,
         attackDelayMax: 4000,
+        attackAnimDuration: 600,
         animIdle: 'arqueiro_idle',
         animWalk: 'arqueiro_walk',
         animAttack: 'arqueiro_attack',
         animDead: 'arqueiro_dead',
-        gravity: true,
+        gravity: false,
         ignoreKnockback: false,
         soulsValue: 35,
         color: 0xffaa44,
@@ -127,39 +156,29 @@ const COOP_CONFIG = {
         projectileScale: 1.2,
     },
 
-    // ── Boss Wave (a cada 5 ondas) ─────────────────────────
-    bossWaveInterval: 5,
-    bossMinotauro: {
-        hpMultiplicador: 5.0,     // 5x vida
-        sizeMultiplicador: 1.5,
-        danoMultiplicador: 1.5,
-        speedMultiplicador: 0.7,  // mais lento
-        soulsValue: 500,
-        color: 0xff2222,
-    },
-
     // ── Revive ─────────────────────────────────────────────
-    reviveTempo: 3000,            // 3 segundos segurando perto
-    reviveDistancia: 80,          // distância máxima para reviver
-    reviveCustoAlmas: 0,          // gratuito se parceiro ajudar
+    reviveEsperaMs: 5000,
+
+    // ── Knockback ──────────────────────────────────────────
+    knockbackInimigoVelocidade: 160,
+    knockbackInimigoDuracaoMs: 180,
 
     // ── Recompensas ────────────────────────────────────────
     almasBonusOnda: 50,
-    almasBonusBossWave: 300,
+    recordeKey: 'atf_coop_recorde',
 
     // ── Power-ups ──────────────────────────────────────────
     powerUpChance: 0.15,
     powerUpTipos: ['cruz', 'agua_benta'],
+    powerUpTamanho: 48,
 
-    // ── Visual/Combat ──────────────────────────────────────
-    hitStopDuration: 50,          // 2-3 frames @ 60fps
-    screenShakeIntensity: 0.005,  // mais leve
+    // ── Combat ─────────────────────────────────────────────
+    hitStopDuration: 50,
+    screenShakeIntensity: 0.0025,
     particleIntensity: 1.5,
-    damageNumberDuration: 800,    // duração dos números de dano
-    deathSoulsFlyDuration: 1200,  // duração das almas voando ao HUD
-
-    // ── Redução de velocidade global (40-50%) ──────────────
-    globalSpeedReduction: 0.5,    // 0.5 = 50% da velocidade original
+    damageNumberDuration: 800,
+    deathSoulsFlyDuration: 1200,
+    comboJanelaMs: 700,
 
     // ── Loja entre ondas ───────────────────────────────────
     shopItens: {
@@ -169,6 +188,13 @@ const COOP_CONFIG = {
         stamina: { baseCost: 40, costScale: 1.4, maxLevel: 10, bonusPerLevel: 10 },
     },
 };
+
+const COOP_COMBO_DATA = [
+    null,
+    { animKey: 'ataque1', frameRate: 14, impactFrames: [5], range: 150, reachY: 70, hitstop: 70, corte: 'vertical', rearImpactFrames: [] },
+    { animKey: 'ataque2', frameRate: 18, impactFrames: [6], range: 150, reachY: 70, hitstop: 70, corte: 'horizontal', rearImpactFrames: [] },
+    { animKey: 'ataque3', frameRate: 12, impactFrames: [4, 6, 9], range: 170, reachY: 80, hitstop: 110, corte: 'vertical', rearImpactFrames: [6] },
+];
 
 // Estado do modo coop
 let coopEstado = {
@@ -181,24 +207,22 @@ let coopEstado = {
     ondaPausada: false,
     pausaTimer: null,
     jogadores: [],
-    vidaCompartilhada: COOP_CONFIG.vidaMaxima,
-    vidaMaximaCompartilhada: COOP_CONFIG.vidaMaxima,
     almasTotais: 0,
     ondaIniciadaEm: 0,
     melhorOnda: 0,
+    recordeOnda: 0,
     powerUpsAtivos: {},
     jogoFinalizado: false,
     vitoria: false,
     waveCountdownText: null,
-    // Horda (inimigos vivos)
     hordaVidaAtual: 0,
     hordaVidaMaxima: 0,
-    hordaVidaMaximaOnda: 0, // Vida máxima fixa da onda (não muda enquanto inimigos spawname)
-    // Novos estados
+    hordaVidaMaximaOnda: 0,
     shopAtivo: false,
     shopSelecao: { p1: 0, p2: 0 },
     shopNiveis: { vidaMaxima: 0, dano: 0, velocidade: 0, stamina: 0 },
-    shakeOffset: { x: 0, y: 0 },  // offset de shake unificado por frame
+    inventarioLocal: { espada: 1, agua_benta: 0, cruz: 0 },
+    itemSelecionado: { p1: 'espada', p2: 'espada' },
     tetherAtivo: true,
 };
 
@@ -208,24 +232,40 @@ const COOP_PLAYER_KEYS = {
         direita: Phaser.Input.Keyboard.KeyCodes.D,
         cima: Phaser.Input.Keyboard.KeyCodes.W,
         baixo: Phaser.Input.Keyboard.KeyCodes.S,
-        ataque: Phaser.Input.Keyboard.KeyCodes.Q,
-        esquiva: Phaser.Input.Keyboard.KeyCodes.E,
+        ataque: Phaser.Input.Keyboard.KeyCodes.K,
+        esquiva: Phaser.Input.Keyboard.KeyCodes.Q,
         pular: Phaser.Input.Keyboard.KeyCodes.SPACE,
         corrida: Phaser.Input.Keyboard.KeyCodes.SHIFT,
         defesa: Phaser.Input.Keyboard.KeyCodes.L,
+        item: Phaser.Input.Keyboard.KeyCodes.E,
+        slot1: Phaser.Input.Keyboard.KeyCodes.ONE,
+        slot2: Phaser.Input.Keyboard.KeyCodes.TWO,
+        slot3: Phaser.Input.Keyboard.KeyCodes.THREE,
     },
     p2: {
         esquerda: Phaser.Input.Keyboard.KeyCodes.LEFT,
         direita: Phaser.Input.Keyboard.KeyCodes.RIGHT,
         cima: Phaser.Input.Keyboard.KeyCodes.UP,
         baixo: Phaser.Input.Keyboard.KeyCodes.DOWN,
-        ataque: Phaser.Input.Keyboard.KeyCodes.NUMPAD_ONE,
-        esquiva: Phaser.Input.Keyboard.KeyCodes.NUMPAD_TWO,
-        pular: Phaser.Input.Keyboard.KeyCodes.ENTER,
-        corrida: Phaser.Input.Keyboard.KeyCodes.NUMPAD_ZERO,
-        defesa: Phaser.Input.Keyboard.KeyCodes.NUMPAD_NINE,
+        esquiva: Phaser.Input.Keyboard.KeyCodes.DOWN,
+        pular: Phaser.Input.Keyboard.KeyCodes.UP,
     }
 };
+
+const COOP_PLAYER_KEY_ALIASES = {
+    p1: {
+        pular: [Phaser.Input.Keyboard.KeyCodes.W]
+    },
+    p2: {}
+};
+
+const COOP_MOUSE_BUTTONS = {
+    esquerdo: 0,
+    meio: 1,
+    direito: 2
+};
+
+const COOP_ITEM_SLOTS = ['espada', 'agua_benta', 'cruz'];
 
 class CoopSurvivalSystem {
     constructor(scene, options = {}) {
@@ -249,9 +289,14 @@ class CoopSurvivalSystem {
         this.reviveTimers = {};
         this.isInitialized = false;
         this.cameraTarget = null;
-        this._useCollisionGroups = false;
-        this.playerCollisionGroup = null;
-        this.enemyCollisionGroup = null;
+        this.estadoMouse = {
+            ataquePendente: false,
+            itemPendente: false,
+            defesa: false,
+            slotDelta: 0
+        };
+        this._mouseAnterior = { ataque: false, item: false };
+        this._mouseHandlers = [];
         this._processingSpawnQueue = false; // Guarda contra recursão
         this._checkingWaveEnd = false; // Guarda contra recursão
         // Novos sistemas
@@ -259,7 +304,9 @@ class CoopSurvivalSystem {
         this.deathSoulParticles = []; // almas voando ao morrer
         this.shopUI = null;           // UI da loja
         this.shopInputCooldown = { p1: 0, p2: 0 };
-        this.reviveProgressBars = {}; // barras circulares de revive
+        this.keyObjects = {};
+        this.hitstopAtivo = false;
+        this.counterTimers = {};
 
         // Assign callbacks
         this._onWaveComplete = this.opts.onWaveComplete;
@@ -288,10 +335,148 @@ class CoopSurvivalSystem {
         // Cria jogadores
         this._criarJogadores();
 
+        const teclado = this.scene.input.keyboard;
+        if (!this.keyObjects.sairShop && teclado && teclado.addKey) {
+            this.keyObjects.sairShop = teclado.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+        }
+        this._configurarMouse();
+
         // Inicia primeira onda após delay curto
         this.scene.time.delayedCall(1500, () => this.iniciarProximaOnda());
 
         return this;
+    }
+
+    _carregarRecorde() {
+        try {
+            const valor = Number(localStorage.getItem(COOP_CONFIG.recordeKey));
+            return Number.isFinite(valor) && valor > 0 ? Math.floor(valor) : 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    _registrarRecorde() {
+        if (coopEstado.melhorOnda <= coopEstado.recordeOnda) return;
+        coopEstado.recordeOnda = coopEstado.melhorOnda;
+        try {
+            localStorage.setItem(COOP_CONFIG.recordeKey, String(coopEstado.recordeOnda));
+        } catch (e) {}
+    }
+
+    _criarObjetosTecla(playerIndex) {
+        const prefixo = playerIndex === 0 ? 'p1' : 'p2';
+        const origem = playerIndex === 0 ? COOP_PLAYER_KEYS.p1 : COOP_PLAYER_KEYS.p2;
+        const aliasOrigem = playerIndex === 0 ? COOP_PLAYER_KEY_ALIASES.p1 : COOP_PLAYER_KEY_ALIASES.p2;
+        const objetos = {};
+        const teclado = this.scene.input.keyboard;
+
+        Object.keys(origem).forEach(nome => {
+            const chave = `${prefixo}_${nome}`;
+            if (!this.keyObjects[chave]) {
+                const codigos = [origem[nome], ...(aliasOrigem[nome] || [])].filter(codigo => codigo !== undefined);
+                const teclas = codigos.map(codigo => teclado && teclado.addKey ? teclado.addKey(codigo) : { code: codigo, isDown: false, _justDown: false });
+                const objeto = {
+                    code: origem[nome],
+                    codigos,
+                    keys: teclas,
+                    _justDown: false,
+                    _manualDown: undefined,
+                    get isDown() {
+                        if (this._manualDown !== undefined) return this._manualDown;
+                        return this.keys.some(tecla => tecla && tecla.isDown);
+                    },
+                    set isDown(valor) {
+                        this._manualDown = valor;
+                    }
+                };
+                this.keyObjects[chave] = objeto;
+            }
+            objetos[nome] = this.keyObjects[chave];
+        });
+
+        return objetos;
+    }
+
+    _configurarMouse() {
+        const input = this.scene.input;
+        if (!input) return;
+        if (input.mouse && typeof input.mouse.disableContextMenu === 'function') {
+            input.mouse.disableContextMenu();
+        }
+        if (typeof input.on !== 'function') return;
+
+        const registrar = (evento, callback) => {
+            input.on(evento, callback);
+            this._mouseHandlers.push({ evento, callback });
+        };
+
+        registrar('pointerdown', (pointer) => {
+            if (!pointer) return;
+            if (pointer.button === COOP_MOUSE_BUTTONS.esquerdo) {
+                this.estadoMouse.ataquePendente = true;
+            } else if (pointer.button === COOP_MOUSE_BUTTONS.meio) {
+                this.estadoMouse.itemPendente = true;
+            }
+        });
+        registrar('wheel', (pointer, gameObjects, deltaX, deltaY) => {
+            if (deltaY > 0) this.estadoMouse.slotDelta = 1;
+            else if (deltaY < 0) this.estadoMouse.slotDelta = -1;
+        });
+    }
+
+    _atualizarEstadoMouse() {
+        const ponteiro = this.scene.input && this.scene.input.activePointer;
+        if (!ponteiro) return;
+
+        const esquerdo = typeof ponteiro.leftButtonDown === 'function'
+            ? ponteiro.leftButtonDown()
+            : !!ponteiro.isDown && ponteiro.button === COOP_MOUSE_BUTTONS.esquerdo;
+        const meio = typeof ponteiro.middleButtonDown === 'function'
+            ? ponteiro.middleButtonDown()
+            : !!ponteiro.isDown && ponteiro.button === COOP_MOUSE_BUTTONS.meio;
+        const direito = typeof ponteiro.rightButtonDown === 'function'
+            ? ponteiro.rightButtonDown()
+            : !!ponteiro.isDown && ponteiro.button === COOP_MOUSE_BUTTONS.direito;
+
+        if (esquerdo && !this._mouseAnterior.ataque) this.estadoMouse.ataquePendente = true;
+        if (meio && !this._mouseAnterior.item) {
+            this.estadoMouse.itemPendente = true;
+        }
+        this.estadoMouse.defesa = direito;
+        this._mouseAnterior.ataque = esquerdo;
+        this._mouseAnterior.item = meio;
+    }
+
+    _consumirAtaqueMouse() {
+        const pendente = this.estadoMouse.ataquePendente;
+        this.estadoMouse.ataquePendente = false;
+        return pendente;
+    }
+
+    _consumirAcaoMouse() {
+        const item = this.estadoMouse.itemPendente;
+        const slotDelta = this.estadoMouse.slotDelta;
+        this.estadoMouse.itemPendente = false;
+        this.estadoMouse.slotDelta = 0;
+        return { item, slotDelta };
+    }
+
+    ciclarItemJogador(playerIndex, direcao) {
+        const dono = playerIndex === 0 ? 'p1' : 'p2';
+        const atual = coopEstado.itemSelecionado[dono] || 'espada';
+        const indiceAtual = Math.max(0, COOP_ITEM_SLOTS.indexOf(atual));
+        const total = COOP_ITEM_SLOTS.length;
+
+        for (let passo = 1; passo <= total; passo++) {
+            const indice = (indiceAtual + direcao * passo + total * total) % total;
+            const chave = COOP_ITEM_SLOTS[indice];
+            if (chave === 'espada' || (coopEstado.inventarioLocal[chave] || 0) > 0) {
+                this.selecionarItemJogador(playerIndex, indice + 1);
+                return chave;
+            }
+        }
+        return atual;
     }
 
     _criarTexturaProjetilArqueiro() {
@@ -331,19 +516,23 @@ class CoopSurvivalSystem {
         coopEstado.inimigosVivos = 0;
         coopEstado.ondaEmAndamento = false;
         coopEstado.ondaPausada = false;
-        coopEstado.vidaCompartilhada = COOP_CONFIG.vidaMaxima;
-        coopEstado.vidaMaximaCompartilhada = COOP_CONFIG.vidaMaxima;
         coopEstado.almasTotais = 0;
         coopEstado.ondaIniciadaEm = 0;
         coopEstado.melhorOnda = 0;
+        coopEstado.recordeOnda = this._carregarRecorde();
         coopEstado.powerUpsAtivos = {};
         coopEstado.jogoFinalizado = false;
         coopEstado.vitoria = false;
         coopEstado.jogadores = [];
+        coopEstado.waveCountdownText = null;
+        coopEstado.hordaVidaAtual = 0;
+        coopEstado.hordaVidaMaxima = 0;
+        coopEstado.hordaVidaMaximaOnda = 0;
         coopEstado.shopAtivo = false;
         coopEstado.shopSelecao = { p1: 0, p2: 0 };
         coopEstado.shopNiveis = { vidaMaxima: 0, dano: 0, velocidade: 0, stamina: 0 };
-        coopEstado.shakeOffset = { x: 0, y: 0 };
+        coopEstado.inventarioLocal = { espada: 1, agua_benta: 0, cruz: 0 };
+        coopEstado.itemSelecionado = { p1: 'espada', p2: 'espada' };
         coopEstado.tetherAtivo = true;
         this.reviveTimers = {};
         this.spawnQueue = [];
@@ -352,126 +541,83 @@ class CoopSurvivalSystem {
         this.deathSoulParticles = [];
         this.shopUI = null;
         this.shopInputCooldown = { p1: 0, p2: 0 };
-        this.reviveProgressBars = {};
     }
 
     _criarJogadores() {
         const spawnX = COOP_CONFIG.mapaLargura / 2;
-        const spawnY = COOP_CONFIG.spawnY - 100;
+        const spawnY = this._centroNoChao(COOP_CONFIG.jogador);
 
-        // Player 1 - detalhe azul
-        const p1 = this._criarPlayer(0, spawnX - 50, spawnY, 'player1');
-        this._adicionarDetalheVisual(p1.sprite, 0x4488ff, 'p1');
-        this.players[0] = {
-            sprite: p1.sprite,
-            index: 0,
-            vivo: true,
-            vida: COOP_CONFIG.vidaMaxima,
-            stamina: COOP_CONFIG.staminaMaxima,
-            maxStamina: COOP_CONFIG.staminaMaxima,
-            danoBase: COOP_CONFIG.danoBaseJogador,
-            nivelArma: 1,
-            comboStep: 0,
-            isAttacking: false,
-            isDodging: false,
-            isDefending: false,
-            jumpCount: 0,
-            maxJumps: 2,
-            keys: this._getPlayerKeys(0),
-            color: 0x4488ff,
-            revivendo: false,
-            reviveProgress: 0,
-            reviverPerto: false,     // parceiro está perto para reviver
-        };
+        const jogadores = [
+            { indice: 0, x: spawnX - 50, texture: 'player1', cor: 0xc89733 },
+            { indice: 1, x: spawnX + 50, texture: 'player2', cor: 0x8b1a50 },
+        ];
 
-        // Player 2 - detalhe rosa
-        const p2 = this._criarPlayer(1, spawnX + 50, spawnY, 'player2');
-        this._adicionarDetalheVisual(p2.sprite, 0xff4488, 'p2');
-        this.players[1] = {
-            sprite: p2.sprite,
-            index: 1,
-            vivo: true,
-            vida: COOP_CONFIG.vidaMaxima,
-            stamina: COOP_CONFIG.staminaMaxima,
-            maxStamina: COOP_CONFIG.staminaMaxima,
-            danoBase: COOP_CONFIG.danoBaseJogador,
-            nivelArma: 1,
-            comboStep: 0,
-            isAttacking: false,
-            isDodging: false,
-            isDefending: false,
-            jumpCount: 0,
-            maxJumps: 2,
-            keys: this._getPlayerKeys(1),
-            color: 0xff4488,
-            revivendo: false,
-            reviveProgress: 0,
-            reviverPerto: false,
-        };
-
-        coopEstado.jogadores = this.players.map(p => ({ ...p }));
+        jogadores.forEach(dados => {
+            const criado = this._criarPlayer(dados.indice, dados.x, spawnY, dados.texture);
+            this.players[dados.indice] = {
+                sprite: criado.sprite,
+                index: dados.indice,
+                vivo: true,
+                vida: COOP_CONFIG.vidaMaxima,
+                vidaMaxima: COOP_CONFIG.vidaMaxima,
+                vidasRestantes: COOP_CONFIG.vidasPorJogador,
+                podeReviver: true,
+                stamina: COOP_CONFIG.staminaMaxima,
+                maxStamina: COOP_CONFIG.staminaMaxima,
+                danoBase: COOP_CONFIG.danoBaseJogador,
+                nivelArma: 1,
+                comboStep: 0,
+                comboQueued: false,
+                comboResetTimer: null,
+                swingId: 0,
+                hitIds: {},
+                isAttacking: false,
+                isDodging: false,
+                dodgeReadyAt: 0,
+                counterWindow: 0,
+                counterAttackAte: 0,
+                isDefending: false,
+                furiaAtiva: false,
+                jumpCount: 0,
+                maxJumps: 2,
+                keys: this._getPlayerKeys(dados.indice),
+                keyObjects: this._criarObjetosTecla(dados.indice),
+                color: dados.cor,
+                revivendo: false,
+            };
+            this._registrarListenersAtaque(this.players[dados.indice]);
+        });
 
         // Camera target no centro
         this.cameraTarget = this.scene.add.sprite(spawnX, spawnY, null);
         this.cameraTarget.setVisible(false);
         this.cameraTarget.setDepth(-100);
         this.scene.cameras.main.startFollow(this.cameraTarget, true, 0.08, 0.08);
-        this.scene.cameras.main.setDeadzone(250, 180);
+        this.scene.cameras.main.setDeadzone(300, 200);
+        if (this.scene.cameras.main.followOffset) {
+            this.scene.cameras.main.followOffset.set(-50, 30);
+        }
 
-        // Collision groups - SEM colisão jogador-jogador (sem fogo amigo)
-        if (this.scene.physics.world.createCollisionGroup) {
-            this.playerCollisionGroup = this.scene.physics.world.createCollisionGroup();
-            this.enemyCollisionGroup = this.scene.physics.world.createCollisionGroup();
-            // Jogadores NÃO colidem entre si (sem fogo amigo), só com inimigos
-            this.scene.physics.world.collideGroups(this.playerCollisionGroup, this.enemyCollisionGroup);
-            this._useCollisionGroups = true;
+        const teclado = this.scene.input.keyboard;
+        if (teclado && teclado.addCapture) {
+            const codigos = new Set();
+            [COOP_PLAYER_KEYS.p1, COOP_PLAYER_KEYS.p2].forEach(origem => {
+                Object.values(origem).forEach(codigo => codigos.add(codigo));
+            });
+            [COOP_PLAYER_KEY_ALIASES.p1, COOP_PLAYER_KEY_ALIASES.p2].forEach(origem => {
+                Object.values(origem).forEach(lista => lista.forEach(codigo => codigos.add(codigo)));
+            });
+            codigos.add(Phaser.Input.Keyboard.KeyCodes.ESC);
+            teclado.addCapture(Array.from(codigos).filter(codigo => codigo !== undefined));
         }
     }
 
-    _adicionarDetalheVisual(sprite, cor, playerId) {
-        // Cria gráficos de detalhe colorido (borda/brilho) que seguem o sprite
-        const graphics = this.scene.add.graphics();
-        graphics.setDepth(sprite.depth - 1);
-        
-        // Armazena referência para update
-        sprite.detalheVisual = graphics;
-        sprite.detalheCor = cor;
-        sprite.playerId = playerId;
-        
-        // Desenha outline inicial
-        this._desenharDetalheVisual(sprite);
+    _adicionarDetalheVisual() {
+        // HUD minimalista: sem contornos ou indicadores coloridos nos sprites.
     }
 
-    _desenharDetalheVisual(sprite) {
-        if (!sprite.detalheVisual || !sprite.active) return;
-        
-        const g = sprite.detalheVisual;
-        const cor = sprite.detalheCor;
-        const w = sprite.displayWidth;
-        const h = sprite.displayHeight;
-        
-        g.clear();
-        g.lineStyle(3, cor, 0.8);
-        g.strokeRoundedRect(-w/2 - 4, -h/2 - 4, w + 8, h + 8, 8);
-        
-        // Pequeno indicador de jogador (P1/P2)
-        g.fillStyle(cor, 1);
-        const indicatorY = -h/2 - 18;
-        if (sprite.playerId === 'p1') {
-            // Triângulo para cima (P1)
-            g.beginPath();
-            g.moveTo(0, indicatorY);
-            g.lineTo(-8, indicatorY + 12);
-            g.lineTo(8, indicatorY + 12);
-            g.closePath();
-            g.fillPath();
-        } else {
-            // Círculo (P2)
-            g.fillCircle(0, indicatorY + 6, 8);
-        }
-        
-        // Posiciona no sprite
-        g.setPosition(sprite.x, sprite.y);
+    _desenharDetalheVisual() {
+        // HUD minimalista: sem contornos ou indicadores coloridos nos sprites.
     }
 
     _criarPlayer(index, x, y, texture) {
@@ -485,11 +631,6 @@ class CoopSurvivalSystem {
         sprite.playerIndex = index;
         sprite.play('idle');
 
-        if (this._useCollisionGroups && sprite.body.setCollisionGroup) {
-            sprite.body.setCollisionGroup(this.playerCollisionGroup);
-            sprite.body.collides(this.enemyCollisionGroup);
-        }
-
         this.scene.physics.add.overlap(sprite, this.enemyGroup, () => {});
 
         return { sprite, index };
@@ -497,6 +638,25 @@ class CoopSurvivalSystem {
 
     _getPlayerKeys(playerIndex) {
         return playerIndex === 0 ? COOP_PLAYER_KEYS.p1 : COOP_PLAYER_KEYS.p2;
+    }
+
+    _registrarListenersAtaque(playerData) {
+        const sprite = playerData.sprite;
+
+        sprite.on('animationupdate', (anim, frame) => {
+            if (!playerData.isAttacking || !anim || !frame) return;
+            const golpe = COOP_COMBO_DATA[playerData.comboStep];
+            if (!golpe || anim.key !== golpe.animKey) return;
+            if (!golpe.impactFrames.includes(frame.index)) return;
+            this._aplicarImpactoCombo(playerData, golpe, frame.index);
+        });
+
+        sprite.on('animationcomplete', (anim) => {
+            if (!playerData.isAttacking || !anim) return;
+            const golpe = COOP_COMBO_DATA[playerData.comboStep];
+            if (!golpe || anim.key !== golpe.animKey) return;
+            this._finalizarGolpeCombo(playerData);
+        });
     }
 
     // =========================
@@ -511,8 +671,6 @@ class CoopSurvivalSystem {
             coopEstado.pausaTimer = null;
         }
 
-        const isBossWave = (coopEstado.ondaAtual % COOP_CONFIG.bossWaveInterval === 0);
-        
         // Calcula total de inimigos desta onda
         let numInimigos = COOP_CONFIG.inimigosBasePorOnda + (coopEstado.ondaAtual - 1) * COOP_CONFIG.inimigosIncrementoPorOnda;
         
@@ -520,11 +678,6 @@ class CoopSurvivalSystem {
         const jogadoresVivos = this.players.filter(p => p.vivo).length;
         if (jogadoresVivos >= 2) {
             numInimigos = Math.ceil(numInimigos * COOP_CONFIG.multiplicadorDoisJogadores);
-        }
-
-        if (isBossWave) {
-            // Onda de boss: apenas 1 boss minotauro + alguns adicionais
-            numInimigos = 1 + Math.floor(coopEstado.ondaAtual / 5) * 2;
         }
 
         coopEstado.inimigosParaSpawnar = numInimigos;
@@ -535,18 +688,15 @@ class CoopSurvivalSystem {
         coopEstado.ondaIniciadaEm = this.scene.time.now;
 
         // Prepara fila de spawn
-        this._prepararFilaSpawn(numInimigos, isBossWave);
+        this._prepararFilaSpawn(numInimigos);
 
         // Calcula vida máxima fixa da onda (soma do maxHealth de todos os inimigos que vão spawnear)
         let vidaMaximaOnda = 0;
-        const hpMult = 1 + (coopEstado.ondaAtual - 1) * COOP_CONFIG.hpIncrementoPorOnda;
+        const hpMult = this._calcularHpMultiplicadorOnda(coopEstado.ondaAtual);
         this.spawnQueue.forEach(spawnInfo => {
             const cfg = COOP_CONFIG[spawnInfo.tipo];
             if (cfg) {
                 let hpBase = cfg.hpBase;
-                if (spawnInfo.isBoss && spawnInfo.tipo === 'minotauro') {
-                    hpBase *= COOP_CONFIG.bossMinotauro.hpMultiplicador;
-                }
                 vidaMaximaOnda += Math.round(hpBase * hpMult);
             }
         });
@@ -570,37 +720,29 @@ class CoopSurvivalSystem {
 
         // Mostra mensagem de início da onda no centro da tela
         if (this.opts.hud && typeof this.opts.hud.mostrarMensagemOnda === 'function') {
-            this.opts.hud.mostrarMensagemOnda(coopEstado.ondaAtual, isBossWave);
+            this.opts.hud.mostrarMensagemOnda(coopEstado.ondaAtual);
         }
-
-        console.log(`[COOP] Onda ${coopEstado.ondaAtual} iniciada (${isBossWave ? 'BOSS' : 'NORMAL'}): ${numInimigos} inimigos total, max ${COOP_CONFIG.maxInimigosVivos} vivos simultâneos`);
     }
 
-    _prepararFilaSpawn(totalInimigos, isBossWave) {
+    _calcularHpMultiplicadorOnda(onda) {
+        return Math.pow(COOP_CONFIG.hpMultiplicadorPorOnda, onda - 1);
+    }
+
+    _prepararFilaSpawn(totalInimigos) {
         this.spawnQueue = [];
         
-        const tiposDisponiveis = Object.keys(COOP_CONFIG.tipoPesos).filter(t => t !== 'minotauro' || !isBossWave);
+        const tiposDisponiveis = coopEstado.ondaAtual <= COOP_CONFIG.ondaInicial
+            ? COOP_CONFIG.tiposPrimeiraOnda.slice()
+            : Object.keys(COOP_CONFIG.tipoPesos);
         
-        // Boss wave: boss minotauro SEMPRE na posição 0
-        if (isBossWave) {
-            this.spawnQueue.push({ tipo: 'minotauro', isBoss: true });
-        }
-
         // Restante: sorteia pelos pesos
-        let restantes = totalInimigos - (isBossWave ? 1 : 0);
+        let restantes = totalInimigos;
         while (restantes > 0) {
             const tipo = this._sortearTipoInimigo(tiposDisponiveis);
-            this.spawnQueue.push({ tipo, isBoss: false });
+            this.spawnQueue.push({ tipo });
             restantes--;
         }
 
-        // Embaralha apenas a parte NÃO-boss (índices 1+)
-        if (isBossWave && this.spawnQueue.length > 2) {
-            const boss = this.spawnQueue[0];
-            const resto = this.spawnQueue.slice(1);
-            this._shuffleArray(resto);
-            this.spawnQueue = [boss, ...resto];
-        }
     }
 
     _sortearTipoInimigo(tipos) {
@@ -625,7 +767,6 @@ class CoopSurvivalSystem {
     _processarFilaSpawn() {
         // Guarda contra recursão infinita (pode acontecer se delayedCall(0) executar sincronamente)
         if (this._processingSpawnQueue) {
-            console.warn('[COOP] _processarFilaSpawn chamado recursivamente, agendando para próximo tick');
             this.scene.time.delayedCall(16, () => this._processarFilaSpawn());
             return;
         }
@@ -654,7 +795,7 @@ class CoopSurvivalSystem {
             // Spawna cada inimigo do grupo com pequeno offset
             grupo.forEach((spawnInfo, i) => {
                 this.scene.time.delayedCall(i * 200, () => {
-                    this._spawnInimigo(spawnInfo.tipo, spawnInfo.isBoss);
+                    this._spawnInimigo(spawnInfo.tipo);
                 });
             });
 
@@ -666,7 +807,7 @@ class CoopSurvivalSystem {
         }
     }
 
-    _spawnInimigo(tipo, isBoss = false) {
+    _spawnInimigo(tipo) {
         if (coopEstado.jogoFinalizado) return;
 
         const cfg = COOP_CONFIG[tipo];
@@ -688,22 +829,22 @@ class CoopSurvivalSystem {
 
         // Clamp para não sair dos limites do mundo
         spawnX = Phaser.Math.Clamp(spawnX, 100, COOP_CONFIG.mapaLargura - 100);
-        const spawnY = COOP_CONFIG.spawnY;
+        const spawnY = this._centroNoChao(cfg);
 
         // Cria sprite baseado no tipo
         let enemy;
         if (tipo === 'fantasma') {
-            enemy = this._criarFantasma(spawnX, spawnY, cfg, isBoss);
+            enemy = this._criarFantasma(spawnX, spawnY, cfg);
         } else if (tipo === 'minotauro') {
-            enemy = this._criarMinotauro(spawnX, spawnY, cfg, isBoss);
+            enemy = this._criarMinotauro(spawnX, spawnY, cfg);
         } else if (tipo === 'arqueiro') {
-            enemy = this._criarArqueiro(spawnX, spawnY, cfg, isBoss);
+            enemy = this._criarArqueiro(spawnX, spawnY, cfg);
         }
 
         if (!enemy) return;
 
         // Aplica escalonamento de onda
-        this._aplicarEscalonamentoOnda(enemy, cfg, isBoss);
+        this._aplicarEscalonamentoOnda(enemy, cfg);
 
         // HP Bar acima da cabeça
         this._criarEnemyHPBar(enemy, cfg);
@@ -729,12 +870,41 @@ class CoopSurvivalSystem {
         return enemy;
     }
 
-    _criarFantasma(x, y, cfg, isBoss) {
+    _centroNoChao(cfg) {
+        if (!cfg) return COOP_CONFIG.groundLineY;
+        const alturaFrame = cfg.frameAltura || cfg.displaySize || 64;
+        const escala = (cfg.displaySize || alturaFrame) / alturaFrame;
+        return COOP_CONFIG.groundLineY - (alturaFrame / 2) * escala;
+    }
+
+    _aplicarTamanho(sprite, displaySize, cfg) {
+        sprite.displayBaseSize = displaySize;
+        sprite.setDisplaySize(displaySize, displaySize);
+        sprite.baseScaleX = sprite.scaleX;
+        sprite.baseScaleY = sprite.scaleY;
+        sprite.yNoChao = this._centroNoChao(cfg);
+    }
+
+    _aplicarShake(duracao, intensidade) {
+        if (typeof SettingsManager !== 'undefined' && SettingsManager && typeof SettingsManager.applyShake === 'function') {
+            SettingsManager.applyShake(this.scene.cameras.main, duracao, intensidade);
+        } else if (this.scene.cameras.main.shake) {
+            this.scene.cameras.main.shake(duracao, intensidade);
+        }
+    }
+
+    _finalizarAtaqueInimigo(enemy) {
+        if (!enemy || !enemy.active || enemy.isDying) return;
+        enemy.isAttacking = false;
+        enemy.attackCooldown = false;
+        enemy.iaEstado = 'perseguicao';
+    }
+
+    _criarFantasma(x, y, cfg) {
         const enemy = this.scene.add.sprite(x, y, 'fantasma1');
-        enemy.setDisplaySize(cfg.displaySize, cfg.displaySize);
+        this._aplicarTamanho(enemy, cfg.displaySize, cfg);
         enemy.setDepth(9);
         enemy.enemyType = 'fantasma';
-        enemy.isBoss = isBoss;
         enemy.spawnY = y;
 
         this.scene.physics.add.existing(enemy);
@@ -743,12 +913,9 @@ class CoopSurvivalSystem {
         enemy.body.setCollideWorldBounds(true);
         enemy.body.setSize(cfg.corpoWidth, cfg.corpoHeight);
         enemy.body.setOffset(cfg.corpoOffsetX, cfg.corpoOffsetY);
+        if (enemy.body.checkCollision) enemy.body.checkCollision.none = true;
         enemy.body.setVelocityX(0);
-
-        if (this._useCollisionGroups && enemy.body.setCollisionGroup) {
-            enemy.body.setCollisionGroup(this.enemyCollisionGroup);
-            enemy.body.collides(this.playerCollisionGroup);
-        }
+        enemy.body.setVelocityY(0);
 
         // Variedade visual de fantasma
         const variante = Phaser.Math.Between(1, 4);
@@ -763,46 +930,38 @@ class CoopSurvivalSystem {
         enemy.attackDelayMax = cfg.attackDelayMax;
         enemy.attackReadyAt = 0;
         enemy.isAttacking = false;
+        enemy.attackHasHit = false;
+        enemy.attackAnimDuration = cfg.attackAnimDuration;
+        enemy.animIdle = cfg.animIdle;
+        enemy.animWalk = cfg.animWalk;
+        enemy.animAttack = cfg.animAttack;
+
+        enemy.on('animationcomplete', (anim) => {
+            if (!enemy.active || enemy.isDying || !anim || anim.key !== enemy.animAttack) return;
+            this._finalizarAtaqueInimigo(enemy);
+        });
 
         return enemy;
     }
 
-    _criarMinotauro(x, y, cfg, isBoss) {
+    _criarMinotauro(x, y, cfg) {
         const enemy = this.scene.add.sprite(x, y, 'minotauro_idle', 0);
         
-        let displaySize = cfg.displaySize;
-        if (isBoss) displaySize *= COOP_CONFIG.bossMinotauro.sizeMultiplicador;
-        
-        enemy.setDisplaySize(displaySize, displaySize);
+        this._aplicarTamanho(enemy, cfg.displaySize, cfg);
         enemy.setDepth(9);
         enemy.enemyType = 'minotauro';
-        enemy.isBoss = isBoss;
+        enemy.spawnY = y;
 
         this.scene.physics.add.existing(enemy);
         enemy.body.setAllowGravity(cfg.gravity);
         enemy.body.setImmovable(false);
         enemy.body.setCollideWorldBounds(true);
         
-        let corpoW = cfg.corpoWidth;
-        let corpoH = cfg.corpoHeight;
-        let offsetX = cfg.corpoOffsetX;
-        let offsetY = cfg.corpoOffsetY;
-        
-        if (isBoss) {
-            corpoW *= COOP_CONFIG.bossMinotauro.sizeMultiplicador;
-            corpoH *= COOP_CONFIG.bossMinotauro.sizeMultiplicador;
-            offsetX *= COOP_CONFIG.bossMinotauro.sizeMultiplicador;
-            offsetY *= COOP_CONFIG.bossMinotauro.sizeMultiplicador;
-        }
-        
-        enemy.body.setSize(corpoW, corpoH);
-        enemy.body.setOffset(offsetX, offsetY);
-        enemy.body.setBounce(0.1);
-
-        if (this._useCollisionGroups && enemy.body.setCollisionGroup) {
-            enemy.body.setCollisionGroup(this.enemyCollisionGroup);
-            enemy.body.collides(this.playerCollisionGroup);
-        }
+        enemy.body.setSize(cfg.corpoWidth, cfg.corpoHeight);
+        enemy.body.setOffset(cfg.corpoOffsetX, cfg.corpoOffsetY);
+        if (enemy.body.checkCollision) enemy.body.checkCollision.none = true;
+        enemy.body.setVelocityX(0);
+        enemy.body.setVelocityY(0);
 
         enemy.iaEstado = 'perseguicao';
         enemy.detectRange = cfg.detectRange;
@@ -815,6 +974,9 @@ class CoopSurvivalSystem {
         enemy.isAttacking = false;
         enemy.attackHasHit = false;
         enemy.attackImpactFrame = cfg.attackImpactFrame || 4;
+        enemy.attackAnimDuration = cfg.attackAnimDuration;
+        enemy.attackShakeDuration = cfg.attackShakeDuration;
+        enemy.attackShakeIntensity = cfg.attackShakeIntensity;
 
         enemy.animIdle = cfg.animIdle;
         enemy.animWalk = cfg.animWalk;
@@ -834,6 +996,7 @@ class CoopSurvivalSystem {
             if (frame.index !== enemy.attackImpactFrame) return;
 
             enemy.attackHasHit = true;
+            this._aplicarShake(enemy.attackShakeDuration, enemy.attackShakeIntensity);
             this._verificarAtaqueMinotauro(enemy);
         });
 
@@ -841,25 +1004,20 @@ class CoopSurvivalSystem {
             if (!enemy.active || enemy.isDying) return;
             if (anim.key === enemy.animDead) return;
             if (anim.key !== enemy.animAttack) return;
-
-            enemy.isAttacking = false;
-            enemy.attackCooldown = false;
-            enemy.attackReadyAt = enemy.scene.time.now + Phaser.Math.Between(enemy.attackDelayMin, enemy.attackDelayMax);
-            enemy.iaEstado = 'perseguicao';
-            enemy.play(enemy.animWalk);
+            this._finalizarAtaqueInimigo(enemy);
+            if (enemy.animWalk) enemy.play(enemy.animWalk);
         });
 
         return enemy;
     }
 
-    _criarArqueiro(x, y, cfg, isBoss) {
-        // Usa sprite de fantasma recolorido ou cria proceduralmente
-        const enemy = this.scene.add.sprite(x, y, 'fantasma1');
-        enemy.setDisplaySize(cfg.displaySize, cfg.displaySize);
+    _criarArqueiro(x, y, cfg) {
+        const textura = this.scene.textures.exists('arqueiro_idle') ? 'arqueiro_idle' : 'fantasma1';
+        const enemy = this.scene.add.sprite(x, y, textura);
+        this._aplicarTamanho(enemy, cfg.displaySize, cfg);
         enemy.setDepth(9);
         enemy.enemyType = 'arqueiro';
-        enemy.isBoss = isBoss;
-        enemy.tint = cfg.color;
+        enemy.spawnY = y;
 
         this.scene.physics.add.existing(enemy);
         enemy.body.setAllowGravity(cfg.gravity);
@@ -867,12 +1025,9 @@ class CoopSurvivalSystem {
         enemy.body.setCollideWorldBounds(true);
         enemy.body.setSize(cfg.corpoWidth, cfg.corpoHeight);
         enemy.body.setOffset(cfg.corpoOffsetX, cfg.corpoOffsetY);
+        if (enemy.body.checkCollision) enemy.body.checkCollision.none = true;
         enemy.body.setVelocityX(0);
-
-        if (this._useCollisionGroups && enemy.body.setCollisionGroup) {
-            enemy.body.setCollisionGroup(this.enemyCollisionGroup);
-            enemy.body.collides(this.playerCollisionGroup);
-        }
+        enemy.body.setVelocityY(0);
 
         enemy.iaEstado = 'perseguicao';
         enemy.detectRange = cfg.detectRange;
@@ -883,37 +1038,37 @@ class CoopSurvivalSystem {
         enemy.attackDelayMax = cfg.attackDelayMax;
         enemy.attackReadyAt = 0;
         enemy.isAttacking = false;
+        enemy.attackHasHit = false;
+        enemy.attackAnimDuration = cfg.attackAnimDuration;
+        enemy.animIdle = cfg.animIdle;
+        enemy.animWalk = cfg.animWalk;
+        enemy.animAttack = cfg.animAttack;
+        enemy.animDead = cfg.animDead;
         enemy.projectileKey = cfg.projectileKey;
         enemy.projectileSpeed = cfg.projectileSpeed;
         enemy.projectileScale = cfg.projectileScale;
 
-        enemy.play('fantasma_andar');
+        enemy.on('animationcomplete', (anim) => {
+            if (!enemy.active || enemy.isDying || !anim || anim.key !== enemy.animAttack) return;
+            this._finalizarAtaqueInimigo(enemy);
+        });
+
+        enemy.play(enemy.animIdle);
 
         return enemy;
     }
 
-    _aplicarEscalonamentoOnda(enemy, cfg, isBoss) {
+    _aplicarEscalonamentoOnda(enemy, cfg) {
         const onda = coopEstado.ondaAtual;
-        const hpMult = Math.pow(COOP_CONFIG.hpMultiplicadorPorOnda, onda - 1);
+        const hpMult = this._calcularHpMultiplicadorOnda(onda);
         let speedMult = Math.pow(COOP_CONFIG.speedMultiplicadorPorOnda, onda - 1);
         
-        // Teto de velocidade
         speedMult = Math.min(speedMult, COOP_CONFIG.speedMultiplicadorTeto);
-        
-        // Redução global de velocidade (40-50%)
-        speedMult *= COOP_CONFIG.globalSpeedReduction;
 
-        let hpBase = cfg.hpBase;
-        let danoBase = cfg.danoBase;
-        let speedBase = cfg.speedBase;
-        let soulsBase = cfg.soulsValue;
-
-        if (isBoss && enemy.enemyType === 'minotauro') {
-            hpBase *= COOP_CONFIG.bossMinotauro.hpMultiplicador;
-            danoBase *= COOP_CONFIG.bossMinotauro.danoMultiplicador;
-            speedBase *= COOP_CONFIG.bossMinotauro.speedMultiplicador;
-            soulsBase = COOP_CONFIG.bossMinotauro.soulsValue;
-        }
+        const hpBase = cfg.hpBase;
+        const danoBase = cfg.danoBase;
+        const speedBase = cfg.speedBase;
+        const soulsBase = cfg.soulsValue;
 
         enemy.maxHealth = Math.round(hpBase * hpMult);
         enemy.health = enemy.maxHealth;
@@ -921,10 +1076,6 @@ class CoopSurvivalSystem {
         enemy.speed = Math.round(speedBase * speedMult);
         enemy.chaseSpeedMultiplier = enemy.enemyType === 'minotauro' ? 1.15 : 1.3;
         enemy.soulsValue = Math.round(soulsBase * hpMult);
-        if (isBoss && enemy.enemyType === 'minotauro') {
-            enemy.soulsValue = COOP_CONFIG.bossMinotauro.soulsValue;
-            enemy.tint = COOP_CONFIG.bossMinotauro.color;
-        }
     }
 
     _criarEnemyHPBar(enemy, cfg) {
@@ -934,19 +1085,13 @@ class CoopSurvivalSystem {
         enemy.hpBarWidth = barWidth;
         enemy.hpBarOffsetY = offsetY;
 
-        // Background
-        enemy.hpBarBg = this.scene.add.rectangle(enemy.x, enemy.y + offsetY, barWidth, 8, 0x111111, 0.9)
-            .setDepth(20).setStrokeStyle(1, 0x000000);
+        // Barra fina, sem contorno nem glow.
+        enemy.hpBarBg = this.scene.add.rectangle(enemy.x, enemy.y + offsetY, barWidth, 6, 0x222222, 0.7)
+            .setDepth(20);
 
-        // Foreground (vida atual)
         enemy.hpBar = this.scene.add.rectangle(
-            enemy.x - barWidth/2 + 1, enemy.y + offsetY, barWidth - 2, 6, 0x44dd44
+            enemy.x - barWidth/2 + 1, enemy.y + offsetY, barWidth - 2, 4, 0xdddddd
         ).setDepth(21).setOrigin(0, 0.5);
-
-        // Glow
-        enemy.hpBarGlow = this.scene.add.rectangle(
-            enemy.x - barWidth/2 + 1, enemy.y + offsetY, barWidth - 2, 6, 0x88ff88, 0.3
-        ).setDepth(20).setOrigin(0, 0.5).setVisible(false);
     }
 
     _verificarAtaqueMinotauro(enemy) {
@@ -990,28 +1135,19 @@ class CoopSurvivalSystem {
         }
 
         // Recompensas
-        const isBossWave = ((coopEstado.ondaAtual) % COOP_CONFIG.bossWaveInterval === 0);
-        if (isBossWave) {
-            coopEstado.almasTotais += COOP_CONFIG.almasBonusBossWave;
-        } else {
-            coopEstado.almasTotais += COOP_CONFIG.almasBonusOnda;
-        }
+        coopEstado.almasTotais += COOP_CONFIG.almasBonusOnda;
         coopEstado.melhorOnda = Math.max(coopEstado.melhorOnda, coopEstado.ondaAtual);
+        this._registrarRecorde();
 
-        // Power-up chance
         if (Math.random() < COOP_CONFIG.powerUpChance) {
             this._spawnPowerUp();
         }
 
-        // Callback
         if (this._onWaveComplete) {
             this._onWaveComplete(coopEstado.ondaAtual, coopEstado.almasTotais);
         }
 
-        console.log(`[COOP] Onda ${coopEstado.ondaAtual} completada! Abrindo loja...`);
-
-        // Abre a loja entre ondas
-        this._abrirShop();
+        this._iniciarContagemRegressiva();
     }
 
     _abrirShop() {
@@ -1020,55 +1156,47 @@ class CoopSurvivalSystem {
         this.shopInputCooldown = { p1: 0, p2: 0 };
 
         const cam = this.scene.cameras.main;
-        const centerX = cam.scrollX + cam.width / 2;
-        const centerY = cam.scrollY + cam.height / 2;
+        const centerX = cam.width / 2;
+        const centerY = cam.height / 2;
 
-        // Container da loja
         const container = this.scene.add.container(centerX, centerY);
         container.setDepth(6000).setScrollFactor(0);
         this.shopUI = { container, elements: [] };
 
-        // Fundo semi-transparente
-        const bg = this.scene.add.rectangle(0, 0, 900, 550, 0x111111, 0.95)
-            .setStrokeStyle(3, 0x4488ff);
+        const bg = this.scene.add.rectangle(0, 0, 900, 550, 0x000000, 0.75);
         container.add(bg);
 
         // Título
-        const title = this.scene.add.text(0, -240, `LOJA - ONDA ${coopEstado.ondaAtual + 1}`, {
+        const title = this.scene.add.text(0, -240, `LOJA - ONDA ${coopEstado.ondaAtual + 1}`, estiloTextoCoop({
             fontSize: '36px',
             fontFamily: 'Courier New',
-            fill: '#ffcc00',
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 4
-        }).setOrigin(0.5);
+            fontStyle: 'bold'
+        })).setOrigin(0.5);
         container.add(title);
         this.shopUI.elements.push(title);
 
         // Almas disponíveis
-        const soulsText = this.scene.add.text(0, -190, `ALMAS: ${coopEstado.almasTotais}`, {
+        const soulsText = this.scene.add.text(0, -190, `ALMAS: ${coopEstado.almasTotais}`, estiloTextoCoop({
             fontSize: '28px',
             fontFamily: 'Courier New',
-            fill: '#44ddff',
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 3
-        }).setOrigin(0.5);
+            fontStyle: 'bold'
+        })).setOrigin(0.5);
         container.add(soulsText);
         this.shopUI.soulsText = soulsText;
         this.shopUI.elements.push(soulsText);
 
         // Itens da loja
         const itens = [
-            { key: 'vidaMaxima', nome: 'VIDA MÁXIMA', icone: '♥', cor: '#ff4466' },
-            { key: 'dano', nome: 'DANO', icone: '⚔', cor: '#ff8844' },
-            { key: 'velocidade', nome: 'VELOCIDADE', icone: '⚡', cor: '#44ff88' },
-            { key: 'stamina', nome: 'STAMINA', icone: '◆', cor: '#ffcc00' },
+            { key: 'vidaMaxima', nome: 'VIDA MÁXIMA', cor: '#c89733' },
+            { key: 'dano', nome: 'DANO', cor: '#d4c4a0' },
+            { key: 'velocidade', nome: 'VELOCIDADE', cor: '#d4c4a0' },
+            { key: 'stamina', nome: 'STAMINA', cor: '#c89733' },
         ];
 
         this.shopUI.itemTexts = [];
         this.shopUI.itemCostTexts = [];
         this.shopUI.itemLevelTexts = [];
+        this.shopUI.bonusTexts = [];
 
         itens.forEach((item, i) => {
             const y = -120 + i * 80;
@@ -1078,58 +1206,44 @@ class CoopSurvivalSystem {
             const podeComprar = nivel < config.maxLevel && coopEstado.almasTotais >= custo;
 
             // Nome do item
-            const nomeText = this.scene.add.text(-350, y, `${item.icone} ${item.nome}`, {
+            const nomeText = this.scene.add.text(-350, y, item.nome, estiloTextoCoop({
                 fontSize: '22px',
                 fontFamily: 'Courier New',
-                fill: item.cor,
-                fontStyle: 'bold',
-                stroke: '#000000',
-                strokeThickness: 2
-            }).setOrigin(0, 0.5);
+                fontStyle: 'bold'
+            })).setOrigin(0, 0.5);
             container.add(nomeText);
 
             // Nível atual
-            const nivelText = this.scene.add.text(-50, y, `Nv. ${nivel}/${config.maxLevel}`, {
+            const nivelText = this.scene.add.text(-50, y, `Nv. ${nivel}/${config.maxLevel}`, estiloTextoCoop({
                 fontSize: '20px',
-                fontFamily: 'Courier New',
-                fill: nivel >= config.maxLevel ? '#888888' : '#ffffff',
-                stroke: '#000000',
-                strokeThickness: 2
-            }).setOrigin(0, 0.5);
+                fontFamily: 'Courier New'
+            })).setOrigin(0, 0.5);
             container.add(nivelText);
             this.shopUI.itemLevelTexts.push(nivelText);
 
             // Bônus por nível
-            const bonusText = this.scene.add.text(100, y, `+${nivel * config.bonusPerLevel}`, {
+            const bonusText = this.scene.add.text(100, y, `+${nivel * config.bonusPerLevel}`, estiloTextoCoop({
                 fontSize: '20px',
-                fontFamily: 'Courier New',
-                fill: '#44ff44',
-                stroke: '#000000',
-                strokeThickness: 2
-            }).setOrigin(0, 0.5);
+                fontFamily: 'Courier New'
+            })).setOrigin(0, 0.5);
             container.add(bonusText);
+            this.shopUI.bonusTexts.push(bonusText);
 
             // Custo
             const custoText = this.scene.add.text(250, y, 
-                nivel >= config.maxLevel ? 'MAX' : `${custo} ALMAS`, {
+                nivel >= config.maxLevel ? 'MAX' : `${custo} ALMAS`, estiloTextoCoop({
                 fontSize: '20px',
                 fontFamily: 'Courier New',
-                fill: podeComprar ? '#ffcc00' : '#ff6666',
-                fontStyle: 'bold',
-                stroke: '#000000',
-                strokeThickness: 2
-            }).setOrigin(0, 0.5);
+                fontStyle: 'bold'
+            })).setOrigin(0, 0.5);
             container.add(custoText);
             this.shopUI.itemCostTexts.push(custoText);
 
             // Selecionador (seta)
-            const selector = this.scene.add.text(-380, y, '▶', {
+            const selector = this.scene.add.text(-380, y, '▶', estiloTextoCoop({
                 fontSize: '24px',
-                fontFamily: 'Courier New',
-                fill: '#4488ff',
-                stroke: '#000000',
-                strokeThickness: 3
-            }).setOrigin(0.5).setVisible(false);
+                fontFamily: 'Courier New'
+            })).setOrigin(0.5).setVisible(false);
             container.add(selector);
             item.selector = selector;
             this.shopUI.elements.push(selector);
@@ -1139,13 +1253,10 @@ class CoopSurvivalSystem {
 
         // Instruções
         const instText = this.scene.add.text(0, 220, 
-            'P1: W/S navega  |  Q compra  |  P2: ↑/↓ navega  |  Num1 compra  |  ESPAÇO/ENTER sai', {
+            'P1: W/S navega | K compra | P2: ↑/↓ navega | Mouse esq. compra | ESC sai', estiloTextoCoop({
             fontSize: '16px',
-            fontFamily: 'Courier New',
-            fill: '#aaaaaa',
-            stroke: '#000000',
-            strokeThickness: 2
-        }).setOrigin(0.5);
+            fontFamily: 'Courier New'
+        })).setOrigin(0.5);
         container.add(instText);
         this.shopUI.elements.push(instText);
 
@@ -1158,46 +1269,45 @@ class CoopSurvivalSystem {
         this.shopInputCooldown.p1 = Math.max(0, this.shopInputCooldown.p1 - delta);
         this.shopInputCooldown.p2 = Math.max(0, this.shopInputCooldown.p2 - delta);
 
-        const p1Keys = COOP_PLAYER_KEYS.p1;
-        const p2Keys = COOP_PLAYER_KEYS.p2;
+        const p1Keys = this.players[0] && this.players[0].keyObjects;
+        const p2Keys = this.players[1] && this.players[1].keyObjects;
 
-        // P1 navegação
-        if (this.shopInputCooldown.p1 <= 0) {
-            if (this._isKeyDown(p1Keys.cima)) {
+        if (this.shopInputCooldown.p1 <= 0 && p1Keys) {
+            if (this._justDownTecla(p1Keys.cima)) {
                 coopEstado.shopSelecao.p1 = (coopEstado.shopSelecao.p1 - 1 + this.shopUI.itens.length) % this.shopUI.itens.length;
                 this._atualizarShopSelecao();
                 this.shopInputCooldown.p1 = 200;
-            } else if (this._isKeyDown(p1Keys.baixo)) {
+            } else if (this._justDownTecla(p1Keys.baixo)) {
                 coopEstado.shopSelecao.p1 = (coopEstado.shopSelecao.p1 + 1) % this.shopUI.itens.length;
                 this._atualizarShopSelecao();
                 this.shopInputCooldown.p1 = 200;
-            } else if (this._isKeyDown(p1Keys.ataque)) { // Q para comprar
+            } else if (this._justDownTecla(p1Keys.ataque)) {
                 this._comprarShopItem(0, coopEstado.shopSelecao.p1);
                 this.shopInputCooldown.p1 = 300;
             }
         }
 
-        // P2 navegação
-        if (this.shopInputCooldown.p2 <= 0) {
-            if (this._isKeyDown(p2Keys.cima)) {
+        if (this.shopInputCooldown.p2 <= 0 && p2Keys) {
+            if (this._justDownTecla(p2Keys.cima)) {
                 coopEstado.shopSelecao.p2 = (coopEstado.shopSelecao.p2 - 1 + this.shopUI.itens.length) % this.shopUI.itens.length;
                 this._atualizarShopSelecao();
                 this.shopInputCooldown.p2 = 200;
-            } else if (this._isKeyDown(p2Keys.baixo)) {
+            } else if (this._justDownTecla(p2Keys.baixo)) {
                 coopEstado.shopSelecao.p2 = (coopEstado.shopSelecao.p2 + 1) % this.shopUI.itens.length;
                 this._atualizarShopSelecao();
                 this.shopInputCooldown.p2 = 200;
-            } else if (this._isKeyDown(p2Keys.ataque)) { // Num1 para comprar
+            } else if (this._justDownTecla(p2Keys.ataque) || this._consumirAtaqueMouse()) {
                 this._comprarShopItem(1, coopEstado.shopSelecao.p2);
                 this.shopInputCooldown.p2 = 300;
             }
         }
 
-        // Sair da loja (qualquer jogador)
-        if (Phaser.Input.Keyboard.JustDown(this.scene.input.keyboard.addKey(p1Keys.pular)) ||
-            Phaser.Input.Keyboard.JustDown(this.scene.input.keyboard.addKey(p2Keys.pular))) {
+        if (Phaser.Input.Keyboard.JustDown(this.keyObjects.sairShop || this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC))) {
             this._fecharShop();
         }
+
+        this.estadoMouse.ataquePendente = false;
+        this._consumirAcaoMouse();
     }
 
     _atualizarShopSelecao() {
@@ -1208,11 +1318,11 @@ class CoopSurvivalSystem {
             // Mostra seletor do jogador que está sobre este item
             if (i === coopEstado.shopSelecao.p1) {
                 item.selector.setVisible(true);
-                item.selector.setFill('#4488ff'); // Azul P1
+                this._definirCorTexto(item.selector);
             }
             if (i === coopEstado.shopSelecao.p2) {
                 item.selector.setVisible(true);
-                item.selector.setFill('#ff4488'); // Rosa P2
+                this._definirCorTexto(item.selector);
             }
         });
     }
@@ -1238,8 +1348,6 @@ class CoopSurvivalSystem {
         this.shopUI.soulsText.setText(`ALMAS: ${coopEstado.almasTotais}`);
         this._atualizarShopItemUI(itemIndex);
 
-        // Feedback visual
-        this.scene.cameras.main.flash(150, 100, 255, 100);
     }
 
     _atualizarShopItemUI(itemIndex) {
@@ -1250,19 +1358,17 @@ class CoopSurvivalSystem {
         const podeComprar = nivel < config.maxLevel && coopEstado.almasTotais >= custo;
 
         this.shopUI.itemLevelTexts[itemIndex].setText(`Nv. ${nivel}/${config.maxLevel}`);
-        this.shopUI.itemLevelTexts[itemIndex].setFill(nivel >= config.maxLevel ? '#888888' : '#ffffff');
+        this._definirCorTexto(this.shopUI.itemLevelTexts[itemIndex]);
         
-        const bonusText = this.shopUI.container.getAt(/* bonus text index */);
-        // Recalcula posição do bonus text
-        const bonusTexts = this.shopUI.container.list.filter(c => c.text && c.text.includes('+') && !c.text.includes('ALMAS'));
-        if (bonusTexts[itemIndex]) {
-            bonusTexts[itemIndex].setText(`+${nivel * config.bonusPerLevel}`);
+        const bonusText = this.shopUI.bonusTexts[itemIndex];
+        if (bonusText) {
+            bonusText.setText(`+${nivel * config.bonusPerLevel}`);
         }
 
         this.shopUI.itemCostTexts[itemIndex].setText(
             nivel >= config.maxLevel ? 'MAX' : `${custo} ALMAS`
         );
-        this.shopUI.itemCostTexts[itemIndex].setFill(podeComprar ? '#ffcc00' : '#ff6666');
+        this._definirCorTexto(this.shopUI.itemCostTexts[itemIndex]);
     }
 
     _aplicarShopBonus(key, nivel) {
@@ -1271,12 +1377,12 @@ class CoopSurvivalSystem {
 
         switch (key) {
             case 'vidaMaxima':
-                coopEstado.vidaMaximaCompartilhada = COOP_CONFIG.vidaMaxima + bonus;
-                // Cura proporcional
-                const ratio = coopEstado.vidaCompartilhada / (COOP_CONFIG.vidaMaxima + (nivel - 1) * config.bonusPerLevel);
-                coopEstado.vidaCompartilhada = Math.round(coopEstado.vidaMaximaCompartilhada * ratio);
+                const novaVidaMaxima = COOP_CONFIG.vidaMaxima + bonus;
                 this.players.forEach(p => {
-                    p.vida = Math.round(p.vida * ratio);
+                    const vidaMaximaAnterior = p.vidaMaxima || COOP_CONFIG.vidaMaxima + (nivel - 1) * config.bonusPerLevel;
+                    const ganho = novaVidaMaxima - vidaMaximaAnterior;
+                    p.vidaMaxima = novaVidaMaxima;
+                    p.vida = Math.min(novaVidaMaxima, p.vida + ganho);
                 });
                 break;
             case 'dano':
@@ -1315,19 +1421,14 @@ class CoopSurvivalSystem {
 
     _iniciarContagemRegressiva() {
         const cam = this.scene.cameras.main;
-        const centerX = cam.scrollX + cam.width / 2;
-        const centerY = cam.scrollY + cam.height / 2;
+        const centerX = cam.width / 2;
+        const centerY = cam.height / 2;
 
-        // Texto grande no centro
-        const countdownText = this.scene.add.text(centerX, centerY, '', {
-            fontSize: '72px',
+        const countdownText = this.scene.add.text(centerX, centerY, '', estiloTextoCoop({
+            fontSize: '32px',
             fontFamily: 'Courier New',
-            fill: '#ffcc00',
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 4,
             align: 'center'
-        }).setOrigin(0.5).setDepth(5000).setScrollFactor(0);
+        })).setOrigin(0.5).setDepth(5000).setScrollFactor(0);
 
         coopEstado.waveCountdownText = countdownText;
 
@@ -1344,15 +1445,9 @@ class CoopSurvivalSystem {
                 segundos--;
                 this.scene.time.delayedCall(1000, atualizarContagem);
             } else {
-                countdownText.setText('ONDA ' + (coopEstado.ondaAtual + 1) + ' COMEÇANDO!');
-                this.scene.cameras.main.flash(300, 100, 255, 100);
-                
-                this.scene.time.delayedCall(1000, () => {
-                    if (countdownText.active) countdownText.destroy();
-                    coopEstado.waveCountdownText = null;
-                    coopEstado.ondaAtual++;
-                    this.iniciarProximaOnda();
-                });
+                if (countdownText.active) countdownText.destroy();
+                coopEstado.waveCountdownText = null;
+                this._abrirShop();
             }
         };
 
@@ -1364,11 +1459,14 @@ class CoopSurvivalSystem {
         const centerX = this.cameraTarget ? this.cameraTarget.x : COOP_CONFIG.mapaLargura / 2;
         const x = centerX + Phaser.Math.Between(-200, 200);
 
-        const powerUp = this.scene.add.sprite(x, COOP_CONFIG.spawnY - 50, tipo);
-        powerUp.setDisplaySize(48, 48);
+        const powerUp = this.scene.add.sprite(
+            x,
+            this._centroNoChao({ frameAltura: COOP_CONFIG.powerUpTamanho, displaySize: COOP_CONFIG.powerUpTamanho }),
+            tipo
+        );
+        powerUp.setDisplaySize(COOP_CONFIG.powerUpTamanho, COOP_CONFIG.powerUpTamanho);
         powerUp.setDepth(15);
         powerUp.powerUpType = tipo;
-        powerUp.setScale(1.5);
 
         this.scene.physics.add.existing(powerUp);
         powerUp.body.setAllowGravity(false);
@@ -1398,68 +1496,117 @@ class CoopSurvivalSystem {
     }
 
     _coletarPowerUp(playerData, tipo) {
-        const p = this.players[playerData.index];
-
         switch (tipo) {
             case 'cruz':
-                this._adicionarItemGlobal('cruz');
-                break;
             case 'agua_benta':
-                this._adicionarItemGlobal('agua_benta');
+                this._adicionarItemLocal(tipo);
                 break;
             case 'stamina_boost':
                 coopEstado.powerUpsAtivos.staminaBoost = this.scene.time.now + 30000;
                 break;
             case 'damage_boost':
                 coopEstado.powerUpsAtivos.damageBoost = this.scene.time.now + 30000;
-                p.danoBase = Math.round(p.danoBase * 1.5);
-                this.scene.time.delayedCall(30000, () => {
-                    p.danoBase = Math.round(p.danoBase / 1.5);
-                });
                 break;
             case 'speed_boost':
                 coopEstado.powerUpsAtivos.speedBoost = this.scene.time.now + 20000;
                 break;
         }
 
-        this.scene.cameras.main.flash(200, 100, 255, 100);
+        if (this.opts.hud && typeof this.opts.hud.atualizarInventarioLocal === 'function') {
+            this.opts.hud.atualizarInventarioLocal(coopEstado.inventarioLocal, coopEstado.itemSelecionado);
+        }
     }
 
-    _adicionarItemGlobal(itemKey) {
-        if (typeof InventarioManager !== 'undefined' && InventarioManager.adicionarItem) {
-            InventarioManager.adicionarItem(itemKey);
+    _adicionarItemLocal(itemKey, quantidade = 1) {
+        if (!Object.prototype.hasOwnProperty.call(coopEstado.inventarioLocal, itemKey)) return;
+        coopEstado.inventarioLocal[itemKey] += quantidade;
+    }
+
+    selecionarItemJogador(playerIndex, slot) {
+        const chave = slot === 1 ? 'espada' : slot === 2 ? 'agua_benta' : slot === 3 ? 'cruz' : null;
+        if (!chave) return;
+        if (chave !== 'espada' && (coopEstado.inventarioLocal[chave] || 0) <= 0) return;
+        coopEstado.itemSelecionado[playerIndex === 0 ? 'p1' : 'p2'] = chave;
+        if (this.opts.hud && typeof this.opts.hud.atualizarInventarioLocal === 'function') {
+            this.opts.hud.atualizarInventarioLocal(coopEstado.inventarioLocal, coopEstado.itemSelecionado);
         }
-        if (typeof inventory !== 'undefined' && Array.isArray(inventory)) {
-            inventory.push(itemKey);
+    }
+
+    usarItemJogador(playerIndex) {
+        const dono = playerIndex === 0 ? 'p1' : 'p2';
+        const itemKey = coopEstado.itemSelecionado[dono];
+        const playerData = this.players[playerIndex];
+        if (!playerData || !playerData.vivo || itemKey === 'espada') return false;
+        if ((coopEstado.inventarioLocal[itemKey] || 0) <= 0) {
+            coopEstado.itemSelecionado[dono] = 'espada';
+            return false;
         }
+
+        if (itemKey === 'cruz') {
+            const cura = 40;
+            if (playerData.vida >= playerData.vidaMaxima) return false;
+            this.curarJogador(playerIndex, cura);
+        } else if (itemKey === 'agua_benta') {
+            const direcao = playerData.sprite.flipX ? -1 : 1;
+            const centroX = playerData.sprite.x + direcao * 90;
+            this.enemyGroup.children.iterate((enemy) => {
+                if (!enemy || !enemy.active || enemy.isDying) return;
+                const distX = Math.abs(enemy.x - centroX);
+                const distY = Math.abs(enemy.y - playerData.sprite.y);
+                if (distX <= 140 && distY <= 120) {
+                    this._aplicarDanoInimigo(enemy, 45, playerData);
+                }
+            });
+        }
+
+        coopEstado.inventarioLocal[itemKey] -= 1;
+        if (coopEstado.inventarioLocal[itemKey] <= 0) coopEstado.itemSelecionado[dono] = 'espada';
+        if (this.opts.hud && typeof this.opts.hud.atualizarInventarioLocal === 'function') {
+            this.opts.hud.atualizarInventarioLocal(coopEstado.inventarioLocal, coopEstado.itemSelecionado);
+        }
+        return true;
     }
 
     // =========================
     // COMBATE E DANO
     // =========================
-    registrarAtaqueJogador(playerIndex, dano, hitbox) {
+    registrarAtaqueJogador(playerIndex, dano, hitbox, hitIds = null) {
         const playerData = this.players[playerIndex];
-        if (!playerData || !playerData.sprite.active) return;
+        if (!playerData || !playerData.sprite.active) return 0;
 
         let danoFinal = dano;
-        if (coopEstado.powerUpsAtivos.damageBoost && coopEstado.powerUpsAtivos.damageBoost > this.scene.time.now) {
-            danoFinal = Math.round(danoFinal * 1.5);
+        const tempo = this.scene.time.now;
+        if (coopEstado.powerUpsAtivos.damageBoost && coopEstado.powerUpsAtivos.damageBoost > tempo) {
+            danoFinal = Math.round(danoFinal * COOP_CONFIG.furiaMultiplicador);
         }
 
+        const origemX = hitbox.origemX !== undefined ? hitbox.origemX : hitbox.x - (hitbox.direcao || 1) * 85;
+        const origemY = hitbox.origemY !== undefined ? hitbox.origemY : hitbox.y;
+        const direcao = hitbox.direcao || 1;
+        const alcanceX = hitbox.range || hitbox.width || 150;
+        const alcanceY = hitbox.reachY || hitbox.height || 70;
+        let atingidos = 0;
+        let indiceInimigo = 0;
+
         this.enemyGroup.children.iterate((enemy) => {
+            const indiceAtual = indiceInimigo++;
             if (!enemy || !enemy.active || enemy.isDying) return;
 
-            const dist = Phaser.Math.Distance.Between(
-                hitbox.x, hitbox.y,
-                enemy.x, enemy.y
-            );
+            const chave = enemy.name || enemy.id || String(indiceAtual);
+            if (hitIds && hitIds[chave]) return;
 
-            const reach = hitbox.width / 2 + (enemy.displayWidth || 60) / 2;
+            const distX = Math.abs(enemy.x - origemX);
+            const distY = Math.abs(enemy.y - origemY);
+            const naFrente = direcao === 1 ? enemy.x >= origemX : enemy.x <= origemX;
 
-            if (dist < reach) {
+            if (naFrente && distX <= alcanceX && distY <= alcanceY) {
+                if (hitIds) hitIds[chave] = true;
                 this._aplicarDanoInimigo(enemy, danoFinal, playerData);
+                atingidos++;
             }
         });
+
+        return atingidos;
     }
 
     _aplicarDanoInimigo(enemy, dano, attacker) {
@@ -1467,12 +1614,10 @@ class CoopSurvivalSystem {
 
         enemy.health -= dano;
 
-        // Hit-stop: pausa física por 2-3 frames (~50ms)
-        const hitStop = COOP_CONFIG.hitStopDuration || 50;
-        this._aplicarHitStop(hitStop);
+        const hitStop = COOP_CONFIG.hitStopDuration;
+        this._aplicarHitStop(hitStop, [enemy]);
 
-        // Flash branco no inimigo
-        const attackerColor = attacker.color || 0x4488ff;
+        const attackerColor = attacker.color || 0xc89733;
         enemy.setTint(0xffffff);
         this.scene.tweens.add({
             targets: enemy,
@@ -1484,18 +1629,21 @@ class CoopSurvivalSystem {
 
         this._criarParticulasHit(enemy.x, enemy.y, attackerColor);
 
-        // Knockback leve
+        if (typeof FXSystem !== 'undefined' && FXSystem.showBloodHit) {
+            FXSystem.showBloodHit(enemy, attacker.comboStep || 1);
+        }
+
+        // Knockback leve do jogador para o inimigo
         if (!enemy.ignoreKnockback) {
             const dir = enemy.x >= attacker.sprite.x ? 1 : -1;
-            enemy.body.setVelocityX(dir * 200); // reduzido de 300
+            enemy.body.setVelocityX(dir * COOP_CONFIG.knockbackInimigoVelocidade);
             enemy.isKnockedBack = true;
-            this.scene.time.delayedCall(150, () => { // reduzido de 200
+            this.scene.time.delayedCall(COOP_CONFIG.knockbackInimigoDuracaoMs, () => {
                 if (enemy.active) enemy.isKnockedBack = false;
             });
         }
 
-        // Screen shake leve
-        this.scene.cameras.main.shake(hitStop, COOP_CONFIG.screenShakeIntensity || 0.005);
+        this._aplicarShake(80, COOP_CONFIG.screenShakeIntensity);
 
         // Número de dano flutuante
         this._criarDamageNumber(enemy.x, enemy.y - 40, dano, attackerColor);
@@ -1517,23 +1665,36 @@ class CoopSurvivalSystem {
         }
     }
 
-    _aplicarHitStop(duration) {
-        // Pausa a física temporariamente para hit-stop
-        this.scene.physics.world.isPaused = true;
+    _aplicarHitStop(duration, inimigos = []) {
+        if (this.hitstopAtivo) return;
+        const apenasVisual = inimigos.length > 0 && inimigos.every(enemy => enemy && enemy.visualOnlyHitFreeze);
+        this.hitstopAtivo = true;
+
+        if (!apenasVisual && this.scene.physics.pause) this.scene.physics.pause();
+        this.players.forEach(p => p.sprite.anims && p.sprite.anims.pause && p.sprite.anims.pause());
+        inimigos.forEach(enemy => {
+            if (enemy && enemy.active && enemy.anims && enemy.anims.pause) enemy.anims.pause();
+        });
+
         this.scene.time.delayedCall(duration, () => {
-            this.scene.physics.world.isPaused = false;
+            if (coopEstado.jogoFinalizado || coopEstado.shopAtivo) {
+                this.hitstopAtivo = false;
+                return;
+            }
+            if (!apenasVisual && this.scene.physics.resume) this.scene.physics.resume();
+            this.players.forEach(p => p.sprite.anims && p.sprite.anims.resume && p.sprite.anims.resume());
+            inimigos.forEach(enemy => {
+                if (enemy && enemy.active && enemy.anims && enemy.anims.resume) enemy.anims.resume();
+            });
+            this.hitstopAtivo = false;
         });
     }
 
     _criarDamageNumber(x, y, dano, cor) {
-        const text = this.scene.add.text(x, y, dano.toString(), {
-            fontSize: '24px',
-            fontFamily: 'Courier New',
-            fill: '#ffffff',
-            fontStyle: 'bold',
-            stroke: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio branco
-        }).setOrigin(0.5).setDepth(100);
+        const text = this.scene.add.text(x, y, dano.toString(), estiloTextoCoop({
+            fontSize: '18px',
+            fontFamily: 'Courier New'
+        })).setOrigin(0.5).setDepth(100);
 
         this.damageNumbers.push({
             text: text,
@@ -1574,7 +1735,8 @@ class CoopSurvivalSystem {
         // Almas voando até o contador HUD
         this._criarDeathSouls(enemy.x, enemy.y, soulsValue, corMorte);
 
-        this.scene.cameras.main.shake(200, enemy.enemyType === 'minotauro' ? 0.015 : 0.01);
+        this._aplicarShake(enemy.enemyType === 'minotauro' ? 120 : 80,
+            enemy.enemyType === 'minotauro' ? 0.0045 : COOP_CONFIG.screenShakeIntensity);
 
         if (enemy.enemyType === 'minotauro' && enemy.animDead) {
             enemy.play(enemy.animDead);
@@ -1587,8 +1749,6 @@ class CoopSurvivalSystem {
             this.scene.tweens.add({
                 targets: enemy,
                 alpha: 0,
-                scale: 1.3,
-                angle: Phaser.Math.Between(-45, 45),
                 duration: 400,
                 ease: 'Power2',
                 onComplete: () => this._limparInimigo(enemy)
@@ -1616,9 +1776,8 @@ class CoopSurvivalSystem {
         // Cria múltiplas partículas de alma que voam para o HUD
         const numParticles = Math.min(qtd / 5 + 1, 8); // max 8 partículas
         for (let i = 0; i < numParticles; i++) {
-            const soulSprite = this.scene.add.circle(x, y, 8, 0xffffff, 1);
+            const soulSprite = this.scene.add.circle(x, y, 6, 0xffffff, 0.9);
             soulSprite.setDepth(100);
-            soulSprite.setStrokeStyle(2, 0xffffff, 0.8);
             
             // Brilho pulsante
             this.scene.tweens.add({
@@ -1661,21 +1820,16 @@ class CoopSurvivalSystem {
     _mostrarAlmasGanhas(x, y, qtd) {
         if (!this.opts.hud) return;
 
-        const text = this.scene.add.text(x, y - 50, `+${qtd} ALMAS`, {
-            fontSize: '18px',
-            fontFamily: 'Courier New',
-            fill: '#ffffff',
-            fontStyle: 'bold',
-            stroke: '#ffffff',
-            strokeThickness: 0  // Sem contorno, texto cheio branco
-        }).setOrigin(0.5).setDepth(2000);
+        const text = this.scene.add.text(x, y - 50, `+${qtd} ALMAS`, estiloTextoCoop({
+            fontSize: '16px',
+            fontFamily: 'Courier New'
+        })).setOrigin(0.5).setDepth(2000);
 
         this.scene.tweens.add({
             targets: text,
-            y: y - 100,
+            y: y - 80,
             alpha: 0,
-            scale: 1.5,
-            duration: 1000,
+            duration: 900,
             ease: 'Power2',
             onComplete: () => text.destroy()
         });
@@ -1695,24 +1849,10 @@ class CoopSurvivalSystem {
         const barWidth = enemy.hpBarWidth || 54;
         const barX = enemy.x - barWidth / 2 + 1;
 
-        enemy.hpBar.setSize((barWidth - 2) * pct, 6);
+        enemy.hpBar.setSize((barWidth - 2) * pct, 4);
         enemy.hpBar.setPosition(barX, enemy.y + (enemy.hpBarOffsetY || -70));
-
         enemy.hpBarBg.setPosition(enemy.x, enemy.y + (enemy.hpBarOffsetY || -70));
-
-        if (enemy.hpBarGlow) {
-            enemy.hpBarGlow.setPosition(barX, enemy.y + (enemy.hpBarOffsetY || -70));
-            enemy.hpBarGlow.setSize((barWidth - 4) * pct, 6);
-            enemy.hpBarGlow.setVisible(pct < 1);
-        }
-
-        if (pct > 0.6) {
-            enemy.hpBar.setFillStyle(0x44dd44);
-        } else if (pct > 0.3) {
-            enemy.hpBar.setFillStyle(0xffcc00);
-        } else {
-            enemy.hpBar.setFillStyle(0xff3333);
-        }
+        enemy.hpBar.setFillStyle(0xffffff, 0.85);
 
         enemy.hpBar.setVisible(true);
         enemy.hpBarBg.setVisible(true);
@@ -1724,189 +1864,163 @@ class CoopSurvivalSystem {
     _aplicarDanoJogador(playerData, dano, source) {
         if (playerData.revivendo || playerData.vida <= 0) return;
         if (playerData.isDodging) return;
+
         if (playerData.isDefending) {
-            playerData.stamina = Math.max(0, playerData.stamina - 15);
-            this.scene.cameras.main.flash(50, 100, 100, 255);
+            if (playerData.stamina <= 0) this._desativarDefesa(playerData);
+            return;
+        }
+
+        const agora = this.scene.time.now;
+        if (playerData.counterWindow > agora) {
+            playerData.counterWindow = 0;
+            playerData.counterAttackAte = agora + COOP_CONFIG.contraAtaqueDuracaoMs;
+            playerData.stamina = Math.min(playerData.maxStamina, playerData.stamina + 35);
+            this._aplicarShake(120, COOP_CONFIG.screenShakeIntensity);
+            this._atualizarHUD();
             return;
         }
 
         playerData.vida = Math.max(0, playerData.vida - dano);
 
-        if (COOP_CONFIG.vidaCompartilhada) {
-            coopEstado.vidaCompartilhada = Math.max(0, coopEstado.vidaCompartilhada - dano);
-        }
-
-        const dir = playerData.sprite.x >= source.x ? 1 : -1;
-        playerData.sprite.body.setVelocityX(dir * 150);
-        playerData.sprite.body.setVelocityY(-100);
-
+        // Sem knockback de inimigo para jogador: o dano é apenas visual.
         playerData.sprite.setTint(0xff6666);
         this.scene.time.delayedCall(500, () => {
             if (playerData.sprite.active) playerData.sprite.clearTint();
         });
 
-        if (playerData.vida <= 0 || (COOP_CONFIG.vidaCompartilhada && coopEstado.vidaCompartilhada <= 0)) {
+        if (playerData.vida <= 0) {
             this._derrubarJogador(playerData);
         }
 
-        this._atualizarHUDVida();
-
-        if (this._onPlayerDown) {
-            this._onPlayerDown(playerData.index, playerData.vida);
-        }
+        this._atualizarHUD();
     }
 
     _derrubarJogador(playerData) {
+        if (!playerData.vivo || playerData.revivendo) return;
+
+        const podeReviver = playerData.vidasRestantes > 0;
+        if (podeReviver) playerData.vidasRestantes -= 1;
+        playerData.podeReviver = podeReviver;
+
         playerData.vivo = false;
         playerData.vida = 0;
+        playerData.isAttacking = false;
+        playerData.isDodging = false;
+        playerData.isDefending = false;
+        playerData.comboQueued = false;
+        playerData.jumpCount = 0;
+        if (playerData.comboResetTimer) playerData.comboResetTimer.destroy();
         playerData.sprite.setTint(0x660000);
-        playerData.sprite.anims.pause();
-        playerData.sprite.body.setVelocity(0, 0);
+        if (playerData.sprite.anims.pause) playerData.sprite.anims.pause();
+        if (playerData.sprite.body.setVelocity) playerData.sprite.body.setVelocity(0, 0);
         playerData.sprite.body.enable = false;
 
-        this._iniciarRevive(playerData.index);
-
-        const todosCaidos = this.players.every(p => !p.vivo);
-        if (todosCaidos) {
-            this._gameOver();
+        if (playerData.index === 1) {
+            this.estadoMouse.ataquePendente = false;
+            this.estadoMouse.defesa = false;
+            this._consumirAcaoMouse();
         }
+
+        if (podeReviver) this._iniciarRevive(playerData.index);
+
+        if (this._onPlayerDown) {
+            this._onPlayerDown(playerData.index, 0);
+        }
+
+        // Se o parceiro está caído esperando revive, a derrota é imediata,
+        // mesmo com vidas restantes.
+        const todosCaidos = this.players.every(p => !p.vivo);
+        if (todosCaidos) this._gameOver();
     }
 
     _iniciarRevive(playerIndex) {
         const playerData = this.players[playerIndex];
-        playerData.revivendo = true;
-        playerData.reviveProgress = 0;
-        playerData.reviverPerto = false;
+        if (!playerData || !playerData.podeReviver) return;
 
-        // Mostra UI de revive (instrução para o parceiro)
+        playerData.revivendo = true;
+
         this._mostrarReviveUI(playerIndex);
 
-        // Timer de segurança: se ninguém reviver em 30s, game over se ambos caídos
-        this.reviveTimers[playerIndex] = this.scene.time.delayedCall(30000, () => {
-            const outroVivo = this.players.find((p, i) => i !== playerIndex && p.vivo);
-            if (!outroVivo) {
-                this._gameOver();
+        this.reviveTimers[playerIndex] = this.scene.time.delayedCall(
+            COOP_CONFIG.reviveEsperaMs,
+            () => {
+                if (coopEstado.jogoFinalizado || !playerData.revivendo) return;
+                const outroVivo = this.players.some((p, i) => i !== playerIndex && p.vivo);
+                if (!outroVivo) {
+                    this._gameOver();
+                    return;
+                }
+                this._reviverJogador(playerIndex);
             }
-        });
+        );
     }
 
     _mostrarReviveUI(playerIndex) {
         const playerData = this.players[playerIndex];
+        if (!playerData) return;
 
-        // Texto flutuante acima do jogador caído
         const reviveText = this.scene.add.text(
             playerData.sprite.x,
-            playerData.sprite.y - 140,
-            `CAÍDO\nAguardando parceiro...`,
-            {
+            playerData.sprite.y - 100,
+            `CAÍDO\nREVIVE EM ${COOP_CONFIG.reviveEsperaMs / 1000}s`,
+            estiloTextoCoop({
                 fontSize: '16px',
-                fill: '#ff6666',
                 fontFamily: 'Courier New',
-                fontStyle: 'bold',
-                backgroundColor: 'rgba(0,0,0,0.8)',
-                padding: { x: 12, y: 8 },
-                align: 'center',
-                lineSpacing: 4
-            }
-        ).setOrigin(0.5).setDepth(100).setScrollFactor(0);
+                align: 'center'
+            })
+        ).setOrigin(0.5).setDepth(100);
 
         playerData.reviveText = reviveText;
-
-        // Atualiza posição do texto
-        const updateTimer = this.scene.time.addEvent({
-            delay: 100,
-            loop: true,
-            callback: () => {
-                if (!playerData.revivendo || !reviveText.active) {
-                    updateTimer.destroy();
-                    return;
-                }
-                reviveText.setPosition(playerData.sprite.x, playerData.sprite.y - 140);
-                
-                // Muda texto se parceiro está perto
-                const vivo = this.players.find(p => p.vivo && !p.revivendo);
-                if (vivo) {
-                    const dist = Phaser.Math.Distance.Between(
-                        playerData.sprite.x, playerData.sprite.y,
-                        vivo.sprite.x, vivo.sprite.y
-                    );
-                    if (dist <= COOP_CONFIG.reviveDistancia) {
-                        reviveText.setText(`REVIVENDO...\nParceiro perto! ${Math.ceil((COOP_CONFIG.reviveTempo - playerData.reviveProgress)/1000)}s`);
-                    } else {
-                        reviveText.setText(`CAÍDO\nParceiro longe (${Math.round(dist)}px)`);
-                    }
-                }
-            }
-        });
-
-        playerData.reviveUpdateTimer = updateTimer;
     }
 
-    _reviverJogador(playerIndex, auto = false) {
+    _reviverJogador(playerIndex) {
         const playerData = this.players[playerIndex];
-        if (playerData.vivo) return;
-
-        if (auto) {
-            coopEstado.almasTotais -= COOP_CONFIG.reviveCustoAlmas;
-        }
+        if (!playerData || playerData.vivo || !playerData.podeReviver) return;
 
         if (this.reviveTimers[playerIndex]) {
             this.reviveTimers[playerIndex].destroy();
             this.reviveTimers[playerIndex] = null;
         }
-        if (playerData.reviveUpdateTimer) {
-            playerData.reviveUpdateTimer.destroy();
-        }
-        if (playerData.reviveText) {
-            playerData.reviveText.destroy();
-        }
-        // Limpar barra de progresso de revive
-        if (playerData.reviveProgressBar) {
-            playerData.reviveProgressBar.destroy();
-            playerData.reviveProgressBar = null;
-        }
-        if (playerData.reviveProgressBg) {
-            playerData.reviveProgressBg.destroy();
-            playerData.reviveProgressBg = null;
-        }
-        if (playerData.reviveHintText) {
-            playerData.reviveHintText.destroy();
-            playerData.reviveHintText = null;
-        }
+        if (playerData.reviveText) playerData.reviveText.destroy();
+        playerData.reviveText = null;
 
         playerData.vivo = true;
-        const vidaMax = COOP_CONFIG.vidaCompartilhada ? coopEstado.vidaMaximaCompartilhada : COOP_CONFIG.vidaMaxima;
-        playerData.vida = Math.round(vidaMax * 0.3);
+        playerData.vida = playerData.vidaMaxima || COOP_CONFIG.vidaMaxima;
         playerData.revivendo = false;
-        playerData.reviveProgress = 0;
-        playerData.reviverPerto = false;
+        playerData.isAttacking = false;
+        playerData.isDodging = false;
+        playerData.isDefending = false;
+        playerData.comboStep = 0;
+        playerData.comboQueued = false;
+        playerData.jumpCount = 0;
+        playerData.counterWindow = 0;
+        playerData.counterAttackAte = 0;
+        playerData.stamina = Math.min(playerData.maxStamina, Math.max(playerData.stamina, 30));
         playerData.sprite.clearTint();
+        if (playerData.sprite.anims.resume) playerData.sprite.anims.resume();
         playerData.sprite.body.enable = true;
         playerData.sprite.setPosition(
             (this.cameraTarget ? this.cameraTarget.x : COOP_CONFIG.mapaLargura / 2) + (playerIndex === 0 ? -50 : 50),
-            COOP_CONFIG.spawnY - 100
+            this._centroNoChao(COOP_CONFIG.jogador)
         );
         playerData.sprite.play('idle');
 
-        this.scene.cameras.main.flash(500, 100, 255, 100);
-
+        this._atualizarHUD();
         if (this._onPlayerRevive) {
             this._onPlayerRevive(playerIndex);
-        }
-
-        console.log(`[COOP] Jogador ${playerIndex + 1} revivido!`);
-    }
-
-    tentarReviveManual(reviverIndex) {
-        const caido = this.players.find((p, i) => i !== reviverIndex && p.revivendo);
-        if (caido) {
-            this._reviverJogador(caido.index, false);
         }
     }
 
     _gameOver() {
+        if (coopEstado.jogoFinalizado) return;
         coopEstado.jogoFinalizado = true;
         coopEstado.vitoria = false;
+
+        this.hitstopAtivo = false;
+        if (this.scene.physics && this.scene.physics.resume) this.scene.physics.resume();
+        this.players.forEach(p => {
+            if (p.sprite.anims && p.sprite.anims.resume) p.sprite.anims.resume();
+        });
 
         if (this.waveTimer) this.waveTimer.destroy();
         Object.values(this.reviveTimers).forEach(t => t?.destroy());
@@ -1916,11 +2030,11 @@ class CoopSurvivalSystem {
             coopEstado.waveCountdownText = null;
         }
 
+        this._registrarRecorde();
+
         if (this._onGameOver) {
             this._onGameOver(coopEstado.melhorOnda, coopEstado.almasTotais);
         }
-
-        console.log(`[COOP] GAME OVER! Ondas sobrevividas: ${coopEstado.melhorOnda}, Almas: ${coopEstado.almasTotais}`);
     }
 
     // =========================
@@ -1929,6 +2043,8 @@ class CoopSurvivalSystem {
     update(delta) {
         if (!coopEstado.ativo || coopEstado.jogoFinalizado) return;
 
+        this._atualizarEstadoMouse();
+
         // Loja aberta: pausar gameplay, processar input da loja
         if (coopEstado.shopAtivo) {
             this._atualizarShop(delta);
@@ -1936,14 +2052,6 @@ class CoopSurvivalSystem {
         }
 
         this._atualizarCameraTarget();
-
-        // Tether: manter jogadores próximos (máx 1 tela)
-        this._aplicarTether();
-
-        // Verificar proximidade para revive
-        this._verificarProximidadeRevive();
-
-        // Atualizar detalhes visuais dos jogadores
         this._atualizarDetalhesVisuais();
 
         this.players.forEach((p, i) => {
@@ -1951,18 +2059,13 @@ class CoopSurvivalSystem {
             this._atualizarJogador(p, i, delta);
         });
 
+        this._aplicarTether();
+        this._atualizarCameraTarget();
+
         this._atualizarInimigos(delta);
         this._atualizarProjeteis(delta);
-
-        // Atualizar números de dano flutuantes
         this._atualizarDamageNumbers(delta);
-
-        // Atualizar almas voando ao HUD
         this._atualizarDeathSouls(delta);
-
-        // Aplicar screen shake unificado (HUD + câmera)
-        this._aplicarShakeUnificado();
-
         this._atualizarHUD();
     }
 
@@ -1976,102 +2079,22 @@ class CoopSurvivalSystem {
         const distY = p2.sprite.y - p1.sprite.y;
         const dist = Math.sqrt(distX * distX + distY * distY);
         
-        const maxDist = this.scene.cameras.main.width * COOP_CONFIG.maxDistanciaTela;
+        const maxDist = this.scene.cameras.main.width * COOP_CONFIG.maxDistanciaTela + COOP_CONFIG.tetherFolga;
         
         if (dist > maxDist) {
-            // Força puxando os jogadores juntos
             const forca = COOP_CONFIG.tetherForca;
             const dirX = distX / dist;
             const dirY = distY / dist;
-            
+
             p1.sprite.body.setVelocityX(p1.sprite.body.velocity.x + dirX * forca);
-            p1.sprite.body.setVelocityY(p1.sprite.body.velocity.y + dirY * forca);
+            if (dirY > 0) p1.sprite.body.setVelocityY(p1.sprite.body.velocity.y + dirY * forca);
             p2.sprite.body.setVelocityX(p2.sprite.body.velocity.x - dirX * forca);
-            p2.sprite.body.setVelocityY(p2.sprite.body.velocity.y - dirY * forca);
-            
-            // Feedback visual de tether esticado
+            if (dirY < 0) p2.sprite.body.setVelocityY(p2.sprite.body.velocity.y - dirY * forca);
+
             this._mostrarTetherVisual(p1.sprite, p2.sprite, dist, maxDist);
-        }
-    }
-
-    _verificarProximidadeRevive() {
-        const caido = this.players.find(p => p.revivendo);
-        const vivo = this.players.find(p => p.vivo && !p.revivendo);
-        
-        if (!caido || !vivo) {
-            // Reset flags
-            this.players.forEach(p => p.reviverPerto = false);
-            return;
-        }
-
-        const dist = Phaser.Math.Distance.Between(
-            caido.sprite.x, caido.sprite.y,
-            vivo.sprite.x, vivo.sprite.y
-        );
-
-        const antes = caido.reviverPerto;
-        caido.reviverPerto = dist <= COOP_CONFIG.reviveDistancia;
-        vivo.reviverPerto = caido.reviverPerto;
-
-        if (caido.reviverPerto) {
-            // Incrementa progresso de revive
-            caido.reviveProgress += 16.67; // ~60fps delta em ms
-            this._atualizarReviveProgressBar(caido);
-            
-            if (caido.reviveProgress >= COOP_CONFIG.reviveTempo) {
-                this._reviverJogador(caido.index, false);
-            }
         } else {
-            // Decai progresso se saiu do alcance
-            caido.reviveProgress = Math.max(0, caido.reviveProgress - 33.33);
-            this._atualizarReviveProgressBar(caido);
+            if (this.tetherLine) this.tetherLine.clear();
         }
-    }
-
-    _atualizarReviveProgressBar(playerData) {
-        if (!playerData.reviveProgressBar) {
-            // Cria barra circular (gráficos)
-            const g = this.scene.add.graphics();
-            g.setDepth(50);
-            playerData.reviveProgressBar = g;
-            playerData.reviveProgressBg = this.scene.add.graphics();
-            playerData.reviveProgressBg.setDepth(49);
-        }
-
-        const g = playerData.reviveProgressBar;
-        const bg = playerData.reviveProgressBg;
-        const sprite = playerData.sprite;
-        const pct = Phaser.Math.Clamp(playerData.reviveProgress / COOP_CONFIG.reviveTempo, 0, 1);
-        const radius = 28;
-        const x = sprite.x;
-        const y = sprite.y - 100;
-
-        // Background
-        bg.clear();
-        bg.fillStyle(0x000000, 0.6);
-        bg.fillCircle(x, y, radius + 4);
-
-        // Progresso
-        g.clear();
-        g.lineStyle(5, 0x44ff44, 1);
-        g.beginPath();
-        g.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
-        g.strokePath();
-
-        // Texto de instrução
-        if (!playerData.reviveHintText) {
-            playerData.reviveHintText = this.scene.add.text(x, y + 40, 
-                playerData.index === 0 ? '[F] REVIVER' : '[Num3] REVIVER', {
-                fontSize: '14px',
-                fontFamily: 'Courier New',
-                fill: '#44ff44',
-                fontStyle: 'bold',
-                stroke: '#000000',
-                strokeThickness: 3
-            }).setOrigin(0.5).setDepth(51).setScrollFactor(0);
-        }
-        playerData.reviveHintText.setPosition(x, y + 40);
-        playerData.reviveHintText.setVisible(playerData.reviverPerto);
     }
 
     _atualizarDetalhesVisuais() {
@@ -2099,41 +2122,6 @@ class CoopSurvivalSystem {
             this.tetherLine.moveTo(sprite1.x, sprite1.y);
             this.tetherLine.lineTo(sprite2.x, sprite2.y);
             this.tetherLine.strokePath();
-        }
-    }
-
-    _aplicarShakeUnificado() {
-        const cam = this.scene.cameras.main;
-        if (cam._shakeDuration > 0) {
-            // Gera offset único para este frame
-            const intensity = COOP_CONFIG.screenShakeIntensity;
-            const offsetX = (Math.random() - 0.5) * intensity * cam.width;
-            const offsetY = (Math.random() - 0.5) * intensity * cam.height;
-            
-            coopEstado.shakeOffset.x = offsetX;
-            coopEstado.shakeOffset.y = offsetY;
-            
-            // Aplica na câmera
-            cam.scrollX += offsetX;
-            cam.scrollY += offsetY;
-            
-            // Aplica no HUD (se existir)
-            if (this.opts.hud && this.opts.hud.container) {
-                this.opts.hud.container.x = offsetX;
-                this.opts.hud.container.y = offsetY;
-            }
-        } else {
-            // Reset offset
-            if (coopEstado.shakeOffset.x !== 0 || coopEstado.shakeOffset.y !== 0) {
-                cam.scrollX -= coopEstado.shakeOffset.x;
-                cam.scrollY -= coopEstado.shakeOffset.y;
-                if (this.opts.hud && this.opts.hud.container) {
-                    this.opts.hud.container.x = 0;
-                    this.opts.hud.container.y = 0;
-                }
-                coopEstado.shakeOffset.x = 0;
-                coopEstado.shakeOffset.y = 0;
-            }
         }
     }
 
@@ -2197,98 +2185,145 @@ class CoopSurvivalSystem {
         }
     }
 
+    _estaNoChao(sprite) {
+        const corpo = sprite && sprite.body;
+        if (!corpo) return false;
+        if (corpo.blocked && corpo.blocked.down) return true;
+        if (corpo.touching && corpo.touching.down) return true;
+        if (typeof corpo.onFloor === 'function') return corpo.onFloor();
+        return false;
+    }
+
     _atualizarJogador(playerData, index, delta) {
-        const keys = playerData.keys;
         const sprite = playerData.sprite;
+        const teclas = playerData.keyObjects;
+        const usaMouse = index === 1;
 
-        if (playerData.revivendo || playerData.vida <= 0) return;
+        if (playerData.revivendo || playerData.vida <= 0) {
+            if (usaMouse) {
+                this.estadoMouse.ataquePendente = false;
+                this._consumirAcaoMouse();
+            }
+            return;
+        }
 
+        const acaoMouse = usaMouse ? this._consumirAcaoMouse() : null;
+        const noChao = this._estaNoChao(sprite);
         let moveX = 0;
-        if (this._isKeyDown(keys.esquerda)) moveX = -1;
-        if (this._isKeyDown(keys.direita)) moveX = 1;
+        if (teclas.esquerda.isDown) moveX = -1;
+        if (teclas.direita.isDown) moveX = 1;
 
-        const correndo = this._isKeyDown(keys.corrida) &&
-                         playerData.stamina > 10 && !playerData.isAttacking && !playerData.isDodging && !playerData.isDefending;
-        const baseSpeed = correndo ? 320 : 200;
+        const correndo = !!teclas.corrida && teclas.corrida.isDown && playerData.stamina > 10 &&
+                         !playerData.isAttacking && !playerData.isDodging && !playerData.isDefending;
+        const baseSpeed = correndo ? COOP_CONFIG.velocidadeCorrida : COOP_CONFIG.velocidadeCaminhada;
         const speed = baseSpeed + (playerData.speedBonus || 0);
 
         if (moveX !== 0 && !playerData.isAttacking && !playerData.isDodging && !playerData.isDefending) {
             sprite.body.setVelocityX(moveX * speed);
-            sprite.setFlipX(moveX === 1 ? false : true);
-
-            if (sprite.body.blocked.down) {
-                if (correndo) sprite.play('run', true);
-                else sprite.play('walk', true);
-            }
-
-            if (correndo) {
-                playerData.stamina = Math.max(0, playerData.stamina - 25 * delta / 1000);
-                if (playerData.stamina <= 10) playerData.isExhausted = true;
-            } else {
-                playerData.stamina = Math.min(playerData.maxStamina, playerData.stamina + 10 * delta / 1000);
-                if (playerData.isExhausted && playerData.stamina >= 20) playerData.isExhausted = false;
-            }
+            sprite.setFlipX(moveX < 0);
+            if (noChao) sprite.play(correndo ? 'run' : 'walk', true);
         } else {
             sprite.body.setVelocityX(0);
-            if (sprite.body.blocked.down && !playerData.isAttacking && !playerData.isDodging && !playerData.isDefending) {
+            if (noChao && !playerData.isAttacking && !playerData.isDodging && !playerData.isDefending) {
                 sprite.play('idle', true);
             }
-            playerData.stamina = Math.min(playerData.maxStamina, playerData.stamina + 10 * delta / 1000);
         }
 
-        if (Phaser.Input.Keyboard.JustDown(this.scene.input.keyboard.addKey(keys.pular))) {
-            if (playerData.jumpCount < playerData.maxJumps && sprite.body.blocked.down) {
-                sprite.body.setVelocityY(-550);
+        if (correndo && moveX !== 0) {
+            playerData.stamina = Math.max(0, playerData.stamina - COOP_CONFIG.drenoStaminaCorrida * delta / 1000);
+            if (playerData.stamina <= 10) playerData.isExhausted = true;
+        } else if (!playerData.isDefending) {
+            playerData.stamina = Math.min(playerData.maxStamina, playerData.stamina + COOP_CONFIG.regeneracaoStamina * delta / 1000);
+            if (playerData.isExhausted && playerData.stamina >= 20) playerData.isExhausted = false;
+        }
+
+        let pulou = false;
+        if (this._justDownTecla(teclas.pular)) {
+            const custo = playerData.jumpCount === 1 ? COOP_CONFIG.puloDuploCustoStamina : 0;
+            const podePular = playerData.jumpCount < playerData.maxJumps &&
+                              (noChao || playerData.jumpCount > 0) &&
+                              playerData.stamina >= custo;
+            if (podePular) {
+                if (playerData.jumpCount === 1) playerData.stamina -= custo;
+                sprite.body.setVelocityY(COOP_CONFIG.puloForca);
                 playerData.jumpCount++;
                 sprite.play(playerData.jumpCount === 2 ? 'jump2_subindo' : 'jump_subindo');
+                pulou = true;
             }
         }
 
-        if (sprite.body.blocked.down) {
-            playerData.jumpCount = 0;
-        }
+        if (!pulou && noChao) playerData.jumpCount = 0;
 
-        if (!sprite.body.blocked.down && !playerData.isAttacking && !playerData.isDodging) {
+        if (!noChao && !playerData.isAttacking && !playerData.isDodging) {
             const velY = sprite.body.velocity.y;
-            if (playerData.jumpCount === 2) {
-                sprite.play(velY < 0 ? 'jump2_subindo' : 'jump2_caindo');
-            } else {
-                sprite.play(velY < 0 ? 'jump_subindo' : 'jump_caindo');
-            }
+            sprite.play(playerData.jumpCount === 2
+                ? (velY < 0 ? 'jump2_subindo' : 'jump2_caindo')
+                : (velY < 0 ? 'jump_subindo' : 'jump_caindo'));
         }
 
-        if (Phaser.Input.Keyboard.JustDown(this.scene.input.keyboard.addKey(keys.esquiva))) {
-            this._executarEsquiva(playerData);
-        }
+        if (this._justDownTecla(teclas.esquiva)) this._executarEsquiva(playerData);
 
-        if (this._isKeyDown(keys.defesa)) {
+        const defendendo = (!!teclas.defesa && teclas.defesa.isDown) || (usaMouse && this.estadoMouse.defesa);
+        if (defendendo && playerData.stamina > 0) {
             this._ativarDefesa(playerData);
+            playerData.stamina = Math.max(0, playerData.stamina - COOP_CONFIG.defesaCustoStaminaPorSegundo * delta / 1000);
         } else {
             this._desativarDefesa(playerData);
         }
 
-        if (Phaser.Input.Keyboard.JustDown(this.scene.input.keyboard.addKey(keys.ataque))) {
-            this._executarAtaque(playerData, index);
+        const ataquePressionado = this._justDownTecla(teclas.ataque) ||
+            (usaMouse && this._consumirAtaqueMouse());
+        if (ataquePressionado) {
+            if (playerData.isAttacking) {
+                playerData.comboQueued = true;
+            } else {
+                this._executarAtaque(playerData, index);
+            }
         }
+
+        if (this._justDownTecla(teclas.item) || (acaoMouse && acaoMouse.item)) {
+            this.usarItemJogador(index);
+        }
+        if (this._justDownTecla(teclas.slot1)) this.selecionarItemJogador(index, 1);
+        if (this._justDownTecla(teclas.slot2)) this.selecionarItemJogador(index, 2);
+        if (this._justDownTecla(teclas.slot3)) this.selecionarItemJogador(index, 3);
+        if (acaoMouse && acaoMouse.slotDelta) {
+            this.ciclarItemJogador(index, acaoMouse.slotDelta > 0 ? 1 : -1);
+        }
+
+        this._atualizarFuria(playerData);
+    }
+
+    _atualizarFuria(playerData) {
+        const maximo = playerData.vidaMaxima || COOP_CONFIG.vidaMaxima;
+        const deveAtivar = playerData.vida > 0 && playerData.vida / maximo <= COOP_CONFIG.furiaLimiar;
+        playerData.furiaAtiva = deveAtivar;
     }
 
     _executarEsquiva(playerData) {
-        if (playerData.isDodging || playerData.stamina < 30 || playerData.isAttacking) return;
+        const agora = this.scene.time.now;
+        if (playerData.isDodging || agora < playerData.dodgeReadyAt || playerData.stamina < COOP_CONFIG.esquivaCustoStamina) return;
+
+        if (playerData.isAttacking) {
+            playerData.isAttacking = false;
+            playerData.comboQueued = false;
+            playerData.comboStep = 0;
+        }
 
         playerData.isDodging = true;
-        playerData.stamina -= 30;
+        playerData.dodgeReadyAt = agora + COOP_CONFIG.esquivaCooldownMs;
+        playerData.stamina -= COOP_CONFIG.esquivaCustoStamina;
+        playerData.counterWindow = agora + COOP_CONFIG.esquivaJanelaPerfeitaMs;
 
-        const dir = playerData.sprite.flipX ? -1 : 1;
-        playerData.sprite.body.setVelocityX(dir * 500);
-        playerData.sprite.setTint(0x88aaff);
+        const dir = playerData.sprite.flipX ? 1 : -1;
+        playerData.sprite.body.setVelocityX(dir * COOP_CONFIG.esquivaVelocidade);
+        playerData.sprite.setTint(0xffcc44);
 
-        this.scene.time.delayedCall(280, () => {
+        this.scene.time.delayedCall(COOP_CONFIG.esquivaDuracaoMs, () => {
             playerData.isDodging = false;
             playerData.sprite.clearTint();
             playerData.sprite.body.setVelocityX(0);
         });
-
-        playerData.counterWindow = this.scene.time.now + 1200;
     }
 
     _ativarDefesa(playerData) {
@@ -2314,57 +2349,114 @@ class CoopSurvivalSystem {
 
         playerData.isAttacking = true;
         playerData.comboStep = (playerData.comboStep % 3) + 1;
+        playerData.comboQueued = false;
+        playerData.swingId++;
+        playerData.hitIds = {};
 
-        const comboData = [
-            null,
-            { animKey: 'ataque1', range: 150, reachY: 70, hitstop: 70, damage: 1.0 },
-            { animKey: 'ataque2', range: 150, reachY: 70, hitstop: 70, damage: 1.0 },
-            { animKey: 'ataque3', range: 170, reachY: 80, hitstop: 110, damage: 1.5, multiHit: true }
-        ];
+        const golpe = COOP_COMBO_DATA[playerData.comboStep];
+        const swingId = playerData.swingId;
+        playerData.sprite.play(golpe.animKey, true);
 
-        const attack = comboData[playerData.comboStep];
-        const dir = playerData.sprite.flipX ? -1 : 1;
-
-        playerData.sprite.play(attack.animKey);
-
-        const hitboxX = playerData.sprite.x + dir * attack.range / 2;
-        const hitboxY = playerData.sprite.y;
-
-        this.scene.time.delayedCall(100, () => {
-            this.registrarAtaqueJogador(index, Math.round(playerData.danoBase * attack.damage), {
-                x: hitboxX,
-                y: hitboxY,
-                width: attack.range,
-                height: attack.reachY
+        const msPorFrame = 1000 / (golpe.frameRate || 12);
+        golpe.impactFrames.forEach(frame => {
+            this.scene.time.delayedCall(frame * msPorFrame, () => {
+                if (!playerData.isAttacking || playerData.swingId !== swingId) return;
+                this._aplicarImpactoCombo(playerData, golpe, frame);
             });
-
-            this.scene.cameras.main.shake(attack.hitstop, 0.003);
         });
 
-        if (attack.multiHit) {
-            this.scene.time.delayedCall(200, () => {
-                this.registrarAtaqueJogador(index, Math.round(playerData.danoBase * 0.8), {
-                    x: hitboxX,
-                    y: hitboxY,
-                    width: attack.range,
-                    height: attack.reachY
-                });
-            });
+        const duracaoEstimada = golpe.impactFrames[golpe.impactFrames.length - 1] * msPorFrame + 120;
+        this.scene.time.delayedCall(duracaoEstimada, () => this._finalizarGolpeCombo(playerData));
+    }
+
+    _aplicarImpactoCombo(playerData, golpe, frameIndex) {
+        const agora = this.scene.time.now;
+        let multiplicador = 1;
+        if (playerData.furiaAtiva) multiplicador *= COOP_CONFIG.furiaMultiplicador;
+        if (playerData.counterAttackAte > agora) {
+            multiplicador *= COOP_CONFIG.contraAtaqueMultiplicador;
+            playerData.counterAttackAte = 0;
+        }
+        const dano = Math.round(playerData.danoBase * multiplicador);
+
+        const direcaoFrente = playerData.sprite.flipX ? -1 : 1;
+        const traseiro = golpe.rearImpactFrames.includes(frameIndex);
+        const direcao = traseiro ? -direcaoFrente : direcaoFrente;
+        const hitbox = {
+            x: playerData.sprite.x + direcao * 85,
+            y: playerData.sprite.y,
+            origemX: playerData.sprite.x,
+            origemY: playerData.sprite.y,
+            direcao,
+            range: golpe.range,
+            reachY: golpe.reachY
+        };
+
+        const atingidos = this.registrarAtaqueJogador(playerData.index, dano, hitbox, playerData.hitIds);
+
+        if (this.scene.sound && this.scene.sound.play) {
+            const volume = 0.5 * (typeof AudioManager !== 'undefined' && AudioManager.getCategoryVolume
+                ? AudioManager.getCategoryVolume('sfx') : 1);
+            this.scene.sound.play('sfx_espada', { volume, rate: 0.95 + Math.random() * 0.08 });
         }
 
-        this.scene.time.delayedCall(450, () => {
+        this._criarEfeitoCorte(hitbox.x, hitbox.y, golpe.corte, direcao);
+
+        if (atingidos > 0) {
+            this._aplicarShake(80, COOP_CONFIG.screenShakeIntensity);
+            this._aplicarHitStop(golpe.hitstop);
+        }
+    }
+
+    _criarEfeitoCorte(x, y, tipo, direcao) {
+        if (!this.scene.add || !this.scene.add.graphics) return;
+        const g = this.scene.add.graphics();
+        g.setDepth(50);
+        g.lineStyle(3, 0xd4c4a0, 0.9);
+        g.beginPath();
+        if (tipo === 'horizontal') {
+            g.moveTo(x - direcao * 40, y - 10);
+            g.lineTo(x + direcao * 40, y + 10);
+        } else {
+            g.moveTo(x - 8, y - 45);
+            g.lineTo(x + 8, y + 45);
+        }
+        g.strokePath();
+        this.scene.time.delayedCall(120, () => g.destroy());
+    }
+
+    _finalizarGolpeCombo(playerData) {
+        if (!playerData.isAttacking) return;
+
+        if (playerData.comboQueued && playerData.comboStep < 3) {
             playerData.isAttacking = false;
-            if (playerData.sprite.body.blocked.down) playerData.sprite.play('idle', true);
+            playerData.comboQueued = false;
+            this._executarAtaque(playerData, playerData.index);
+            return;
+        }
+
+        playerData.isAttacking = false;
+        playerData.comboQueued = false;
+        playerData.hitIds = {};
+        if (playerData.comboResetTimer) playerData.comboResetTimer.destroy();
+        playerData.comboResetTimer = this.scene.time.delayedCall(COOP_CONFIG.comboJanelaMs, () => {
+            playerData.comboStep = 0;
         });
+        if (playerData.sprite.body.blocked.down) playerData.sprite.play('idle', true);
+    }
+
+    _manterInimigoNaAltura(enemy) {
+        if (!enemy || !enemy.body || !enemy.body.setVelocityY) return;
+        enemy.body.setVelocityY(0);
+        enemy.setPosition(enemy.x, enemy.spawnY || this._centroNoChao(COOP_CONFIG[enemy.enemyType]));
     }
 
     _atualizarInimigos(delta) {
         if (!this.enemyGroup) return;
 
         const cam = this.scene.cameras.main;
-        // Margem de culling maior que a de spawn (600-900) para inimigos já perseguirem antes de aparecerem na tela
-        const minX = cam.scrollX - 1000;
-        const maxX = cam.scrollX + cam.width + 1000;
+        const minX = cam.scrollX - COOP_CONFIG.cullingMargem;
+        const maxX = cam.scrollX + cam.width + COOP_CONFIG.cullingMargem;
 
         this.enemyGroup.children.iterate((enemy) => {
             if (!enemy || !enemy.active || enemy.isDying) return;
@@ -2374,7 +2466,20 @@ class CoopSurvivalSystem {
             if (enemy.hpBarBg) enemy.hpBarBg.setVisible(visivel);
             if (enemy.hpBarGlow) enemy.hpBarGlow.setVisible(visivel && enemy.health < enemy.maxHealth);
 
-            // Encontra jogador mais próximo vivo (sempre, mesmo fora da tela)
+            if (!visivel) {
+                if (!enemy.isKnockedBack) enemy.body.setVelocityX(0);
+                this._manterInimigoNaAltura(enemy);
+                this._atualizarEnemyHPBar(enemy);
+                return;
+            }
+
+            // Knockback do jogador tem prioridade sobre a IA.
+            if (enemy.isKnockedBack) {
+                this._manterInimigoNaAltura(enemy);
+                this._atualizarEnemyHPBar(enemy);
+                return;
+            }
+
             let alvo = null;
             let menorDist = Infinity;
 
@@ -2387,24 +2492,13 @@ class CoopSurvivalSystem {
                 }
             });
 
-            if (!alvo) {
-                if (!visivel && !enemy.body.allowGravity) enemy.body.setVelocityX(0);
-                return;
-            }
+            if (!alvo) return;
 
             const distX = alvo.sprite.x - enemy.x;
             const distAbs = Math.abs(distX);
             const distY = Math.abs(alvo.sprite.y - enemy.y);
-
             const noAlcanceAtaque = distAbs < (enemy.attackRange || 120) && distY < (enemy.attackRangeY || 120);
-
-            // IA roda mesmo fora da tela se estiver em perseguição/ataque
-            const deveAtualizarIA = visivel || enemy.iaEstado === 'perseguicao' || enemy.iaEstado === 'ataque';
-
-            if (!deveAtualizarIA) {
-                if (!enemy.body.allowGravity) enemy.body.setVelocityX(0);
-                return;
-            }
+            const agora = this.scene.time.now;
 
             if (enemy.iaEstado === 'perseguicao' || enemy.iaEstado === 'patrulha') {
                 if (noAlcanceAtaque) {
@@ -2414,10 +2508,7 @@ class CoopSurvivalSystem {
                     const mult = enemy.chaseSpeedMultiplier || 1.3;
                     enemy.body.setVelocityX(enemy.speed * mult * dir);
                     enemy.setFlipX(dir === 1);
-
-                    if (enemy.enemyType === 'fantasma') enemy.play('fantasma_andar', true);
-                    else if (enemy.enemyType === 'arqueiro') enemy.play('fantasma_andar', true);
-                    else if (enemy.animWalk) enemy.play(enemy.animWalk, true);
+                    if (enemy.animWalk) enemy.play(enemy.animWalk, true);
                 }
             } else if (enemy.iaEstado === 'ataque') {
                 enemy.body.setVelocityX(0);
@@ -2431,70 +2522,38 @@ class CoopSurvivalSystem {
 
                 if (enemy.isAttacking) return;
 
-                if (!enemy.attackReadyAt) {
-                    enemy.attackReadyAt = enemy.scene.time.now + Phaser.Math.Between(enemy.attackDelayMin || 2000, enemy.attackDelayMax || 4000);
-                }
-
-                if (enemy.scene.time.now < enemy.attackReadyAt) {
-                    if (enemy.enemyType === 'fantasma') enemy.play('fantasma_andar', true);
-                    else if (enemy.enemyType === 'arqueiro') enemy.play('fantasma_andar', true);
-                    else if (enemy.animIdle) enemy.play(enemy.animIdle, true);
+                if (agora < enemy.attackReadyAt) {
+                    if (enemy.animIdle) enemy.play(enemy.animIdle, true);
                     return;
                 }
 
-                // Ataca
                 enemy.isAttacking = true;
                 enemy.attackHasHit = false;
+                enemy.attackReadyAt = agora + Phaser.Math.Between(
+                    enemy.attackDelayMin || 1200,
+                    enemy.attackDelayMax || 2400
+                );
 
                 if (enemy.enemyType === 'fantasma') {
-                    enemy.play('fantasma_ataque');
-                    enemy.scene.time.delayedCall(400, () => {
+                    enemy.play(enemy.animAttack);
+                    this.scene.time.delayedCall(enemy.attackAnimDuration || 500, () => {
                         if (!enemy.active || enemy.isDying) return;
                         if (distAbs < enemy.attackRange && distY < enemy.attackRangeY) {
                             this._aplicarDanoJogador(alvo, enemy.damage, enemy);
                         }
                     });
-                    enemy.scene.time.delayedCall(enemy.attackDelay || 1500, () => {
-                        if (enemy.active && !enemy.isDying) {
-                            enemy.isAttacking = false;
-                            enemy.attackCooldown = false;
-                            enemy.iaEstado = 'perseguicao';
-                        }
-                    });
+                    this.scene.time.delayedCall(enemy.attackAnimDuration || 500, () => this._finalizarAtaqueInimigo(enemy));
                 } else if (enemy.enemyType === 'arqueiro') {
-                    // Dispara projétil
+                    enemy.play(enemy.animAttack);
                     this._dispararProjetilArqueiro(enemy, alvo, distX > 0 ? 1 : -1);
-                    enemy.scene.time.delayedCall(enemy.attackDelay || 1500, () => {
-                        if (enemy.active && !enemy.isDying) {
-                            enemy.isAttacking = false;
-                            enemy.attackCooldown = false;
-                            enemy.iaEstado = 'perseguicao';
-                        }
-                    });
+                    this.scene.time.delayedCall(enemy.attackAnimDuration || 600, () => this._finalizarAtaqueInimigo(enemy));
                 } else if (enemy.animAttack) {
                     enemy.play(enemy.animAttack);
-                    enemy.scene.time.delayedCall(1500, () => {
-                        if (enemy.active && !enemy.isDying) {
-                            enemy.isAttacking = false;
-                            enemy.attackCooldown = false;
-                            enemy.attackReadyAt = enemy.scene.time.now + Phaser.Math.Between(enemy.attackDelayMin, enemy.attackDelayMax);
-                            enemy.iaEstado = 'perseguicao';
-                        }
-                    });
+                    this.scene.time.delayedCall(enemy.attackAnimDuration || 1250, () => this._finalizarAtaqueInimigo(enemy));
                 }
             }
 
-            // Mantém Y para fantasmas/arqueiros
-            if (!enemy.body.allowGravity) {
-                const floatOffset = Math.sin(this.scene.time.now * 0.002 + enemy.x * 0.01) * 8;
-                enemy.setPosition(enemy.x, (enemy.spawnY || COOP_CONFIG.spawnY) + floatOffset);
-            } else {
-                if (enemy.y > 750) {
-                    enemy.setPosition(enemy.x, COOP_CONFIG.spawnY - 50);
-                    enemy.body.setVelocityY(0);
-                }
-            }
-
+            this._manterInimigoNaAltura(enemy);
             this._atualizarEnemyHPBar(enemy);
         });
     }
@@ -2505,7 +2564,7 @@ class CoopSurvivalSystem {
         proj.setDepth(12);
         proj.enemySource = enemy;
         proj.damage = enemy.damage;
-        proj.setFlipX(dir === 1);
+        proj.setFlipX(dir === -1);
 
         this.scene.physics.add.existing(proj);
         proj.body.setAllowGravity(false);
@@ -2513,11 +2572,6 @@ class CoopSurvivalSystem {
         proj.body.setSize(24, 12);
         proj.body.setOffset(4, 4);
         proj.body.setVelocityX(dir * enemy.projectileSpeed);
-
-        if (this._useCollisionGroups && proj.body.setCollisionGroup) {
-            proj.body.setCollisionGroup(this.enemyCollisionGroup);
-            proj.body.collides(this.playerCollisionGroup);
-        }
 
         // Overlap com jogadores
         this.players.forEach(p => {
@@ -2562,6 +2616,24 @@ class CoopSurvivalSystem {
         return key && key.isDown;
     }
 
+    _justDownTecla(tecla) {
+        if (!tecla) return false;
+        if (tecla._justDown) {
+            tecla._justDown = false;
+            return true;
+        }
+        const teclas = tecla.keys || [tecla];
+        return teclas.some(key => key && key !== tecla && Phaser.Input.Keyboard.JustDown(key));
+    }
+
+    _definirCorTexto(texto) {
+        if (!texto) return;
+        const estilo = estiloTextoCoop();
+        if (typeof texto.setColor === 'function') texto.setColor(estilo.fill);
+        else if (typeof texto.setFill === 'function') texto.setFill(estilo.fill);
+        if (typeof texto.setStroke === 'function') texto.setStroke(estilo.stroke, estilo.strokeThickness);
+    }
+
     // =========================
     // HUD
     // =========================
@@ -2587,33 +2659,30 @@ class CoopSurvivalSystem {
         coopEstado.hordaVidaAtual = hordaVida.atual;
         coopEstado.hordaVidaMaxima = hordaVida.maxima;
 
-        // Usa a vida máxima fixa da onda para a barra visual
         const maxParaBarra = coopEstado.hordaVidaMaximaOnda || hordaVida.maxima;
 
-        if (typeof hud.atualizarVida === 'function') {
-            hud.atualizarVida(hordaVida.atual, maxParaBarra);
-        }
-        if (typeof hud.atualizarVidaMaxima === 'function') {
-            hud.atualizarVidaMaxima(maxParaBarra);
+        if (typeof hud.atualizarHordaVida === 'function') {
+            hud.atualizarHordaVida(hordaVida.atual, maxParaBarra);
         }
 
         this.players.forEach((p, i) => {
             if (typeof hud[`atualizarStaminaP${i+1}`] === 'function') {
-                hud[`atualizarStaminaP${i+1}`](p.stamina);
+                hud[`atualizarStaminaP${i+1}`](p.stamina, p.maxStamina);
             }
             if (typeof hud[`atualizarVidaP${i+1}`] === 'function') {
-                hud[`atualizarVidaP${i+1}`](p.vida);
+                hud[`atualizarVidaP${i+1}`](p.vida, p.vidaMaxima);
             }
         });
 
+        if (typeof hud.atualizarVidasRestantes === 'function') {
+            hud.atualizarVidasRestantes(
+                this.players[0]?.vidasRestantes ?? 0,
+                this.players[1]?.vidasRestantes ?? 0
+            );
+        }
+
         if (typeof hud.atualizarAlmas === 'function') {
             hud.atualizarAlmas(coopEstado.almasTotais);
-        }
-    }
-
-    _atualizarHUDVida() {
-        if (this.opts.hud && typeof this.opts.hud.atualizarVida === 'function') {
-            this.opts.hud.atualizarVida(coopEstado.vidaCompartilhada);
         }
     }
 
@@ -2627,13 +2696,16 @@ class CoopSurvivalSystem {
     // EFEITOS
     // =========================
     _efeitoSpawn(enemy, cor) {
+        const baseScaleX = enemy.baseScaleX !== undefined ? enemy.baseScaleX : enemy.scaleX;
+        const baseScaleY = enemy.baseScaleY !== undefined ? enemy.baseScaleY : enemy.scaleY;
         enemy.setAlpha(0);
-        enemy.setScale(0.5);
+        enemy.setScale(baseScaleX * 0.5, baseScaleY * 0.5);
 
         this.scene.tweens.add({
             targets: enemy,
             alpha: 1,
-            scale: enemy.enemyType === 'minotauro' ? 1.0 : 1.0,
+            scaleX: baseScaleX,
+            scaleY: baseScaleY,
             duration: 400,
             ease: 'Back.easeOut'
         });
@@ -2652,16 +2724,16 @@ class CoopSurvivalSystem {
             });
             this.scene.time.delayedCall(600, () => emitter.destroy());
         }
-
-        this.scene.cameras.main.flash(150, 
-            Phaser.Display.Color.HexStringToColor('#' + cor.toString(16).padStart(6, '0')).color);
     }
 
     // =========================
     // API PÚBLICA
     // =========================
     getEstado() {
-        return { ...coopEstado };
+        return {
+            ...coopEstado,
+            jogadores: this.players.map(p => ({ ...p }))
+        };
     }
 
     getPlayer(index) {
@@ -2677,14 +2749,13 @@ class CoopSurvivalSystem {
         const p = this.players[index];
         if (!p || !p.vivo) return;
 
-        p.vida = Math.min(COOP_CONFIG.vidaMaxima, p.vida + qtd);
-        if (COOP_CONFIG.vidaCompartilhada) {
-            coopEstado.vidaCompartilhada = Math.min(coopEstado.vidaMaximaCompartilhada, coopEstado.vidaCompartilhada + qtd);
-        }
-        this._atualizarHUDVida();
+        const vidaMax = p.vidaMaxima || COOP_CONFIG.vidaMaxima;
+        p.vida = Math.min(vidaMax, p.vida + qtd);
+        this._atualizarHUD();
     }
 
     destruir() {
+        if (!this.isInitialized) return;
         coopEstado.ativo = false;
 
         if (this.waveTimer) this.waveTimer.destroy();
@@ -2717,14 +2788,29 @@ class CoopSurvivalSystem {
         this.deathSoulParticles = [];
 
         this.players.forEach(p => {
+            if (p.comboResetTimer) p.comboResetTimer.destroy();
+            Object.values(this.counterTimers[p.index] || {}).forEach(t => t.destroy());
             if (p.sprite && p.sprite.active) p.sprite.destroy();
             if (p.reviveText) p.reviveText.destroy();
-            if (p.reviveUpdateTimer) p.reviveUpdateTimer.destroy();
-            if (p.reviveProgressBar) p.reviveProgressBar.destroy();
-            if (p.reviveProgressBg) p.reviveProgressBg.destroy();
-            if (p.reviveHintText) p.reviveHintText.destroy();
-            if (p.detalheVisual) p.detalheVisual.destroy();
         });
+
+        this._mouseHandlers.forEach(({ evento, callback }) => {
+            if (this.scene.input && typeof this.scene.input.off === 'function') {
+                this.scene.input.off(evento, callback);
+            }
+        });
+        this._mouseHandlers = [];
+        this.estadoMouse = {
+            ataquePendente: false,
+            itemPendente: false,
+            defesa: false,
+            slotDelta: 0
+        };
+        this._mouseAnterior = { ataque: false, item: false };
+        this.keyObjects = {};
+        this.counterTimers = {};
+        this.hitstopAtivo = false;
+        if (this.scene.physics && this.scene.physics.resume) this.scene.physics.resume();
 
         if (this.cameraTarget) this.cameraTarget.destroy();
 
@@ -2737,4 +2823,9 @@ class CoopSurvivalSystem {
 // Exporta para uso global
 window.CoopSurvivalSystem = CoopSurvivalSystem;
 window.COOP_CONFIG = COOP_CONFIG;
+window.COOP_COMBO_DATA = COOP_COMBO_DATA;
+window.COOP_PLAYER_KEYS = COOP_PLAYER_KEYS;
+window.COOP_PLAYER_KEY_ALIASES = COOP_PLAYER_KEY_ALIASES;
+window.COOP_MOUSE_BUTTONS = COOP_MOUSE_BUTTONS;
+window.COOP_ITEM_SLOTS = COOP_ITEM_SLOTS;
 window.coopEstado = coopEstado;

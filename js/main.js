@@ -169,7 +169,7 @@ let handHudMargin = 22;
 // HUD CONTROLLER (uses fade system)
 // =========================
 const HUD_GAMEPLAY_SCENES = new Set(["CenaJogo", "Fase2Scene", "Fase3Scene"]);
-const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "CorredorScene", "CenaFinal", "MenuScene", "PgInicialScene"]);
+const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "CorredorScene", "CenaFinal", "MenuScene", "PgInicialScene", "CoopSurvivalScene", "CoopPauseScene"]);
 let _hudInitialized = false;
 let _hudIframeReady = false;
 let _pendingHudFadeCommands = [];
@@ -4592,6 +4592,8 @@ function handlePauseConfigInput() {
 // Reinicia o jogador ao morrer (Com Delay para Futura Animação)
 //=========================
 function respawnPlayer() {
+    if (typeof coopEstado !== "undefined" && coopEstado && coopEstado.ativo) return;
+
     // 1. Localiza a cena de gameplay que está ativa no momento
     let cenaAtual = null;
     try {
@@ -4694,6 +4696,8 @@ function respawnPlayer() {
 
 // Suas regras nativas de checkpoint e HUD permanecem aqui embaixo intocadas
 function executarLogicaDeRespawnReal() {
+    if (typeof coopEstado !== "undefined" && coopEstado && coopEstado.ativo) return;
+
     playerIsAttacking = false;
     isDefending = false;
     isDefesaRelease = false;

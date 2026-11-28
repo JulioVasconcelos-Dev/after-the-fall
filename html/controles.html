@@ -185,6 +185,10 @@
 
         <section class="grade-controles" id="lista-controles">
         </section>
+
+        <h2 class="titulo-controles">MODO COOP / SOBREVIVÊNCIA</h2>
+        <section class="grade-controles" id="lista-controles-coop">
+        </section>
     </main>
 
     <div class="botao-voltar">
@@ -209,20 +213,45 @@
             { tecla: 'ESC', acao: 'Pausar', desc: 'Abre/fecha menu de pausa' }
         ];
 
-        const container = document.getElementById('lista-controles');
+        const CONTROLES_COOP = [
+            { tecla: 'P1: WASD', acao: 'Mover', desc: 'Jogador 1' },
+            { tecla: 'P1: ESPAÇO / W', acao: 'Pular', desc: 'Segundo pulo gasta 20 de Stamina' },
+            { tecla: 'P1: SHIFT', acao: 'Correr', desc: 'Drena 25 de Stamina por segundo' },
+            { tecla: 'P1: K', acao: 'Atacar', desc: 'Combo de três golpes' },
+            { tecla: 'P1: Q', acao: 'Esquivar', desc: 'Janela perfeita permite contra-ataque' },
+            { tecla: 'P1: L', acao: 'Defender', desc: 'Bloqueia dano e consome Stamina' },
+            { tecla: 'P1: E', acao: 'Usar item', desc: 'Cruz cura 40; água benta purifica' },
+            { tecla: 'P1: 1/2/3', acao: 'Selecionar slot', desc: 'Espada / Água Benta / Cruz' },
+            { tecla: 'P2: SETAS', acao: 'Mover', desc: 'Jogador 2' },
+            { tecla: 'P2: ↑', acao: 'Pular', desc: 'Segundo pulo gasta 20 de Stamina' },
+            { tecla: 'P2: ↓', acao: 'Esquivar', desc: 'Janela perfeita permite contra-ataque' },
+            { tecla: 'P2: MOUSE ESQ.', acao: 'Atacar', desc: 'Combo de três golpes' },
+            { tecla: 'P2: MOUSE DIR.', acao: 'Defender', desc: 'Bloqueia dano e consome Stamina' },
+            { tecla: 'P2: MOUSE MEIO', acao: 'Usar item', desc: 'Cruz cura 40; água benta purifica' },
+            { tecla: 'P2: SCROLL', acao: 'Trocar item', desc: 'Espada / Água Benta / Cruz' },
+            { tecla: 'LOJA: W/S + K', acao: 'Comprar (P1)', desc: 'Entre ondas' },
+            { tecla: 'LOJA: SETAS + MOUSE ESQ.', acao: 'Comprar (P2)', desc: 'Entre ondas' },
+            { tecla: 'ESC', acao: 'Pausar / sair da loja', desc: 'Menu do modo coop' }
+        ];
 
-        CONTROLES.forEach(c => {
-            const div = document.createElement('div');
-            div.className = 'controle';
-            div.innerHTML = `
-                <span class="tecla ${c.tecla.includes(' ') || c.tecla.length > 2 ? 'tecla-longa' : ''}">${c.tecla}</span>
-                <div class="acao">
-                    <div class="nome-acao">${c.acao}</div>
-                    <div class="descricao-acao">${c.desc}</div>
-                </div>
-            `;
-            container.appendChild(div);
-        });
+        function renderControles(id, lista) {
+            const container = document.getElementById(id);
+            lista.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'controle';
+                div.innerHTML = `
+                    <span class="tecla ${c.tecla.includes(' ') || c.tecla.length > 2 ? 'tecla-longa' : ''}">${c.tecla}</span>
+                    <div class="acao">
+                        <div class="nome-acao">${c.acao}</div>
+                        <div class="descricao-acao">${c.desc}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        renderControles('lista-controles', CONTROLES);
+        renderControles('lista-controles-coop', CONTROLES_COOP);
     </script>
     <script src="../js/systems/SettingsManager.js"></script>
     <script>try { SettingsManager.applyAll(); } catch (e) {}</script>
