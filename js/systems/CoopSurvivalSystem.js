@@ -63,7 +63,7 @@ const COOP_CONFIG = {
     spawnGruposMax: 3,
     spawnIntervaloMinMs: 2000,
     spawnIntervaloMaxMs: 4000,
-    tiposPrimeiraOnda: ['fantasma', 'arqueiro'],
+    tiposPrimeiraOnda: ['fantasma'],
 
     // ── Tipos de inimigos (pesos para sorteio) ─────────────
     tipoPesos: { fantasma: 55, minotauro: 30, arqueiro: 15 },
@@ -93,6 +93,7 @@ const COOP_CONFIG = {
         ignoreKnockback: false,
         soulsValue: 20,
         color: 0x66aaff,
+        flipXWhenFacingRight: true,
     },
     minotauro: {
         hpBase: 620,
@@ -121,6 +122,7 @@ const COOP_CONFIG = {
         visualOnlyHitFreeze: true,
         soulsValue: 150,
         color: 0xff6644,
+        flipXWhenFacingRight: false,
         attackImpactFrame: 4,
         attackShakeDuration: 120,
         attackShakeIntensity: 0.0045,
@@ -152,8 +154,8 @@ const COOP_CONFIG = {
         soulsValue: 35,
         color: 0xffaa44,
         projectileKey: 'proj_arqueiro',
-        projectileSpeed: 400,
         projectileScale: 1.2,
+        flipXWhenFacingRight: true,
     },
 
     // ── Revive ─────────────────────────────────────────────
@@ -179,6 +181,8 @@ const COOP_CONFIG = {
     damageNumberDuration: 800,
     deathSoulsFlyDuration: 1200,
     comboJanelaMs: 700,
+    velocidadeProjetilArqueiro: 400,
+    projUtilMargemCulling: 200,
 
     // ── Loja entre ondas ───────────────────────────────────
     shopItens: {
@@ -878,9 +882,16 @@ class CoopSurvivalSystem {
         const referenciaX = alvo
             ? alvo.sprite.x
             : (this.cameraTarget ? this.cameraTarget.x : COOP_CONFIG.mapaLargura / 2);
-        enemy.setFlipX(enemy.x > referenciaX);
+        this._virarInimigoPara(enemy, referenciaX);
 
         return enemy;
+    }
+
+    _virarInimigoPara(enemy, alvoX) {
+        if (!enemy || !Number.isFinite(alvoX)) return;
+        const direcao = alvoX >= enemy.x ? 1 : -1;
+        const flipAoOlharDireita = enemy.flipXWhenFacingRight !== false;
+        enemy.setFlipX(direcao === 1 ? flipAoOlharDireita : !flipAoOlharDireita);
     }
 
     _alvoMaisProximo(x) {
@@ -933,6 +944,7 @@ class CoopSurvivalSystem {
         this._aplicarTamanho(enemy, cfg.displaySize, cfg);
         enemy.setDepth(9);
         enemy.enemyType = 'fantasma';
+        enemy.flipXWhenFacingRight = cfg.flipXWhenFacingRight;
         enemy.spawnY = y;
 
         this.scene.physics.add.existing(enemy);
@@ -978,6 +990,7 @@ class CoopSurvivalSystem {
         this._aplicarTamanho(enemy, cfg.displaySize, cfg);
         enemy.setDepth(9);
         enemy.enemyType = 'minotauro';
+        enemy.flipXWhenFacingRight = cfg.flipXWhenFacingRight;
         enemy.spawnY = y;
 
         this.scene.physics.add.existing(enemy);
@@ -1045,6 +1058,7 @@ class CoopSurvivalSystem {
         this._aplicarTamanho(enemy, cfg.displaySize, cfg);
         enemy.setDepth(9);
         enemy.enemyType = 'arqueiro';
+        enemy.flipXWhenFacingRight = cfg.flipXWhenFacingRight;
         enemy.spawnY = y;
 
         this.scene.physics.add.existing(enemy);
@@ -1073,7 +1087,7 @@ class CoopSurvivalSystem {
         enemy.animAttack = cfg.animAttack;
         enemy.animDead = cfg.animDead;
         enemy.projectileKey = cfg.projectileKey;
-        enemy.projectileSpeed = cfg.projectileSpeed;
+        enemy.projectileSpeed = COOP_CONFIG.velocidadeProjetilArqueiro;
         enemy.projectileScale = cfg.projectileScale;
 
         enemy.on('animationcomplete', (anim) => {
@@ -2519,6 +2533,7 @@ class CoopSurvivalSystem {
             reachY: golpe.reachY
         };
 
+        this._destruirProjeteisComHitbox(hitbox);
         const atingidos = this.registrarAtaqueJogador(playerData.index, dano, hitbox, playerData.hitIds);
 
         if (this.scene.sound && this.scene.sound.play) {
@@ -2629,12 +2644,12 @@ class CoopSurvivalSystem {
                     const dir = distX > 0 ? 1 : -1;
                     const mult = enemy.chaseSpeedMultiplier || 1.3;
                     enemy.body.setVelocityX(enemy.speed * mult * dir);
-                    enemy.setFlipX(dir < 0);
+                    this._virarInimigoPara(enemy, alvo.sprite.x);
                     if (enemy.animWalk) enemy.play(enemy.animWalk, true);
                 }
             } else if (enemy.iaEstado === 'ataque') {
                 enemy.body.setVelocityX(0);
-                enemy.setFlipX(distX < 0);
+                this._virarInimigoPara(enemy, alvo.sprite.x);
 
                 if (!noAlcanceAtaque) {
                     enemy.iaEstado = 'perseguicao';
@@ -2667,7 +2682,7 @@ class CoopSurvivalSystem {
                     this.scene.time.delayedCall(enemy.attackAnimDuration || 500, () => this._finalizarAtaqueInimigo(enemy));
                 } else if (enemy.enemyType === 'arqueiro') {
                     enemy.play(enemy.animAttack);
-                    this._dispararProjetilArqueiro(enemy, alvo, distX > 0 ? 1 : -1);
+                    this._dispararProjetilArqueiro(enemy);
                     this.scene.time.delayedCall(enemy.attackAnimDuration || 600, () => this._finalizarAtaqueInimigo(enemy));
                 } else if (enemy.animAttack) {
                     enemy.play(enemy.animAttack);
@@ -2682,20 +2697,32 @@ class CoopSurvivalSystem {
         });
     }
 
-    _dispararProjetilArqueiro(enemy, alvo, dir) {
-        const proj = this.scene.add.sprite(enemy.x + dir * 40, enemy.y - 20, enemy.projectileKey);
+    _dispararProjetilArqueiro(enemy) {
+        const alvoVivo = this._alvoMaisProximo(enemy.x);
+        if (!alvoVivo) return null;
+
+        const lado = alvoVivo.sprite.x < enemy.x ? -1 : 1;
+        const origemX = enemy.x + lado * 40;
+        const origemY = enemy.y - 20;
+        const proj = this.scene.add.sprite(origemX, origemY, enemy.projectileKey);
         proj.setScale(enemy.projectileScale);
         proj.setDepth(12);
         proj.enemySource = enemy;
         proj.damage = enemy.damage;
-        proj.setFlipX(dir === -1);
+        proj.setFlipX(false);
+
+        const dx = alvoVivo.sprite.x - origemX;
+        const dy = alvoVivo.sprite.y - origemY;
+        const distancia = Math.hypot(dx, dy) || 1;
+        const velocidade = enemy.projectileSpeed || COOP_CONFIG.velocidadeProjetilArqueiro;
 
         this.scene.physics.add.existing(proj);
         proj.body.setAllowGravity(false);
         proj.body.setImmovable(true);
         proj.body.setSize(24, 12);
         proj.body.setOffset(4, 4);
-        proj.body.setVelocityX(dir * enemy.projectileSpeed);
+        proj.body.setVelocity((dx / distancia) * velocidade, (dy / distancia) * velocidade);
+        if (proj.setRotation) proj.setRotation(Math.atan2(dy, dx));
 
         // Overlap com jogadores
         this.players.forEach(p => {
@@ -2715,17 +2742,44 @@ class CoopSurvivalSystem {
         });
 
         this.projectileGroup.add(proj);
+        return proj;
+    }
+
+    _destruirProjeteisComHitbox(hitbox) {
+        if (!this.projectileGroup || !hitbox) return 0;
+
+        const origemX = hitbox.origemX !== undefined ? hitbox.origemX : hitbox.x - (hitbox.direcao || 1) * 85;
+        const origemY = hitbox.origemY !== undefined ? hitbox.origemY : hitbox.y;
+        const direcao = hitbox.direcao || 1;
+        const alcanceX = hitbox.range || hitbox.width || 150;
+        const alcanceY = hitbox.reachY || hitbox.height || 70;
+        let destruidos = 0;
+
+        this.projectileGroup.children.iterate((proj) => {
+            if (!proj || !proj.active) return;
+            const distX = Math.abs(proj.x - origemX);
+            const distY = Math.abs(proj.y - origemY);
+            const naFrente = direcao === 1 ? proj.x >= origemX : proj.x <= origemX;
+            if (naFrente && distX <= alcanceX && distY <= alcanceY) {
+                proj.destroy();
+                destruidos++;
+            }
+        });
+
+        return destruidos;
     }
 
     _atualizarProjeteis(delta) {
         if (!this.projectileGroup) return;
 
+        const cam = this.scene.cameras.main;
+        const margem = COOP_CONFIG.projUtilMargemCulling;
         this.projectileGroup.children.iterate((proj) => {
             if (!proj || !proj.active) return;
 
-            // Verifica se saiu da tela
-            const cam = this.scene.cameras.main;
-            if (proj.x < cam.scrollX - 200 || proj.x > cam.scrollX + cam.width + 200) {
+            // Culling horizontal e vertical: o tiro agora também tem velocidade Y.
+            if (proj.x < cam.scrollX - margem || proj.x > cam.scrollX + cam.width + margem
+                || proj.y < cam.scrollY - margem || proj.y > cam.scrollY + cam.height + margem) {
                 proj.destroy();
             }
         });

@@ -172,6 +172,10 @@ function createFakeSprite(overrides = {}) {
             this.flipX = value;
             return this;
         },
+        setRotation(value) {
+            this.rotation = value;
+            return this;
+        },
         play(key) {
             this.anims.currentAnim = { key };
             this.anims.isPlaying = true;

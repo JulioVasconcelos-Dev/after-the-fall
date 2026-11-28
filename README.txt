@@ -1,4 +1,12 @@
 [28/11]
+    (11:31) Correção de facing, primeira onda e flechas do coop
+        -> Fantasmas e arqueiros usam a orientação da arte (flip ao olhar para a direita); minotauro mantém a inversão própria
+        -> Helper _virarInimigoPara centraliza o facing no spawn, perseguição e ataque
+        -> Primeira onda spawna apenas fantasmas; arqueiro continua nas ondas 2+
+        -> Flecha mira no player vivo mais próximo com velocidade vetorial normalizada e rotação conforme o alvo
+        -> Ataque do jogador destrói flechas dentro da hitbox; culling horizontal e vertical e limite de 4s
+        -> Suíte completa: 452 testes passando
+
     (11:03) Correções na loja, minotauros, mobs e game over do coop
         -> Loja ganha CURAR EQUIPE: enche o HP dos dois vivos, respeita o máximo upgradeado e tem 3 usos
         -> Clique do mouse compra a linha apontada; hover destaca a seleção do P2 e a roda navega

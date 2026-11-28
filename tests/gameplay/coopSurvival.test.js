@@ -472,7 +472,7 @@ test('COOP: minotauro não vira boss na onda 5', () => {
     assert.equal(minotauro.isBoss, undefined);
 });
 
-test('COOP: arqueiro usa animações próprias e flecha sem inversão para a direita', () => {
+test('COOP: arqueiro mira no player vivo mais próximo com velocidade vetorial', () => {
     const sandbox = setupCoopSandbox();
     const scene = criarScene(sandbox);
     const system = criarSistema(sandbox, scene);
@@ -481,13 +481,28 @@ test('COOP: arqueiro usa animações próprias e flecha sem inversão para a dir
     const arqueiro = system._spawnInimigo('arqueiro', false);
     assert.equal(arqueiro.animAttack, 'arqueiro_attack');
     assert.equal(arqueiro.animacaoAtual, 'arqueiro_idle');
+    arqueiro.x = 1000;
+    arqueiro.y = 620;
 
-    system._dispararProjetilArqueiro(arqueiro, system.players[0], 1);
-    const projetil = scene.add.sprites[scene.add.sprites.length - 1];
-    assert.equal(projetil.flipX, false);
-    system._dispararProjetilArqueiro(arqueiro, system.players[1], -1);
-    const projetilEsquerda = scene.add.sprites[scene.add.sprites.length - 1];
-    assert.equal(projetilEsquerda.flipX, true);
+    system.players[0].sprite.x = 880;
+    system.players[0].sprite.y = 560;
+    system.players[1].sprite.x = 1300;
+    system.players[1].sprite.y = 620;
+
+    const proj = system._dispararProjetilArqueiro(arqueiro, system.players[1]);
+    const velocidade = sandbox.evaluate('COOP_CONFIG.velocidadeProjetilArqueiro');
+    assert.equal(proj.x, 960);
+    assert.equal(proj.y, 600);
+    assert.ok(proj.body.velocity.x < 0);
+    assert.ok(proj.body.velocity.y < 0);
+    assert.ok(Math.abs(Math.hypot(proj.body.velocity.x, proj.body.velocity.y) - velocidade) < 0.001);
+    assert.equal(proj.flipX, false);
+    assert.ok(Math.abs(proj.rotation - Math.atan2(-40, -80)) < 0.001);
+
+    system.players[0].vivo = false;
+    const projDireita = system._dispararProjetilArqueiro(arqueiro);
+    assert.ok(projDireita.body.velocity.x > 0);
+    assert.ok(projDireita.body.velocity.y > 0);
 });
 
 test('COOP: arqueiro fica no chão sem colisão e não oscila', () => {
@@ -948,8 +963,21 @@ test('COOP: onda 1 não spawna minotauro e não há mais onda de boss', () => {
     sistema.init();
 
     sistema._prepararFilaSpawn(20);
-    assert.ok(sistema.spawnQueue.every(spawn => spawn.tipo !== 'minotauro'));
+    assert.ok(sistema.spawnQueue.every(spawn => spawn.tipo === 'fantasma'));
     assert.equal(sistema._ehOndaBoss, undefined);
+    assert.deepEqual(sandbox.evaluate('COOP_CONFIG.tiposPrimeiraOnda'), ['fantasma']);
+});
+
+test('COOP: arqueiro continua disponível nas ondas seguintes', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 2');
+    const pesos = sandbox.evaluate('COOP_CONFIG.tipoPesos');
+    assert.ok(pesos.arqueiro > 0);
+    assert.ok(Object.keys(pesos).includes('arqueiro'));
 });
 
 test('COOP: onda 5 usa recompensa normal sem bônus de boss', () => {
@@ -1499,6 +1527,95 @@ test('COOP: minotauro nasce e persegue virado para o player mais próximo', () =
     p2.sprite.x = 9000;
     sistema._atualizarInimigos(16);
     assert.equal(minotauro.flipX, true);
+});
+
+test('COOP: fantasmas e arqueiros olham para o player com arte de fantasma', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+    scene.cameras.main.scrollX = 5600;
+
+    const fantasma = sistema._spawnInimigo('fantasma', false);
+    const arqueiro = sistema._spawnInimigo('arqueiro', false);
+    const minotauro = sistema._spawnInimigo('minotauro', false);
+    [fantasma, arqueiro, minotauro].forEach(enemy => {
+        enemy.x = 6000;
+        enemy.y = enemy.spawnY;
+    });
+
+    assert.equal(fantasma.flipXWhenFacingRight, true);
+    assert.equal(arqueiro.flipXWhenFacingRight, true);
+    assert.equal(minotauro.flipXWhenFacingRight, false);
+
+    p1.sprite.x = 5200;
+    p2.sprite.x = 6500;
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.flipX, true);
+    assert.equal(arqueiro.flipX, true);
+    assert.equal(minotauro.flipX, false);
+
+    p2.sprite.x = 9000;
+    sistema._atualizarInimigos(16);
+    assert.equal(fantasma.flipX, false);
+    assert.equal(arqueiro.flipX, false);
+    assert.equal(minotauro.flipX, true);
+});
+
+test('COOP: ataque destrói tiros inimigos dentro do hitbox', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const jogador = sistema.players[0];
+    jogador.sprite.x = 1000;
+    jogador.sprite.y = 560;
+    jogador.hitIds = {};
+    sistema.players[1].sprite.x = 3000;
+    sistema.players[1].sprite.y = 560;
+
+    const arqueiro = sistema._spawnInimigo('arqueiro', false);
+    arqueiro.x = 1400;
+    arqueiro.y = 620;
+    const dentro = sistema._dispararProjetilArqueiro(arqueiro);
+    const fora = sistema._dispararProjetilArqueiro(arqueiro);
+    dentro.setPosition(1085, 560);
+    fora.setPosition(1400, 560);
+
+    sistema._aplicarImpactoCombo(jogador, sandbox.evaluate('COOP_COMBO_DATA[1]'), 5);
+
+    assert.equal(dentro.active, false);
+    assert.equal(fora.active, true);
+});
+
+test('COOP: tiros inimigos saem da cena por culling horizontal, vertical e tempo', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const arqueiro = sistema._spawnInimigo('arqueiro', false);
+    arqueiro.x = 1000;
+    arqueiro.y = 620;
+    sistema.players[0].sprite.x = 1400;
+    sistema.players[0].sprite.y = 620;
+
+    const horizontal = sistema._dispararProjetilArqueiro(arqueiro);
+    horizontal.setPosition(5000, 620);
+    sistema._atualizarProjeteis(16);
+    assert.equal(horizontal.active, false);
+
+    const vertical = sistema._dispararProjetilArqueiro(arqueiro);
+    vertical.setPosition(1100, 2000);
+    sistema._atualizarProjeteis(16);
+    assert.equal(vertical.active, false);
+
+    const expirado = sistema._dispararProjetilArqueiro(arqueiro);
+    cristalizarDelta(sistema, 4000);
+    assert.equal(expirado.active, false);
 });
 
 test('COOP: mobs presos ao chão durante ataque, cooldown e sem alvo', () => {
