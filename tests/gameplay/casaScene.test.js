@@ -43,14 +43,15 @@ function atualizar(sandbox, scene) {
     CasaScene.prototype.update.call(scene);
 }
 
-test('CasaScene: prompt do terço mostra apenas a tecla F', () => {
+test('CasaScene: prompt do terço usa o texto curto de interação', () => {
     const sandbox = setup();
     const scene = criarCena();
 
     atualizar(sandbox, scene);
 
     assert.equal(scene.objetoProximo, 'espada');
-    assert.equal(scene.textoPrompt.text, 'F');
+    const esperado = sandbox.evaluate('typeof textoInteracaoMobile === "function" ? textoInteracaoMobile() : "F"');
+    assert.equal(scene.textoPrompt.text, esperado);
     assert.equal(scene.textoPrompt.visible, true);
     assert.doesNotMatch(scene.textoPrompt.text, /Interagir/i);
 });

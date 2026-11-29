@@ -655,3 +655,19 @@
             -> Integrado em main.js (CenaJogo) e CoopSurvivalScene.js
             -> GroundBackgroundSystem.js adicionado em html/jogo.html antes das cenas
             -> Suíte completa: 393 testes passando
+    [28/11]
+        (13:52) Estrutura inicial de suporte a celular
+            -> Criado js/systems/MobileSupport.js: detecção por ?mobile=1/0, userAgentData, pointer coarse e userAgent
+            -> Botões touch convertidos em eventos de teclado virtuais (A/D, ESPAÇO, SHIFT, K, L, Q, F, E, 1/2/3, ESC)
+            -> Criado css/mobile.css: controles na tela, touch-action none e aviso para girar o celular
+            -> jogo.html carrega MobileSupport.js e css/mobile.css antes de main.js
+            -> Pg_inicial.html esconde "Sobrevivência Cooperativa" e "Sair" no celular
+            -> main.js esconde controles fora das cenas de gameplay e bloqueia ?mode=survival no celular
+            -> Novos testes: mobileSupport.test.js, mobileWeb.test.js e mobileCoop.test.js
+        (14:20) Correções no suporte mobile
+            -> D-pad com cima/baixo para menus e inventário; botões com feedback visual e pointerleave
+            -> sessionStorage preserva ?mobile=1/0 entre páginas do menu/jogo
+            -> Controles ocultos durante pausa; toque no canvas não dispara ataque no mobile
+            -> Prompts de interação mostram USAR no mobile; loading aceita toque
+            -> viewport-fit=cover e safe-area para notch; layout responsivo dos botões
+            -> Suíte completa: 473 testes passando

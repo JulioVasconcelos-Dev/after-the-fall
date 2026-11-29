@@ -305,7 +305,7 @@ class CorredorScene extends Phaser.Scene {
         }
 
         if (this.objetoProximo === "saida") {
-            this.textoPrompt.setText("[ " + CORREDOR_PROMPT_INTERAGIR + " ] Ir para o mundo");
+            this.textoPrompt.setText(((typeof textoInteracaoLongoMobile === "function") ? textoInteracaoLongoMobile() : "[ " + CORREDOR_PROMPT_INTERAGIR + " ]") + " Ir para o mundo");
             this.textoPrompt.setPosition(
                 this.W - this.textoPrompt.width - 12,
                 this.H / 2 - 12

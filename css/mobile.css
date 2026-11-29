@@ -1,0 +1,110 @@
+/* =========================================================
+   CONTROLES TOUCH — ativados somente quando MobileSupport detecta celular
+   ========================================================= */
+
+body.atf-mobile {
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+#controles-mobile {
+    --atf-tamanho: clamp(44px, 10vw, 62px);
+    --atf-borda: #c89733;
+    --atf-base: calc(3vh + env(safe-area-inset-bottom, 0px));
+    --atf-topo: calc(2vh + env(safe-area-inset-top, 0px));
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    pointer-events: none;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#controles-mobile[style*="display: none"] {
+    display: none;
+}
+
+.atf-botao {
+    position: absolute;
+    width: var(--atf-tamanho);
+    height: var(--atf-tamanho);
+    padding: 0;
+    pointer-events: auto;
+    touch-action: none;
+    border: 2px solid var(--atf-borda);
+    border-radius: 10px;
+    background: rgba(12, 10, 8, 0.62);
+    color: #f2e6cf;
+    font-family: "Courier New", monospace;
+    font-size: clamp(9px, 2.4vw, 12px);
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    text-align: center;
+    outline: none;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(200, 151, 51, 0.14);
+    transition: background 80ms linear, color 80ms linear;
+}
+
+.atf-botao:active,
+.atf-botao.atf-pressionado {
+    background: rgba(200, 151, 51, 0.42);
+    color: #ffffff;
+}
+
+/* D-pad esquerdo */
+.atf-esquerda  { left: 2vw; bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); }
+.atf-direita   { left: calc(2vw + var(--atf-tamanho) + 8px + var(--atf-tamanho) + 8px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); }
+.atf-subir     { left: calc(2vw + var(--atf-tamanho) + 8px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px + var(--atf-tamanho) + 8px); }
+.atf-descer    { left: calc(2vw + var(--atf-tamanho) + 8px); bottom: var(--atf-base); }
+.atf-corrida   { left: 2vw; bottom: var(--atf-base); font-size: 9px; }
+
+/* Ações à direita */
+.atf-ataque    { right: 2vw; bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); }
+.atf-defesa    { right: calc(2vw + var(--atf-tamanho) + 8px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); font-size: 9px; }
+.atf-pulo      { right: 2vw; bottom: var(--atf-base); }
+.atf-esquiva   { right: calc(2vw + var(--atf-tamanho) + 8px); bottom: var(--atf-base); font-size: 9px; }
+.atf-pausa     { right: 2vw; top: var(--atf-topo); }
+.atf-inventario { right: calc(2vw + var(--atf-tamanho) + 8px); top: var(--atf-topo); }
+
+/* Centro: interação e slots */
+.atf-interagir  { left: 50%; transform: translateX(-50%); bottom: var(--atf-base); }
+.atf-espada     { left: calc(50% - var(--atf-tamanho) - 10px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 10px); }
+.atf-agua-benta { left: 50%; transform: translateX(-50%); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 10px); }
+.atf-cruz       { left: calc(50% + 10px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 10px); }
+
+.atf-orientacao {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #0b0d11;
+    color: #c89733;
+    font-family: "Courier New", monospace;
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+}
+
+@media (orientation: portrait) {
+    .atf-orientacao {
+        display: flex;
+    }
+}
+
+@media (max-height: 380px) {
+    #controles-mobile {
+        --atf-tamanho: clamp(38px, 8vw, 52px);
+        --atf-base: calc(2vh + env(safe-area-inset-bottom, 0px));
+    }
+
+    .atf-corrida,
+    .atf-defesa,
+    .atf-esquiva {
+        font-size: 8px;
+    }
+}

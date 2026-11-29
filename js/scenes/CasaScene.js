@@ -335,7 +335,7 @@ class CasaScene extends Phaser.Scene {
                 this.espada.x - this.textoPrompt.width / 2,
                 this.espada.y - 80
             );
-            this.textoPrompt.setText(CASA_PROMPT_INTERAGIR);
+            this.textoPrompt.setText((typeof textoInteracaoMobile === "function") ? textoInteracaoMobile() : CASA_PROMPT_INTERAGIR);
             this.textoPrompt.setVisible(true);
 
         // Prompt na borda direita, meio da tela
@@ -344,7 +344,7 @@ class CasaScene extends Phaser.Scene {
                 this.W - this.textoPrompt.width - 12,
                 this.H / 2 - 12
             );
-            this.textoPrompt.setText("[ F ] Ir para o mundo");
+            this.textoPrompt.setText(((typeof textoInteracaoLongoMobile === "function") ? textoInteracaoLongoMobile() : "[ F ]") + " Ir para o mundo");
             this.textoPrompt.setVisible(true);
 
         } else {

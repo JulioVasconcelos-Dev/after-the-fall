@@ -169,6 +169,14 @@ let handHudMargin = 22;
 // HUD CONTROLLER (uses fade system)
 // =========================
 const HUD_GAMEPLAY_SCENES = new Set(["CenaJogo", "Fase2Scene", "Fase3Scene"]);
+
+function prefixoPromptInteracao() {
+    return (typeof textoInteracaoLongoMobile === "function") ? textoInteracaoLongoMobile() : "[ F ]";
+}
+
+function teclaPromptInteracao() {
+    return (typeof textoInteracaoMobile === "function") ? textoInteracaoMobile() : "F";
+}
 const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "CorredorScene", "CenaFinal", "MenuScene", "PgInicialScene", "CoopSurvivalScene", "CoopPauseScene"]);
 let _hudInitialized = false;
 let _hudIframeReady = false;
@@ -260,6 +268,9 @@ function _initHudValues() {
 
 function _handleHudSceneStart(sceneKey) {
     const isGameplay = _isGameplayScene(sceneKey);
+    if (typeof MobileSupport !== 'undefined' && MobileSupport.cenaUsaControles) {
+        MobileSupport.setVisivel(MobileSupport.cenaUsaControles(sceneKey));
+    }
     if (typeof window.__hudFadeManager !== 'undefined') {
         window.__hudFadeManager.onSceneAllowsHud(isGameplay);
     }
@@ -280,6 +291,12 @@ function _handleHudSceneStop(sceneKey) {
                 window.__hudFadeManager.onSceneAllowsHud(false);
             }
         }
+    }
+    if (typeof MobileSupport !== 'undefined' && MobileSupport.setVisivel) {
+        const stillGameplay = game.scene.getScenes(true).some((scene) =>
+            MobileSupport.cenaUsaControles(scene.sys.settings.key)
+        );
+        MobileSupport.setVisivel(stillGameplay);
     }
 }
 
@@ -1416,7 +1433,10 @@ function loadingUpdate() {
     if (textoDicaRef) {
         if (carregamentoConcluido && progressoSuave >= 0.85) {
             const t = Math.floor((this.time ? this.time.now : 0) / 500) % 2;
-            textoDicaRef.setText(t === 0 ? 'Pressione qualquer tecla para continuar' : '');
+            const msg = (typeof MobileSupport !== 'undefined' && MobileSupport.detectar && MobileSupport.detectar())
+                ? 'Toque na tela para continuar'
+                : 'Pressione qualquer tecla para continuar';
+            textoDicaRef.setText(t === 0 ? msg : '');
         } else {
             textoDicaRef.setText('');
         }
@@ -1436,13 +1456,15 @@ function loadingCreate() {
         window.__hudController.setVisible(false);
     }
 
-    this.input.keyboard.on('keydown', () => {
+    const pularLoading = () => {
         if (loadingPodePular && this.prontoParaMudarCena && !this._jaMudou) {
             this._jaMudou = true;
             this.cameras.main.fadeOut(300, 0, 0, 0);
             this.cameras.main.once('camerafadeoutcomplete', irParaProximaCena.bind(this));
         }
-    });
+    };
+    this.input.keyboard.on('keydown', pularLoading);
+    this.input.on('pointerdown', pularLoading);
 
     const verificar = this.time.addEvent({
         delay: 100,
@@ -1540,11 +1562,15 @@ function irParaProximaCena() {
     const gameMode = params.get("mode");
 
     try {
-        // Modo sobrevivência cooperativa: inicia direto na cena de co-op
+        // Modo sobrevivência cooperativa: inicia direto na cena de co-op.
+        // No celular o modo é ignorado e o jogo segue a jornada normal.
         if (gameMode === "survival") {
-            this.scene.stop("CenaLoading");
-            this.scene.start("CoopSurvivalScene");
-            return;
+            const emMobile = typeof MobileSupport !== 'undefined' && MobileSupport.detectar && MobileSupport.detectar();
+            if (!emMobile) {
+                this.scene.stop("CenaLoading");
+                this.scene.start("CoopSurvivalScene");
+                return;
+            }
         }
 
         if (typeof SaveManager !== "undefined" && slot && SaveManager.carregarCheckpoint(slot)) {
@@ -2120,7 +2146,7 @@ if (typeof InventarioManager === 'undefined') {
 
     createCheckpointSaveMenu();
 
-    itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
+    itemPromptText = this.add.text(0, 0, prefixoPromptInteracao() + " Interagir", {
         fontSize: "18px",
         fill: "#ffffff",
         backgroundColor: "#000000",
@@ -2140,6 +2166,7 @@ if (typeof InventarioManager === 'undefined') {
         // garante áudio destravado no primeiro click (Chrome)
         try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
         if (pointer.button === 2) return;
+        if (pointer && pointer.wasTouch && typeof MobileSupport !== 'undefined' && MobileSupport.detectar && MobileSupport.detectar()) return;
         useSelectedHandItem(cenaJogo);
     });
 
@@ -2468,7 +2495,7 @@ if (typeof InventarioManager === 'undefined') {
     paredeEscura.setDepth(70);
     paredeEscura.setScrollFactor(1);
 
-    textoTransicaoFase = this.add.text(0, 0, "[ F ]  Ir para igreja", {
+    textoTransicaoFase = this.add.text(0, 0, prefixoPromptInteracao() + "  Ir para igreja", {
         fontSize: "20px",
         fill: "#cc9944",
         backgroundColor: "#00000099",
@@ -2848,7 +2875,7 @@ if (!isDodging) player.body.setVelocityX(0);
     } else if (nearbyChest) {
         itemPromptText.setPosition(nearbyChest.x - 12, nearbyChest.y - 70);
         itemPromptText.setOrigin(0.5, 0.5);
-        itemPromptText.setText("F");
+        itemPromptText.setText(teclaPromptInteracao());
         itemPromptText.setVisible(true);
     } else if (nearbyCheckpoint) {
         itemPromptText.setPosition(
@@ -2856,12 +2883,12 @@ if (!isDodging) player.body.setVelocityX(0);
             nearbyCheckpoint.y - 170
         );
         itemPromptText.setOrigin(0.5, 0.5);
-        itemPromptText.setText("[ F ] Salvar checkpoint");
+        itemPromptText.setText(prefixoPromptInteracao() + " Salvar checkpoint");
         itemPromptText.setVisible(true);
     } else if (nearbyItem) {
         itemPromptText.setPosition(nearbyItem.x, nearbyItem.y - 70);
         itemPromptText.setOrigin(0.5, 0.5);
-        itemPromptText.setText("[ F ] Interagir");
+        itemPromptText.setText(prefixoPromptInteracao() + " Interagir");
         itemPromptText.setVisible(true);
     } else {
         itemPromptText.setVisible(false);
@@ -4168,6 +4195,10 @@ function openPauseMenu() {
     pauseMenu.setVisible(true);
     pauseMenu.setDepth(1000);
 
+    if (typeof MobileSupport !== 'undefined' && MobileSupport.setVisivel) {
+        MobileSupport.setVisivel(false);
+    }
+
     scene.physics.pause();
 }
 
@@ -4184,6 +4215,12 @@ function closePauseMenu() {
     const scene = getCenaGameplayAtiva();
     if (scene && scene.physics) {
         scene.physics.resume();
+    }
+
+    if (typeof MobileSupport !== 'undefined' && MobileSupport.setVisivel) {
+        const cenaAtiva = scene || getCenaGameplayAtiva();
+        const cenaKey = cenaAtiva && cenaAtiva.sys && cenaAtiva.sys.settings ? cenaAtiva.sys.settings.key : null;
+        MobileSupport.setVisivel(!!(cenaKey && MobileSupport.cenaUsaControles(cenaKey)));
     }
 }
 

@@ -426,7 +426,7 @@ class Fase2Scene extends Phaser.Scene {
             this._inventarioPausouFisica = false;
         });
 
-        itemPromptText = this.add.text(0, 0, "[ F ] Interagir", {
+        itemPromptText = this.add.text(0, 0, ((typeof textoInteracaoLongoMobile === "function") ? textoInteracaoLongoMobile() : "[ F ]") + " Interagir", {
             fontSize: "18px", fill: "#ffffff", backgroundColor: "#000000", padding: { x: 8, y: 4 }
         }).setDepth(200).setVisible(false);
 
@@ -495,6 +495,7 @@ class Fase2Scene extends Phaser.Scene {
 
         this.input.on("pointerdown", function(pointer) {
             if (pointer.button === 2) return;
+            if (pointer && pointer.wasTouch && typeof MobileSupport !== 'undefined' && MobileSupport.detectar && MobileSupport.detectar()) return;
             useSelectedHandItem(this);
         }, this);
 

@@ -2,9 +2,10 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>After The Fall</title>
     <link rel="stylesheet" href="../css/jogo.css">
+    <link rel="stylesheet" href="../css/mobile.css">
     <link rel="icon" type="image/png" sizes="16x16" href="../assets/sprites/menu.png/logo.png?v=2">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/sprites/menu.png/logo.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="../assets/sprites/menu.png/logo.png?v=2">   
@@ -40,6 +41,8 @@
 
     <script src="../js/systems/LoucuraSystem.js"></script>
     <script src="../js/systems/TextoManager.js"></script>
+    <script src="../js/systems/MobileSupport.js"></script>
+    <script>if (typeof MobileSupport !== 'undefined') MobileSupport.initInput();</script>
     <script src="../js/main.js"></script>
     <script src="../js/systems/LoucuraOverlay.js"></script>
 </body>

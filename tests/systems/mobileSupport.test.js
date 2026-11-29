@@ -1,0 +1,176 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createSandbox } = require('../helpers/sandbox');
+
+class FakeKeyboardEvent {
+    constructor(tipo, init) {
+        this.type = tipo;
+        Object.assign(this, init);
+    }
+}
+
+function noBody(sandbox, id) {
+    return sandbox.document.body.children.find((elemento) => elemento.id === id) || null;
+}
+
+function criarSandboxMobile(opcoes = {}) {
+    const eventos = [];
+    const sandbox = createSandbox({
+        globals: {
+            navigator: Object.assign(
+                { userAgent: opcoes.ua || 'Mozilla/5.0 (Windows NT 10.0)' },
+                opcoes.userAgentData ? { userAgentData: opcoes.userAgentData } : {}
+            ),
+            matchMedia: opcoes.matchMedia || (() => ({ matches: false })),
+            KeyboardEvent: FakeKeyboardEvent,
+            sessionStorage: opcoes.sessionStorage || { getItem() { return null; }, setItem() {} },
+            PointerEvent: opcoes.PointerEvent === undefined ? function PointerEvent() {} : opcoes.PointerEvent
+        }
+    });
+
+    sandbox.context.location.search = opcoes.search || '';
+    sandbox.window.dispatchEvent = (evento) => {
+        eventos.push(evento);
+        return true;
+    };
+    sandbox.window.addEventListener = () => {};
+    sandbox.window.PointerEvent = sandbox.context.PointerEvent;
+    sandbox.load('js/systems/MobileSupport.js');
+    return { sandbox, eventos };
+}
+
+test('Mobile: ?mobile=1 forca o modo mesmo em desktop', () => {
+    const { sandbox } = criarSandboxMobile({ search: '?mobile=1' });
+    assert.equal(sandbox.evaluate('MobileSupport.detectar()'), true);
+});
+
+test('Mobile: ?mobile=0 desativa mesmo com ponteiro coarse', () => {
+    const { sandbox } = criarSandboxMobile({
+        search: '?mobile=0',
+        matchMedia: () => ({ matches: true })
+    });
+    assert.equal(sandbox.evaluate('MobileSupport.detectar()'), false);
+});
+
+test('Mobile: ponteiro coarse detecta celular', () => {
+    const { sandbox } = criarSandboxMobile({ matchMedia: () => ({ matches: true }) });
+    assert.equal(sandbox.evaluate('MobileSupport.detectar()'), true);
+});
+
+test('Mobile: userAgentData.mobile detecta celular', () => {
+    const { sandbox } = criarSandboxMobile({ userAgentData: { mobile: true } });
+    assert.equal(sandbox.evaluate('MobileSupport.detectar()'), true);
+});
+
+test('Mobile: userAgent de iPhone detecta celular', () => {
+    const { sandbox } = criarSandboxMobile({ ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)' });
+    assert.equal(sandbox.evaluate('MobileSupport.detectar()'), true);
+});
+
+test('Mobile: desktop sem sinal nao ativa controles', () => {
+    const { sandbox } = criarSandboxMobile();
+    assert.equal(sandbox.evaluate('MobileSupport.detectar()'), false);
+    assert.equal(sandbox.evaluate('MobileSupport.initInput()'), false);
+    assert.equal(noBody(sandbox, 'controles-mobile'), null);
+});
+
+test('Mobile: initInput cria botoes e marca o body', () => {
+    const { sandbox } = criarSandboxMobile({ search: '?mobile=1' });
+    assert.equal(sandbox.evaluate('MobileSupport.initInput()'), true);
+
+    const container = noBody(sandbox, 'controles-mobile');
+    assert.ok(container, 'container de controles deve existir');
+    assert.equal(container.children.length, 15);
+    assert.equal(noBody(sandbox, 'atf-orientacao') !== null, true);
+
+    const acoes = container.children.map((botao) => botao.dataset.acao);
+    ['esquerda', 'direita', 'subir', 'descer', 'pulo', 'corrida', 'ataque', 'defesa', 'esquiva', 'interagir',
+        'inventario', 'espada', 'aguaBenta', 'cruz', 'pausa'].forEach((acao) => {
+        assert.ok(acoes.includes(acao), `botao ${acao} deve existir`);
+    });
+});
+
+test('Mobile: sessionStorage preserva ?mobile=1 na sessao', () => {
+    const session = { store: {}, getItem(k) { return this.store[k] || null; }, setItem(k, v) { this.store[k] = String(v); } };
+    const { sandbox } = criarSandboxMobile({ search: '?mobile=1', sessionStorage: session });
+    assert.equal(sandbox.evaluate('MobileSupport.detectar()'), true);
+    assert.equal(session.store.atf_mobile_mode, '1');
+});
+
+test('Mobile: toque gera keydown e keyup com o codigo da tecla', () => {
+    const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
+    sandbox.evaluate('MobileSupport.initInput()');
+
+    const container = noBody(sandbox, 'controles-mobile');
+    const botaoAtaque = container.children.find((botao) => botao.dataset.acao === 'ataque');
+    botaoAtaque._listeners.pointerdown[0]({ preventDefault() {} });
+    botaoAtaque._listeners.pointerup[0]({ preventDefault() {} });
+
+    assert.equal(eventos.length, 2);
+    assert.equal(eventos[0].type, 'keydown');
+    assert.equal(eventos[0].keyCode, 75);
+    assert.equal(eventos[0].code, 'KeyK');
+    assert.equal(eventos[1].type, 'keyup');
+    assert.equal(eventos[1].keyCode, 75);
+});
+
+test('Mobile: toque repetido nao duplica keydown', () => {
+    const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
+    sandbox.evaluate('MobileSupport.initInput()');
+
+    sandbox.evaluate('MobileSupport.pressionar("pulo")');
+    sandbox.evaluate('MobileSupport.pressionar("pulo")');
+    assert.equal(eventos.length, 1);
+
+    sandbox.evaluate('MobileSupport.soltar("pulo")');
+    assert.equal(eventos.length, 2);
+    assert.equal(eventos[1].type, 'keyup');
+    assert.equal(eventos[1].keyCode, 32);
+});
+
+test('Mobile: esconder controles solta todas as teclas', () => {
+    const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
+    sandbox.evaluate('MobileSupport.initInput()');
+    sandbox.evaluate('MobileSupport.pressionar("esquerda")');
+    sandbox.evaluate('MobileSupport.pressionar("pausa")');
+    sandbox.evaluate('MobileSupport.setVisivel(false)');
+
+    const container = noBody(sandbox, 'controles-mobile');
+    assert.equal(container.style.display, 'none');
+    assert.deepEqual(eventos.map((evento) => evento.type), ['keydown', 'keydown', 'keyup', 'keyup']);
+    assert.equal(sandbox.evaluate('Object.keys(MobileSupport._estado.pressionadas).length'), 0);
+});
+
+test('Mobile: pointerleave solta o botao', () => {
+    const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
+    sandbox.evaluate('MobileSupport.initInput()');
+    const container = noBody(sandbox, 'controles-mobile');
+    const botao = container.children.find((item) => item.dataset.acao === 'ataque');
+    botao._listeners.pointerdown[0]({ preventDefault() {} });
+    const sair = botao._listeners.pointerleave || botao._listeners.pointerout;
+    sair[0]({ preventDefault() {} });
+    assert.deepEqual(eventos.map((evento) => evento.type), ['keydown', 'keyup']);
+});
+
+test('Mobile: so cenas de gameplay mostram os controles', () => {
+    const { sandbox } = criarSandboxMobile();
+    ['CasaScene', 'CorredorScene', 'CenaJogo', 'Fase2Scene', 'Fase3Scene'].forEach((cena) => {
+        assert.equal(sandbox.evaluate(`MobileSupport.cenaUsaControles("${cena}")`), true, cena);
+    });
+    ['CenaLoading', 'CenaCutscene', 'CenaFinal', 'CoopSurvivalScene', 'CoopPauseScene'].forEach((cena) => {
+        assert.equal(sandbox.evaluate(`MobileSupport.cenaUsaControles("${cena}")`), false, cena);
+    });
+});
+
+test('Mobile: menu esconde coop e sair', () => {
+    const { sandbox } = criarSandboxMobile({ search: '?mobile=1' });
+    const coop = sandbox.document._set('btn-cooperativo');
+    const sair = sandbox.document._set('btn-sair');
+
+    assert.equal(sandbox.evaluate('MobileSupport.aplicarMenu()'), true);
+    assert.equal(coop.style.display, 'none');
+    assert.equal(sair.style.display, 'none');
+    assert.equal(noBody(sandbox, 'atf-orientacao') !== null, true);
+});
