@@ -214,3 +214,42 @@ test('INTEGRACAO: start de gameplay envia fadeIn; saida envia fadeOut', () => {
     commands = sandbox.evaluate('__hudCommands');
     assert.equal(commands[commands.length - 1].cmd, 'fadeOut', 'deve enviar fadeOut ao iframe');
 });
+
+test('HUD: fadeIn enviado antes do iframe pronto e reenviado no load', () => {
+    const sandbox = createGameSandbox();
+
+    sandbox.run('setTimeout = () => 0; clearTimeout = () => {};');
+    sandbox.run(`
+        var __hudCommands = [];
+        var __iframe = document.createElement('iframe');
+        __iframe.contentWindow = {
+            hudFadeCommand: function (cmd, data) { __hudCommands.push({ cmd: cmd, data: data }); }
+        };
+        document._set('hud-jogo', __iframe);
+    `);
+
+    assert.equal(sandbox.evaluate('_hudIframeReady'), false);
+
+    sandbox.run('_hudFadeSetVisible(true, true)');
+    assert.equal(sandbox.evaluate('__hudCommands.length'), 0);
+    assert.equal(sandbox.evaluate('_pendingHudFadeCommands.length'), 1);
+
+    sandbox.run('_markIframeReady()');
+    const commands = sandbox.evaluate('__hudCommands');
+    assert.equal(commands.length, 1);
+    assert.equal(commands[0].cmd, 'fadeIn');
+    assert.equal(sandbox.evaluate('_pendingHudFadeCommands.length'), 0);
+
+    sandbox.run('_hudFadeSetVisible(true)');
+    assert.equal(sandbox.evaluate('__hudCommands.length'), 1);
+});
+
+test('HUD: main.js possui uma unica implementacao de _hudFadeSend', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', '..', 'js', 'main.js'),
+        'utf8'
+    );
+    assert.equal((source.match(/function _hudFadeSend/g) || []).length, 1);
+});

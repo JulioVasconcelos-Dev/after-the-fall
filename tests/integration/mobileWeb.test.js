@@ -51,6 +51,15 @@ test('Mobile: css define area de toque e aviso de paisagem', () => {
     assert.match(source, /@media\s*\(orientation:\s*portrait\)/);
 });
 
+test('Mobile: aviso de paisagem fica abaixo do HUD e dos controles', () => {
+    const css = read('css/mobile.css');
+    const html = read('html/jogo.html');
+
+    assert.match(css, /\.atf-orientacao\s*\{[^}]*z-index:\s*9998/);
+    assert.match(html, /id="hud-jogo"[^>]*z-index:\s*9999/);
+    assert.match(css, /#controles-mobile\s*\{[^}]*z-index:\s*10000/);
+});
+
 test('Mobile: layout remove setas verticais e botao de correr', () => {
     const source = read('css/mobile.css');
     assert.doesNotMatch(source, /\.atf-subir/);
@@ -122,12 +131,12 @@ test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
             assert.ok(locais.length > 0, `${arquivo} deve referenciar css/js locais`);
             locais.forEach((ref) => assert.match(ref, /\?v=/, `${arquivo}: ${ref} deve ter versao`));
         });
-    assert.match(read('html/jogo.html'), /v=20261129e/);
+    assert.match(read('html/jogo.html'), /v=20261129f/);
 });
 
 test('GitHub Pages: raiz redireciona para o menu', () => {
     assert.equal(exists('index.html'), true);
     const html = read('index.html');
-    assert.match(html, /html\/Pg_inicial\.html\?v=20261129e/);
+    assert.match(html, /html\/Pg_inicial\.html\?v=20261129f/);
     assert.match(html, /location\.replace/);
 });

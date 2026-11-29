@@ -218,6 +218,7 @@ class Fase3Scene extends Phaser.Scene {
 
         this.input.on("pointerdown", function (pointer) {
             if (pointer.button === 2) return;
+            if (this.jogadorMorto || gamePaused || inventoryOpen) return;
             if (pointer && pointer.wasTouch && typeof MobileSupport !== 'undefined' && MobileSupport.detectar && MobileSupport.detectar()) return;
             useSelectedHandItem(this);
         }, this);

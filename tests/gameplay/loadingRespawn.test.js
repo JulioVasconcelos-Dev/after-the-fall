@@ -245,3 +245,93 @@ test('Respawn: campanha não respawn enquanto o coop está ativo', () => {
     assert.notEqual(player.x, 123);
     assert.notEqual(player.y, 456);
 });
+
+function criarCenaDeMorte(sandbox, key = 'CenaJogo') {
+    const player = createFakeSprite();
+    const handlers = {};
+    const textos = [];
+    const scene = createFakeScene();
+
+    scene.sys.settings = { key };
+    scene.input = {
+        enabled: true,
+        once(evento, callback) { handlers[evento] = callback; },
+        off(evento) { delete handlers[evento]; },
+        keyboard: {
+            addKey() { return {}; },
+            on() {},
+            once(evento, callback) { handlers[evento] = callback; },
+            off(evento) { delete handlers[evento]; }
+        }
+    };
+    scene.add.text = (x, y, texto) => {
+        const objeto = createFakeSprite({ x, y });
+        objeto.texto = texto;
+        textos.push(objeto);
+        return objeto;
+    };
+
+    sandbox.set('player', player);
+    sandbox.set('__scene', scene);
+    sandbox.run(`
+        playerHealth = 0;
+        playerCanTakeDamage = false;
+        SaveManager.estadoAtual.checkpoint = { x: 321, y: 654 };
+        game.scene.getScene = () => null;
+        game.scene.getScenes = () => [__scene];
+        respawnPlayer();
+    `);
+
+    return { scene, player, handlers, textos };
+}
+
+test('Respawn: clique na tela volta ao checkpoint apos a animacao', () => {
+    const sandbox = createGameSandbox();
+    const { scene, player, handlers, textos } = criarCenaDeMorte(sandbox);
+
+    assert.equal(handlers.pointerdown, undefined, 'nao respawn antes do overlay');
+
+    scene.time.runAll();
+    assert.equal(typeof handlers.pointerdown, 'function');
+    assert.ok(textos.some((texto) => /Clique|Toque/.test(texto.texto) && /Checkpoint/.test(texto.texto)));
+    assert.equal(scene.physics.paused, true);
+
+    handlers.pointerdown({ button: 0 });
+
+    assert.equal(scene.jogadorMorto, false);
+    assert.equal(scene.physics.paused, false);
+    assert.equal(player.x, 321);
+    assert.equal(player.y, 654);
+    assert.equal(sandbox.evaluate('playerHealth'), 100);
+});
+
+test('Respawn: clique e ENTER no mesmo frame nao duplicam o respawn', () => {
+    const sandbox = createGameSandbox();
+    const { scene, player, handlers } = criarCenaDeMorte(sandbox);
+
+    scene.time.runAll();
+    const aoClicar = handlers.pointerdown;
+    const aoEnter = handlers['keydown-ENTER'];
+    assert.equal(typeof aoClicar, 'function');
+    assert.equal(typeof aoEnter, 'function');
+
+    aoClicar({ button: 0 });
+    aoEnter();
+
+    assert.equal(player.x, 321);
+    assert.equal(player.y, 654);
+    assert.equal(handlers.pointerdown, undefined);
+    assert.equal(handlers['keydown-ENTER'], undefined);
+});
+
+test('Respawn: Fase3 tambem permite voltar ao checkpoint clicando', () => {
+    const sandbox = createGameSandbox();
+    const { scene, player, handlers } = criarCenaDeMorte(sandbox, 'Fase3Scene');
+
+    scene.time.runAll();
+    handlers.pointerdown({ button: 0 });
+
+    assert.equal(scene.jogadorMorto, false);
+    assert.equal(player.x, 321);
+    assert.equal(player.y, 654);
+});

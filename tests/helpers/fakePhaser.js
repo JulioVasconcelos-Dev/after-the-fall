@@ -520,12 +520,15 @@ function createFakeScene(overrides = {}) {
         scale: { width: 1280, height: 720 },
         input: {
             enabled: true,
+            once() {},
+            off() {},
             keyboard: {
                 addKey() {
                     return {};
                 },
                 on() {},
-                once() {}
+                once() {},
+                off() {}
             },
             activePointer: {
                 rightButtonDown() {

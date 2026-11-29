@@ -101,7 +101,8 @@ body.atf-mobile {
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 20000;
+    /* Abaixo do HUD (9999); controles e inventario continuam na frente. */
+    z-index: 9998;
     align-items: center;
     justify-content: center;
     padding: 24px;

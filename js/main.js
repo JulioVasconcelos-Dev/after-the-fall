@@ -212,6 +212,7 @@ function _markIframeReady() {
         try { iframe.style.display = "block"; } catch (e) {}
     }
     _hudIframeReady = true;
+    _initHudValues();
     _flushPendingHudCommands();
 }
 
@@ -262,6 +263,7 @@ function _initHudValues() {
             if (typeof win.atualizarVida === "function") win.atualizarVida(playerHealth);
             if (typeof win.atualizarStamina === "function") win.atualizarStamina(maxStamina);
             if (typeof win.atualizarLoucura === "function") win.atualizarLoucura(0);
+            if (typeof win.setLoucuraOverlayActive === "function") win.setLoucuraOverlayActive(false);
             if (typeof win.setMobileMode === "function" &&
                 typeof MobileSupport !== "undefined" &&
                 typeof MobileSupport.detectar === "function") {
@@ -353,17 +355,8 @@ let _hudFadeState = {
     sceneAllowsHud: false
 };
 
-function _hudFadeSend(command, data = {}) {
-    try {
-        const iframe = document.getElementById("hud-jogo");
-        if (iframe && iframe.contentWindow && typeof iframe.contentWindow.hudFadeCommand === "function") {
-            iframe.contentWindow.hudFadeCommand(command, data);
-        }
-    } catch (e) {}
-}
-
 function _hudFadeSetVisible(visible, immediate = false) {
-    if (_hudFadeState.isVisible === visible && !immediate) return;
+    if (_hudFadeState.isVisible === visible && !immediate && _hudIframeReady) return;
     _hudFadeState.isVisible = visible;
     _hudFadeSend(visible ? 'fadeIn' : 'fadeOut', { immediate });
 }
@@ -2147,6 +2140,7 @@ if (typeof InventarioManager === 'undefined') {
         // garante áudio destravado no primeiro click (Chrome)
         try { ensureAudioEnabled && ensureAudioEnabled(); } catch (e) {}
         if (pointer.button === 2) return;
+        if (cenaJogo.jogadorMorto || gamePaused || inventoryOpen) return;
         if (pointer && pointer.wasTouch && typeof MobileSupport !== 'undefined' && MobileSupport.detectar && MobileSupport.detectar()) return;
         useSelectedHandItem(cenaJogo);
     });
@@ -4140,7 +4134,8 @@ function togglePauseMenu() {
         return;
     }
 
-    if (!getCenaGameplayAtiva()) {
+    const cenaGameplay = getCenaGameplayAtiva();
+    if (!cenaGameplay || cenaGameplay.jogadorMorto) {
         return;
     }
     openPauseMenu();
@@ -4625,7 +4620,10 @@ function respawnPlayer() {
     let cenaAtual = null;
     try {
         if (game && game.scene) {
-            cenaAtual = game.scene.getScenes(true).find(s => s.sys.settings.key === "CenaJogo" || s.sys.settings.key === "Fase2Scene");
+            cenaAtual = game.scene.getScenes(true).find(s =>
+                s.sys.settings.key === "CenaJogo" ||
+                s.sys.settings.key === "Fase2Scene" ||
+                s.sys.settings.key === "Fase3Scene");
         }
     } catch(e) { console.error(e); }
 
@@ -4655,6 +4653,10 @@ function respawnPlayer() {
                 cenaAtual.physics.world.pause();
             }
 
+            if (typeof MobileSupport !== 'undefined' && MobileSupport.setVisivel) {
+                MobileSupport.setVisivel(false);
+            }
+
             var larg = cenaAtual.cameras.main.width;
             var alt = cenaAtual.cameras.main.height;
 
@@ -4670,7 +4672,12 @@ function respawnPlayer() {
                 fontWeight: 'bold'
             }).setOrigin(0.5).setDepth(200001).setScrollFactor(0);
 
-            let textoRenascer = cenaAtual.add.text(larg / 2, alt / 2 + 60, 'Pressione ENTER para voltar ao Checkpoint', {
+            const usaToque = typeof MobileSupport !== 'undefined' && MobileSupport.detectar && MobileSupport.detectar();
+            const instrucaoRespawn = usaToque
+                ? 'Toque na tela para voltar ao Checkpoint'
+                : 'Clique na tela ou pressione ENTER para voltar ao Checkpoint';
+
+            let textoRenascer = cenaAtual.add.text(larg / 2, alt / 2 + 60, instrucaoRespawn, {
                 fontSize: '22px',
                 fill: '#ffffff',
                 fontFamily: 'Arial',
@@ -4698,21 +4705,48 @@ function respawnPlayer() {
                 }
             });
 
-            // 3. AGUARDA O ENTER PARA RENASCER
-            cenaAtual.input.keyboard.once('keydown-ENTER', () => {
+            // 3. AGUARDA CLIQUE, TOQUE OU ENTER PARA RENASCER
+            let respawnDisparado = false;
+            const voltarAoCheckpoint = () => {
+                if (respawnDisparado || !cenaAtual.jogadorMorto || playerHealth > 0) return;
+                respawnDisparado = true;
+
+                if (cenaAtual.input && typeof cenaAtual.input.off === 'function') {
+                    cenaAtual.input.off('pointerdown', voltarAoCheckpoint);
+                }
+                if (cenaAtual.input && cenaAtual.input.keyboard && typeof cenaAtual.input.keyboard.off === 'function') {
+                    cenaAtual.input.keyboard.off('keydown-ENTER', voltarAoCheckpoint);
+                }
+                if (cenaAtual.tweens && typeof cenaAtual.tweens.killTweensOf === 'function') {
+                    cenaAtual.tweens.killTweensOf([textoMorte, textoRenascer]);
+                }
+
                 fundoMorte.destroy();
                 textoMorte.destroy();
                 textoRenascer.destroy();
-                
+
                 cenaAtual.jogadorMorto = false;
 
                 if (cenaAtual.physics && cenaAtual.physics.world) {
                     cenaAtual.physics.world.resume();
                 }
 
+                if (typeof MobileSupport !== 'undefined' && MobileSupport.setVisivel &&
+                    typeof MobileSupport.cenaUsaControles === 'function' &&
+                    cenaAtual.sys && cenaAtual.sys.settings) {
+                    MobileSupport.setVisivel(MobileSupport.cenaUsaControles(cenaAtual.sys.settings.key));
+                }
+
                 // Move o jogador e cura
                 executarLogicaDeRespawnReal();
-            });
+            };
+
+            if (cenaAtual.input && typeof cenaAtual.input.once === 'function') {
+                cenaAtual.input.once('pointerdown', voltarAoCheckpoint);
+            }
+            if (cenaAtual.input && cenaAtual.input.keyboard && typeof cenaAtual.input.keyboard.once === 'function') {
+                cenaAtual.input.keyboard.once('keydown-ENTER', voltarAoCheckpoint);
+            }
 
         }, [], this);
 

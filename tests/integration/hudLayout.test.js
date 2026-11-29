@@ -49,7 +49,24 @@ test('HUD mobile: modo e detectado no iframe e no jogo', () => {
 test('HUD mobile: iframe cobre a viewport e usa versao atual', () => {
     const html = read('html/jogo.html');
 
-    assert.match(html, /src="HUD\.html\?v=20261129e"/);
+    assert.match(html, /src="HUD\.html\?v=20261129f"/);
     assert.match(html, /id="hud-jogo"[^>]*inset:\s*0/);
     assert.match(read('html/HUD.html'), /name="viewport"[^>]*viewport-fit=cover/);
+});
+
+test('HUD: painel compacto nao esconde as barras e fadeIn mostra o painel', () => {
+    const html = read('html/HUD.html');
+    const blocoMobile = html.match(/body\.atf-hud-mobile \.hud-panel\s*\{([^}]*)\}/);
+
+    assert.ok(blocoMobile);
+    assert.doesNotMatch(blocoMobile[1], /display:\s*none|visibility:\s*hidden|opacity:\s*0/);
+    assert.match(html, /command === 'fadeIn'[\s\S]{0,300}panel\.style\.display = 'block'/);
+});
+
+test('HUD: comandos e modo mobile sao sincronizados quando o iframe fica pronto', () => {
+    const source = read('js/main.js');
+
+    assert.match(source, /function _markIframeReady\(\)[\s\S]{0,300}_initHudValues\(\)/);
+    assert.match(source, /win\.setLoucuraOverlayActive\(false\)/);
+    assert.match(source, /typeof win\.setMobileMode === "function"/);
 });

@@ -1,4 +1,14 @@
 [29/11]
+    (20:05) Morte com clique/toque e HUD visivel no mobile
+        -> Apos a animacao de morte, clique ou toque na tela volta ao checkpoint; ENTER continua funcionando
+        -> Tela de morte tambem funciona na Fase3 e ignora clique/ENTER duplicados no mesmo frame
+        -> Botoes mobile sao escondidos durante o game over e restaurados no respawn
+        -> Corrigida a corrida de carregamento do iframe: fadeIn antes de HUD.html ficar pronto agora fica na fila e e enviado no load
+        -> _hudFadeSend unificado; valores, modo mobile e overlay de loucura sincronizados quando o iframe fica pronto
+        -> Aviso de paisagem agora fica abaixo do HUD, sem esconder vida, stamina e loucura
+        -> Cache do GitHub Pages versionado para ?v=20261129f
+        -> Novos testes de respawn por clique, fila de fade do HUD e z-index; suíte completa: 510 testes passando
+
     (19:47) HUD compacto no mobile
         -> Vida, stamina e loucura deixaram de ocupar grande parte da tela no celular
         -> Painel do HUD reduzido, cabeçalho oculto e barras mais finas somente quando MobileSupport detecta celular
