@@ -1,4 +1,13 @@
 [29/11]
+    (20:46) PWA instalavel no GitHub Pages
+        -> Adicionado manifest.webmanifest com display standalone, cor do tema e icones 192/512
+        -> Gerados icones 180, 192 e 512 a partir da logo, com fundo escuro e area segura para maskable
+        -> Service worker network-first: conteudo versionado sempre vem da rede e so usa cache offline; caches antigos sao limpos no activate
+        -> Paginas registram manifesto, tema, apple-touch-icon e service worker; iOS abre sem barra de URL quando adicionado a tela de inicio
+        -> Menu mostra "Instalar jogo" quando o navegador libera e instrucao para iOS quando nao ha prompt
+        -> Cache do GitHub Pages versionado para ?v=20261129g
+        -> Novos testes de PWA; suíte completa: 516 testes passando
+
     (20:05) Morte com clique/toque e HUD visivel no mobile
         -> Apos a animacao de morte, clique ou toque na tela volta ao checkpoint; ENTER continua funcionando
         -> Tela de morte tambem funciona na Fase3 e ignora clique/ENTER duplicados no mesmo frame

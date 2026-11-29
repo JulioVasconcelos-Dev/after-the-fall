@@ -49,7 +49,7 @@ test('HUD mobile: modo e detectado no iframe e no jogo', () => {
 test('HUD mobile: iframe cobre a viewport e usa versao atual', () => {
     const html = read('html/jogo.html');
 
-    assert.match(html, /src="HUD\.html\?v=20261129f"/);
+    assert.match(html, /src="HUD\.html\?v=20261129g"/);
     assert.match(html, /id="hud-jogo"[^>]*inset:\s*0/);
     assert.match(read('html/HUD.html'), /name="viewport"[^>]*viewport-fit=cover/);
 });
