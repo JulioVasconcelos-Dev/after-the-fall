@@ -60,8 +60,17 @@ test('Mobile: layout remove setas verticais e botao de correr', () => {
 
 test('Mobile: botoes de andar tem espacamento proprio maior que o padrao', () => {
     const source = read('css/mobile.css');
-    assert.match(source, /--atf-gap-movimento:\s*clamp\(9px/);
+    assert.match(source, /--atf-gap-movimento:\s*clamp\(16px/);
     assert.match(source, /\.atf-direita\s*\{[^}]*left:\s*calc\(var\(--atf-margem\) \+ var\(--atf-tamanho\) \+ var\(--atf-gap-movimento\)\)/);
+});
+
+test('Mobile: pausa usa X e fica no canto superior esquerdo', () => {
+    const source = read('css/mobile.css');
+    const sistema = read('js/systems/MobileSupport.js');
+
+    assert.match(source, /\.atf-pausa\s*\{[^}]*left:\s*var\(--atf-margem\)/);
+    assert.doesNotMatch(source, /\.atf-pausa\s*\{[^}]*right:/);
+    assert.match(sistema, /acao:\s*"pausa",\s*rotulo:\s*"X"/);
 });
 
 test('Mobile: usar fica acima de atacar e itens ficam na faixa inferior', () => {
@@ -83,6 +92,28 @@ test('Mobile: botoes usam fundo transparente e tamanho reduzido', () => {
     assert.match(source, /opacity:\s*0\.82/);
 });
 
+test('Mobile: inventario cabe na viewport e rola por dentro', () => {
+    const css = read('css/mobile.css');
+
+    assert.match(css, /body\.atf-mobile #inv-overlay\s*\{[^}]*z-index:\s*10001[^}]*\}/);
+    assert.match(css, /body\.atf-mobile #inv-panel\s*\{[^}]*max-height:\s*calc\(100dvh - 12px\)/);
+    assert.match(css, /body\.atf-mobile #inv-body\s*\{[^}]*min-height:\s*0/);
+    assert.match(css, /body\.atf-mobile #inv-body\s*\{[^}]*overflow-y:\s*auto/);
+    assert.match(css, /body\.atf-mobile #inv-items-col\s*\{[^}]*width:\s*100%/);
+    assert.match(css, /body\.atf-mobile #inv-slots\s*\{[^}]*grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/);
+    assert.match(css, /body\.atf-mobile \.inv-nodo\s*\{[^}]*position:\s*static/);
+});
+
+test('Mobile: inventario tem botao X e suporta toque', () => {
+    const js = read('js/systems/inventario.js');
+
+    assert.match(js, /id="inv-close-btn"[^>]*>X<\/button>/);
+    assert.match(js, /getElementById\('inv-close-btn'\)/);
+    assert.match(js, /const eventoOver = usaPointer \? 'pointerover' : 'mouseover'/);
+    assert.match(js, /const eventoMove = usaPointer \? 'pointermove' : 'mousemove'/);
+    assert.match(js, /const eventoOut = usaPointer \? 'pointerout' : 'mouseout'/);
+});
+
 test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
     ['html/jogo.html', 'html/Pg_inicial.html', 'html/saves.html', 'html/controles.html', 'html/creditos.html']
         .forEach((arquivo) => {
@@ -91,12 +122,12 @@ test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
             assert.ok(locais.length > 0, `${arquivo} deve referenciar css/js locais`);
             locais.forEach((ref) => assert.match(ref, /\?v=/, `${arquivo}: ${ref} deve ter versao`));
         });
-    assert.match(read('html/jogo.html'), /v=20261129c/);
+    assert.match(read('html/jogo.html'), /v=20261129d/);
 });
 
 test('GitHub Pages: raiz redireciona para o menu', () => {
     assert.equal(exists('index.html'), true);
     const html = read('index.html');
-    assert.match(html, /html\/Pg_inicial\.html\?v=20261129c/);
+    assert.match(html, /html\/Pg_inicial\.html\?v=20261129d/);
     assert.match(html, /location\.replace/);
 });

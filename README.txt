@@ -1,4 +1,11 @@
 [29/11]
+    (11:26) Ajustes de usabilidade mobile e inventário adaptado
+        -> Botões de andar mais separados; pausa agora é X no canto superior esquerdo
+        -> Inventário em uma coluna com rolagem interna, slots em quatro colunas, nós empilhados e overlay acima dos controles
+        -> Botão X para fechar o inventário no mobile e tooltips por eventos pointer no toque
+        -> Cache do GitHub Pages versionado para ?v=20261129d
+        -> Novos testes de layout e inventário mobile; suíte completa: 498 testes passando
+
     (11:06) Correção da câmera ao sair do corredor e isolamento do modo coop
         -> Removido o GroundBackgroundSystem da CenaJogo: estrelas, lua, montanhas e chão do coop não aparecem mais na cidade
         -> Removido setupResponsiveScale, que trocava a resolução lógica 1280x720 pelo tamanho da janela e quebrava os limites da câmera no desktop e no mobile

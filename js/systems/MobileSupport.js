@@ -48,7 +48,7 @@ const BOTOES_MOBILE = [
     { acao: "espada",     rotulo: "1",      classe: "atf-espada" },
     { acao: "aguaBenta",  rotulo: "2",      classe: "atf-agua-benta" },
     { acao: "cruz",       rotulo: "3",      classe: "atf-cruz" },
-    { acao: "pausa",      rotulo: "II",     classe: "atf-pausa",      secundario: true }
+    { acao: "pausa",      rotulo: "X",      classe: "atf-pausa",      secundario: true }
 ];
 
 const MobileSupport = {

@@ -99,7 +99,10 @@ function criarInventario(scene) {
                 <span id="inv-almas-count" style="font-size: 12px; color: #b48ef0; font-weight: bold; letter-spacing: 1px;">0</span>
                 <span style="font-size: 7px; color: #666; text-transform: uppercase; letter-spacing: 1px;">ALMAS</span>
             </div>
-            <span id="inv-close-hint" style="font-size: 7px; color: #555; letter-spacing: 1px;">[E] FECHAR &bull; [TAB] ABA &bull; [SETAS] NAVEGA &bull; [ENTER] CONFIRMA</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span id="inv-close-hint" style="font-size: 7px; color: #555; letter-spacing: 1px;">[E] FECHAR &bull; [TAB] ABA &bull; [SETAS] NAVEGA &bull; [ENTER] CONFIRMA</span>
+                <button id="inv-close-btn" type="button" aria-label="Fechar inventário" style="display: none; background: transparent; border: 2px solid #c89733; border-radius: 4px; color: #c89733; font-family: inherit; font-size: 8px; padding: 2px 8px; cursor: pointer;">X</button>
+            </div>
         </div>
 
         <!-- Body: Itens (esquerda) + Progressão (direita) -->
@@ -209,18 +212,26 @@ function _setupEventListeners() {
         if (e.target === invDOM) fecharInventario();
     });
 
+    const botaoFechar = document.getElementById('inv-close-btn');
+    if (botaoFechar) botaoFechar.addEventListener('click', fecharInventario);
+
     invDOM.querySelectorAll('.inv-tab').forEach(btn => {
         btn.addEventListener('click', () => trocarAba(btn.dataset.tab));
     });
 
-    invDOM.addEventListener('mouseover', (e) => {
+    const usaPointer = (typeof window !== 'undefined' && !!window.PointerEvent);
+    const eventoOver = usaPointer ? 'pointerover' : 'mouseover';
+    const eventoMove = usaPointer ? 'pointermove' : 'mousemove';
+    const eventoOut = usaPointer ? 'pointerout' : 'mouseout';
+
+    invDOM.addEventListener(eventoOver, (e) => {
         const slot = e.target.closest && e.target.closest('.inv-slot');
         if (slot) mostrarTooltipItem(e, slot.dataset.key, slot.dataset.qty);
     });
-    invDOM.addEventListener('mousemove', (e) => {
+    invDOM.addEventListener(eventoMove, (e) => {
         if (invTooltipDOM.style.display === 'block') moverTooltip(e);
     });
-    invDOM.addEventListener('mouseout', (e) => {
+    invDOM.addEventListener(eventoOut, (e) => {
         if (!e.relatedTarget || !(e.relatedTarget.closest && e.relatedTarget.closest('.inv-slot'))) esconderTooltip();
     });
 

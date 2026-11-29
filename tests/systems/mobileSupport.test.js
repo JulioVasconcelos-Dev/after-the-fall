@@ -102,6 +102,9 @@ test('Mobile: initInput cria botoes e marca o body', () => {
     ['subir', 'descer', 'corrida'].forEach((acao) => {
         assert.equal(acoes.includes(acao), false, `botao ${acao} nao deve existir`);
     });
+
+    const pausa = container.children.find((botao) => botao.dataset.acao === 'pausa');
+    assert.equal(pausa.textContent, 'X');
 });
 
 test('Mobile: dois toques rapidos no botao de andar ativam a corrida', () => {
