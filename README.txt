@@ -1,4 +1,11 @@
 [28/11]
+    (22:13) Refatoração dos controles mobile e correção da câmera
+        -> Movimento reduzido a ◀/▶; correr agora é duplo toque no botão de andar, com feedback visual e liberação automática ao sair da cena
+        -> Removidos os botões de subir, descer e correr; PULAR/DEF/ESQ ficam compactos ao lado de ATACAR, com USAR acima de ATACAR
+        -> Itens movidos para a faixa inferior central; botões menores, mais transparentes e menu/configurações ajustados para telas estreitas
+        -> Câmera centralizada no player ao entrar na cena, com limites nunca menores que a viewport lógica e offset vertical zerado nas três fases
+        -> Suíte completa: 487 testes passando
+
     (12:02) Teste de regressão do dano da flecha do arqueiro no coop
         -> Confere que a flecha acerta o player mais próximo, debita o dano e é destruída no contato
         -> Suíte completa: 453 testes passando

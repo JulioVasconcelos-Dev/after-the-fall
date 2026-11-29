@@ -23,6 +23,9 @@ const TECLAS_MOBILE = Object.freeze({
     pausa:      { key: 'Escape',  code: 'Escape',    keyCode: 27 }
 });
 
+// Dois toques no mesmo botão de andar, dentro desta janela, ligam/desligam a corrida.
+const LIMIAR_DUPTOQUE_CORRIDA_MS = 320;
+
 const CENAS_COM_CONTROLES_MOBILE = new Set([
     "CasaScene",
     "CorredorScene",
@@ -31,22 +34,21 @@ const CENAS_COM_CONTROLES_MOBILE = new Set([
     "Fase3Scene"
 ]);
 
+// Movimento: só esquerda/direita. Corrida é gesto, não botão.
+// Ações ficam à direita; itens ocupam a faixa inferior central.
 const BOTOES_MOBILE = [
-    { acao: "esquerda",   rotulo: "◀",    classe: "atf-esquerda" },
-    { acao: "direita",    rotulo: "▶",    classe: "atf-direita" },
-    { acao: "subir",      rotulo: "▲",    classe: "atf-subir" },
-    { acao: "descer",     rotulo: "▼",    classe: "atf-descer" },
-    { acao: "corrida",    rotulo: "CORRER", classe: "atf-corrida" },
+    { acao: "esquerda",   rotulo: "◀",    classe: "atf-esquerda",   movimento: true },
+    { acao: "direita",    rotulo: "▶",    classe: "atf-direita",    movimento: true },
     { acao: "pulo",       rotulo: "PULAR",  classe: "atf-pulo" },
     { acao: "ataque",     rotulo: "ATACAR", classe: "atf-ataque" },
-    { acao: "defesa",     rotulo: "DEFENDER", classe: "atf-defesa" },
-    { acao: "esquiva",    rotulo: "ESQUIVA", classe: "atf-esquiva" },
     { acao: "interagir",  rotulo: "USAR",   classe: "atf-interagir" },
-    { acao: "inventario", rotulo: "INV",    classe: "atf-inventario" },
+    { acao: "esquiva",    rotulo: "ESQ",    classe: "atf-esquiva",    secundario: true },
+    { acao: "defesa",     rotulo: "DEF",    classe: "atf-defesa",     secundario: true },
+    { acao: "inventario", rotulo: "INV",    classe: "atf-inventario", secundario: true },
     { acao: "espada",     rotulo: "1",      classe: "atf-espada" },
     { acao: "aguaBenta",  rotulo: "2",      classe: "atf-agua-benta" },
     { acao: "cruz",       rotulo: "3",      classe: "atf-cruz" },
-    { acao: "pausa",      rotulo: "II",     classe: "atf-pausa" }
+    { acao: "pausa",      rotulo: "II",     classe: "atf-pausa",      secundario: true }
 ];
 
 const MobileSupport = {
@@ -56,7 +58,9 @@ const MobileSupport = {
         visivel: false,
         container: null,
         pressionadas: {},
-        botoesPorAcao: {}
+        botoesPorAcao: {},
+        corridaAtiva: false,
+        ultimoToqueMovimento: null
     },
 
     _modoForcado() {
@@ -174,6 +178,34 @@ const MobileSupport = {
         });
     },
 
+    _marcarCorrida(ativa) {
+        ["esquerda", "direita"].forEach((acao) => {
+            (this._estado.botoesPorAcao[acao] || []).forEach((botao) => {
+                if (!botao || !botao.classList) return;
+                if (ativa) botao.classList.add("atf-corrida-ativa");
+                else botao.classList.remove("atf-corrida-ativa");
+            });
+        });
+    },
+
+    _alternarCorrida() {
+        if (this._estado.corridaAtiva) this.soltar("corrida");
+        else this.pressionar("corrida");
+
+        this._estado.corridaAtiva = !this._estado.corridaAtiva;
+        this._marcarCorrida(this._estado.corridaAtiva);
+    },
+
+    _registrarToqueMovimento(acao) {
+        const agora = Date.now();
+        const anterior = this._estado.ultimoToqueMovimento;
+        const rapido = anterior && anterior.acao === acao &&
+            agora - anterior.tempo <= LIMIAR_DUPTOQUE_CORRIDA_MS;
+
+        this._estado.ultimoToqueMovimento = rapido ? null : { acao, tempo: agora };
+        if (rapido) this._alternarCorrida();
+    },
+
     pressionar(acao) {
         const tecla = TECLAS_MOBILE[acao];
         if (!tecla || this._estado.pressionadas[acao]) return;
@@ -192,6 +224,11 @@ const MobileSupport = {
 
     soltarTodos() {
         Object.keys(this._estado.pressionadas).forEach((acao) => this.soltar(acao));
+        if (this._estado.corridaAtiva) {
+            this._estado.corridaAtiva = false;
+            this._marcarCorrida(false);
+        }
+        this._estado.ultimoToqueMovimento = null;
     },
 
     setVisivel(visivel) {
@@ -221,7 +258,7 @@ const MobileSupport = {
         BOTOES_MOBILE.forEach((config) => {
             const botao = document.createElement("button");
             botao.type = "button";
-            botao.className = "atf-botao " + config.classe;
+            botao.className = "atf-botao " + config.classe + (config.secundario ? " atf-secundario" : "");
             botao.dataset.acao = config.acao;
             botao.textContent = config.rotulo;
             botao.setAttribute("aria-label", config.acao);
@@ -229,6 +266,7 @@ const MobileSupport = {
             const aoPressionar = (evento) => {
                 if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
                 this.pressionar(config.acao);
+                if (config.movimento) this._registrarToqueMovimento(config.acao);
             };
             const aoSoltar = (evento) => {
                 if (evento && typeof evento.preventDefault === "function") evento.preventDefault();

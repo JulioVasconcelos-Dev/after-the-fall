@@ -1945,12 +1945,8 @@ if (typeof InventarioManager === 'undefined') {
     });
 
     // ── Câmera ───────────────────────────────────────────────
-    this.cameras.main.startFollow(player, false);
-    this.cameras.main.setDeadzone(300, 200);
-    const FASE1_LARGURA_VISUAL = 8300; // ajuste fino conforme a imagem de fundo
-    this.cameras.main.setBounds(0, 0, FASE1_LARGURA_VISUAL, 640);
-    this.cameras.main.roundPixels = true;
-    this.cameras.main.followOffset.set(-50, 30);
+    // Limites, follow, deadzone e enquadramento inicial centralizados.
+    configurarCameraDeMundo(this, player, LARGURA_FASE1_VISUAL, mapWorldHeight, { arredondar: false });
     // ─────────────────────────────────────────────────────────────────
 
     // ── Teclado ──────────────────────────────────────────────
@@ -3930,6 +3926,36 @@ function criarParticulasPoeira(scene) {
 }
 
 //=========================
+// Câmera de mundo
+// Limites menores que a viewport fazem o Phaser clampar o scrollY e deixar
+// a câmera "no céu" ao entrar na cena. A altura útil é sempre a maior entre
+// o mundo e a viewport lógica (1280x720 com Scale.FIT).
+//=========================
+const ALTURA_LOGICA_JOGO = 720;
+const LARGURA_FASE1_VISUAL = 8300;
+
+function configurarLimitesCamera(camera, larguraMundo, alturaMundo) {
+    if (!camera) return null;
+    const altura = Math.max(Number(alturaMundo) || 0, Number(camera.height) || ALTURA_LOGICA_JOGO);
+    if (typeof camera.setBounds === "function") camera.setBounds(0, 0, larguraMundo, altura);
+    return altura;
+}
+
+function configurarCameraDeMundo(cena, alvo, larguraMundo, alturaMundo, opcoes = {}) {
+    const cam = cena && cena.cameras && cena.cameras.main;
+    if (!cam || !alvo) return null;
+
+    const altura = configurarLimitesCamera(cam, larguraMundo, alturaMundo);
+    if (typeof cam.startFollow === "function") cam.startFollow(alvo, !!opcoes.arredondar, 1, 1);
+    if (typeof cam.setDeadzone === "function") cam.setDeadzone(300, 200);
+    cam.roundPixels = true;
+    if (cam.followOffset && typeof cam.followOffset.set === "function") cam.followOffset.set(-50, 0);
+    // Garante o enquadramento no frame de entrada, antes do primeiro update.
+    if (typeof cam.centerOn === "function") cam.centerOn(alvo.x, alvo.y);
+    return altura;
+}
+
+//=========================
 // Ajusta as camadas quando a tela muda de tamanho
 //=========================
 function redimensionarTelaDoJogo(scene, largura, altura) {
@@ -3940,9 +3966,9 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     let larguraFinal = largura || 1280;
     let alturaFinal = altura || 720;
 
-    cameraMaxX = 8300;
+    cameraMaxX = LARGURA_FASE1_VISUAL;
     scene.cameras.main.setViewport(0, 0, larguraFinal, alturaFinal);
-    scene.cameras.main.setBounds(0, 0, cameraMaxX, mapWorldHeight);
+    configurarLimitesCamera(scene.cameras.main, cameraMaxX, mapWorldHeight);
 
     if (nuvens) {
         nuvens.setPosition(0, 0);

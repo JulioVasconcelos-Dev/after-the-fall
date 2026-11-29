@@ -50,3 +50,29 @@ test('Mobile: css define area de toque e aviso de paisagem', () => {
     assert.match(source, /\.atf-orientacao/);
     assert.match(source, /@media\s*\(orientation:\s*portrait\)/);
 });
+
+test('Mobile: layout remove setas verticais e botao de correr', () => {
+    const source = read('css/mobile.css');
+    assert.doesNotMatch(source, /\.atf-subir/);
+    assert.doesNotMatch(source, /\.atf-descer/);
+    assert.doesNotMatch(source, /\.atf-corrida\s*\{/);
+});
+
+test('Mobile: usar fica acima de atacar e itens ficam na faixa inferior', () => {
+    const source = read('css/mobile.css');
+    assert.match(source, /\.atf-interagir\s*\{[^}]*bottom:\s*calc\(var\(--atf-base\) \+ var\(--atf-coluna2\)\)/);
+    assert.match(source, /\.atf-ataque\s*\{[^}]*bottom:\s*var\(--atf-base\)/);
+    ['atf-espada', 'atf-agua-benta', 'atf-cruz'].forEach((classe) => {
+        const trecho = source.match(new RegExp('\\.' + classe + '\\s*\\{[^}]*\\}'));
+        assert.ok(trecho, `css de ${classe} deve existir`);
+        assert.match(trecho[0], /bottom:\s*var\(--atf-base\)/);
+    });
+});
+
+test('Mobile: botoes usam fundo transparente e tamanho reduzido', () => {
+    const source = read('css/mobile.css');
+    assert.match(source, /--atf-tamanho:\s*clamp\(40px/);
+    assert.match(source, /background:\s*var\(--atf-fundo\)/);
+    assert.match(source, /--atf-fundo:\s*rgba\(10,\s*10,\s*12,\s*0\.24\)/);
+    assert.match(source, /opacity:\s*0\.82/);
+});

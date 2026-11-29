@@ -1,5 +1,6 @@
 /* =========================================================
    CONTROLES TOUCH — ativados somente quando MobileSupport detecta celular
+   Layout: ◀ ▶ à esquerda, ações à direita, itens na faixa inferior central.
    ========================================================= */
 
 body.atf-mobile {
@@ -10,10 +11,16 @@ body.atf-mobile {
 }
 
 #controles-mobile {
-    --atf-tamanho: clamp(44px, 10vw, 62px);
-    --atf-borda: #c89733;
-    --atf-base: calc(3vh + env(safe-area-inset-bottom, 0px));
-    --atf-topo: calc(2vh + env(safe-area-inset-top, 0px));
+    --atf-tamanho: clamp(40px, 7vw, 52px);
+    --atf-secundario: clamp(34px, 5.5vw, 42px);
+    --atf-margem: clamp(6px, 1.5vw, 14px);
+    --atf-gap: clamp(4px, 1vw, 8px);
+    --atf-coluna2: calc(var(--atf-tamanho) + var(--atf-gap));
+    --atf-coluna3: calc(var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-gap) + var(--atf-gap));
+    --atf-base: calc(8px + env(safe-area-inset-bottom, 0px));
+    --atf-topo: calc(6px + env(safe-area-inset-top, 0px));
+    --atf-contorno: rgba(200, 151, 51, 0.32);
+    --atf-fundo: rgba(10, 10, 12, 0.24);
     position: fixed;
     inset: 0;
     z-index: 10000;
@@ -33,46 +40,61 @@ body.atf-mobile {
     padding: 0;
     pointer-events: auto;
     touch-action: none;
-    border: 2px solid var(--atf-borda);
-    border-radius: 10px;
-    background: rgba(12, 10, 8, 0.62);
-    color: #f2e6cf;
+    border: 1px solid var(--atf-contorno);
+    border-radius: 8px;
+    background: var(--atf-fundo);
+    color: rgba(242, 230, 207, 0.74);
     font-family: "Courier New", monospace;
-    font-size: clamp(9px, 2.4vw, 12px);
+    font-size: clamp(8px, 1.5vw, 11px);
     font-weight: bold;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
     text-align: center;
     outline: none;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(200, 151, 51, 0.14);
-    transition: background 80ms linear, color 80ms linear;
+    opacity: 0.82;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    transition: background 70ms linear, border-color 70ms linear, opacity 70ms linear;
+}
+
+.atf-botao.atf-secundario {
+    width: var(--atf-secundario);
+    height: var(--atf-secundario);
+    font-size: clamp(7px, 1.2vw, 9px);
 }
 
 .atf-botao:active,
 .atf-botao.atf-pressionado {
-    background: rgba(200, 151, 51, 0.42);
+    background: rgba(200, 151, 51, 0.32);
+    border-color: rgba(200, 151, 51, 0.7);
     color: #ffffff;
+    opacity: 1;
 }
 
-/* D-pad esquerdo */
-.atf-esquerda  { left: 2vw; bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); }
-.atf-direita   { left: calc(2vw + var(--atf-tamanho) + 8px + var(--atf-tamanho) + 8px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); }
-.atf-subir     { left: calc(2vw + var(--atf-tamanho) + 8px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px + var(--atf-tamanho) + 8px); }
-.atf-descer    { left: calc(2vw + var(--atf-tamanho) + 8px); bottom: var(--atf-base); }
-.atf-corrida   { left: 2vw; bottom: var(--atf-base); font-size: 9px; }
+/* Feedback visual da corrida nos botões de andar */
+.atf-botao.atf-corrida-ativa {
+    border-color: rgba(200, 151, 51, 0.8);
+    box-shadow: 0 0 12px rgba(200, 151, 51, 0.28);
+    opacity: 1;
+}
 
-/* Ações à direita */
-.atf-ataque    { right: 2vw; bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); }
-.atf-defesa    { right: calc(2vw + var(--atf-tamanho) + 8px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 8px); font-size: 9px; }
-.atf-pulo      { right: 2vw; bottom: var(--atf-base); }
-.atf-esquiva   { right: calc(2vw + var(--atf-tamanho) + 8px); bottom: var(--atf-base); font-size: 9px; }
-.atf-pausa     { right: 2vw; top: var(--atf-topo); }
-.atf-inventario { right: calc(2vw + var(--atf-tamanho) + 8px); top: var(--atf-topo); }
+/* Esquerda: apenas ◀ e ▶ */
+.atf-esquerda { left: var(--atf-margem); bottom: var(--atf-base); }
+.atf-direita  { left: calc(var(--atf-margem) + var(--atf-coluna2)); bottom: var(--atf-base); }
 
-/* Centro: interação e slots */
-.atf-interagir  { left: 50%; transform: translateX(-50%); bottom: var(--atf-base); }
-.atf-espada     { left: calc(50% - var(--atf-tamanho) - 10px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 10px); }
-.atf-agua-benta { left: 50%; transform: translateX(-50%); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 10px); }
-.atf-cruz       { left: calc(50% + 10px); bottom: calc(var(--atf-base) + var(--atf-tamanho) + 10px); }
+/* Direita: USAR em cima de ATACAR; PULAR/ESQ/DEF ao lado */
+.atf-ataque     { right: var(--atf-margem); bottom: var(--atf-base); }
+.atf-interagir  { right: var(--atf-margem); bottom: calc(var(--atf-base) + var(--atf-coluna2)); }
+.atf-pulo       { right: calc(var(--atf-margem) + var(--atf-coluna2)); bottom: var(--atf-base); }
+.atf-esquiva    { right: calc(var(--atf-margem) + var(--atf-coluna2)); bottom: calc(var(--atf-base) + var(--atf-secundario) + var(--atf-gap)); }
+.atf-defesa     { right: calc(var(--atf-margem) + var(--atf-coluna3)); bottom: var(--atf-base); }
+
+/* Itens: faixa inferior central, abaixo das ações */
+.atf-espada      { left: calc(50% - var(--atf-tamanho) - var(--atf-gap)); bottom: var(--atf-base); }
+.atf-agua-benta  { left: 50%; transform: translateX(-50%); bottom: var(--atf-base); }
+.atf-cruz        { left: calc(50% + var(--atf-gap)); bottom: var(--atf-base); }
+
+/* Topo: utilitários pequenos */
+.atf-pausa      { right: var(--atf-margem); top: var(--atf-topo); }
+.atf-inventario { right: calc(var(--atf-margem) + var(--atf-secundario) + var(--atf-gap)); top: var(--atf-topo); }
 
 .atf-orientacao {
     display: none;
@@ -85,7 +107,7 @@ body.atf-mobile {
     background: #0b0d11;
     color: #c89733;
     font-family: "Courier New", monospace;
-    font-size: 18px;
+    font-size: clamp(14px, 4vw, 18px);
     font-weight: bold;
     text-align: center;
 }
@@ -96,15 +118,35 @@ body.atf-mobile {
     }
 }
 
+/* Menu e configurações também precisam caber em telas estreitas */
+body.atf-mobile .menu {
+    left: 5vw;
+    gap: clamp(6px, 2vh, 12px);
+}
+
+body.atf-mobile .titulo-jogo {
+    font-size: clamp(28px, 9vw, 46px);
+    margin-bottom: clamp(10px, 3vh, 24px);
+}
+
+body.atf-mobile .botao-menu {
+    font-size: clamp(12px, 3.2vw, 16px);
+    letter-spacing: 2px;
+}
+
+body.atf-mobile .config-painel {
+    width: min(92vw, 440px);
+    padding: 16px 18px;
+    max-height: calc(100vh - 20px);
+}
+
+body.atf-mobile .config-titulo {
+    font-size: 20px;
+}
+
 @media (max-height: 380px) {
     #controles-mobile {
-        --atf-tamanho: clamp(38px, 8vw, 52px);
-        --atf-base: calc(2vh + env(safe-area-inset-bottom, 0px));
-    }
-
-    .atf-corrida,
-    .atf-defesa,
-    .atf-esquiva {
-        font-size: 8px;
+        --atf-tamanho: clamp(38px, 7vw, 46px);
+        --atf-base: calc(4px + env(safe-area-inset-bottom, 0px));
     }
 }

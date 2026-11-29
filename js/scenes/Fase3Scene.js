@@ -100,12 +100,15 @@ class Fase3Scene extends Phaser.Scene {
 
         this.physics.add.collider(enemies, ground);
 
-        // Câmera
-        this.cameras.main.startFollow(player, true);
-        this.cameras.main.setDeadzone(300, 200);
-        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
-        this.cameras.main.roundPixels = true;
-        this.cameras.main.followOffset.set(-50, 30);
+        // Câmera (mesma regra de enquadramento da Fase 1 e da Fase 2)
+        if (typeof configurarCameraDeMundo === "function") {
+            configurarCameraDeMundo(this, player, this.worldWidth, this.worldHeight, { arredondar: true });
+        } else {
+            this.cameras.main.setBounds(0, 0, this.worldWidth, Math.max(this.worldHeight, this.cameras.main.height || 720));
+            this.cameras.main.startFollow(player, true);
+            this.cameras.main.setDeadzone(300, 200);
+            this.cameras.main.followOffset.set(-50, 0);
+        }
 
         // Teclado
         cursors = this.input.keyboard.addKeys({
@@ -388,7 +391,11 @@ class Fase3Scene extends Phaser.Scene {
 
     redimensionar(largura, altura) {
         this.cameras.main.setViewport(0, 0, largura, altura);
-        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
+        if (typeof configurarLimitesCamera === "function") {
+            configurarLimitesCamera(this.cameras.main, this.worldWidth, this.worldHeight);
+        } else {
+            this.cameras.main.setBounds(0, 0, this.worldWidth, Math.max(this.worldHeight, this.cameras.main.height || 720));
+        }
         if (typeof updateHandHudPosition === "function") updateHandHudPosition(largura, altura);
         if (typeof resizeVignette === "function") resizeVignette(largura, altura);
         if (typeof updatePauseMenuPosition === "function" && typeof pauseMenu !== "undefined" && pauseMenu) {

@@ -369,11 +369,15 @@ class Fase2Scene extends Phaser.Scene {
         rampDiagonal1Steps.forEach(step => this.physics.add.collider(enemies, step));
         rampDiagonal2Steps.forEach(step => this.physics.add.collider(enemies, step));
 
-        this.cameras.main.startFollow(player, true);
-        this.cameras.main.setDeadzone(300, 200);
-        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight); // Trava a câmera no fim do mapa
-        this.cameras.main.roundPixels = true;
-        this.cameras.main.followOffset.set(-50, 30);
+        // Configuração única de câmera: limites >= viewport, follow e centerOn inicial.
+        if (typeof configurarCameraDeMundo === "function") {
+            configurarCameraDeMundo(this, player, this.worldWidth, this.worldHeight, { arredondar: true });
+        } else {
+            this.cameras.main.setBounds(0, 0, this.worldWidth, Math.max(this.worldHeight, this.cameras.main.height || 720));
+            this.cameras.main.startFollow(player, true);
+            this.cameras.main.setDeadzone(300, 200);
+            this.cameras.main.followOffset.set(-50, 0);
+        }
 
         cursors = this.input.keyboard.addKeys({
             up: Phaser.Input.Keyboard.KeyCodes.W,
@@ -1039,7 +1043,11 @@ try {
 
     redimensionar(largura, altura) {
         this.cameras.main.setViewport(0, 0, largura, altura);
-        this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
+        if (typeof configurarLimitesCamera === "function") {
+            configurarLimitesCamera(this.cameras.main, this.worldWidth, this.worldHeight);
+        } else {
+            this.cameras.main.setBounds(0, 0, this.worldWidth, Math.max(this.worldHeight, this.cameras.main.height || 720));
+        }
 
         if (this.fundo) this.fundo.setSize(largura, altura);
         if (typeof redimensionarFilmGrain === "function") redimensionarFilmGrain(largura, altura);
