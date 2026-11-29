@@ -58,6 +58,12 @@ test('Mobile: layout remove setas verticais e botao de correr', () => {
     assert.doesNotMatch(source, /\.atf-corrida\s*\{/);
 });
 
+test('Mobile: botoes de andar tem espacamento proprio maior que o padrao', () => {
+    const source = read('css/mobile.css');
+    assert.match(source, /--atf-gap-movimento:\s*clamp\(9px/);
+    assert.match(source, /\.atf-direita\s*\{[^}]*left:\s*calc\(var\(--atf-margem\) \+ var\(--atf-tamanho\) \+ var\(--atf-gap-movimento\)\)/);
+});
+
 test('Mobile: usar fica acima de atacar e itens ficam na faixa inferior', () => {
     const source = read('css/mobile.css');
     assert.match(source, /\.atf-interagir\s*\{[^}]*bottom:\s*calc\(var\(--atf-base\) \+ var\(--atf-coluna2\)\)/);
@@ -85,12 +91,12 @@ test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
             assert.ok(locais.length > 0, `${arquivo} deve referenciar css/js locais`);
             locais.forEach((ref) => assert.match(ref, /\?v=/, `${arquivo}: ${ref} deve ter versao`));
         });
-    assert.match(read('html/jogo.html'), /v=20261129b/);
+    assert.match(read('html/jogo.html'), /v=20261129c/);
 });
 
 test('GitHub Pages: raiz redireciona para o menu', () => {
     assert.equal(exists('index.html'), true);
     const html = read('index.html');
-    assert.match(html, /html\/Pg_inicial\.html\?v=20261129b/);
+    assert.match(html, /html\/Pg_inicial\.html\?v=20261129c/);
     assert.match(html, /location\.replace/);
 });

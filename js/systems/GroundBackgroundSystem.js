@@ -578,48 +578,6 @@ function drawProceduralFog(scene, fogGfx, mapWidth, groundLineY) {
 }
 
 /**
- * Configura a escala do jogo para caber no monitor (evita barra de tarefas cobrindo)
- */
-function setupResponsiveScale(game) {
-    const scaleManager = game.scale;
-    
-    // Força recálculo no resize
-    scaleManager.on('resize', (gameSize, baseSize, displaySize, resolution) => {
-        const canvas = game.canvas;
-        if (!canvas) return;
-        
-        // Ajusta altura para deixar pequena margem (evita barra de tarefas)
-        const windowHeight = window.innerHeight;
-        const windowWidth = window.innerWidth;
-        const gameAspect = 1280 / 720;
-        const windowAspect = windowWidth / windowHeight;
-        
-        let displayWidth, displayHeight;
-        
-        if (windowAspect > gameAspect) {
-            // Janela mais larga - altura limita
-            displayHeight = windowHeight * 0.98; // 2% de margem
-            displayWidth = displayHeight * gameAspect;
-        } else {
-            // Janela mais alta - largura limita
-            displayWidth = windowWidth * 0.98;
-            displayHeight = displayWidth / gameAspect;
-        }
-        
-        // Aplica se diferente do atual
-        if (Math.abs(canvas.width - displayWidth) > 2 || Math.abs(canvas.height - displayHeight) > 2) {
-            canvas.style.width = `${displayWidth}px`;
-            canvas.style.height = `${displayHeight}px`;
-        }
-    });
-    
-    // Trigger inicial
-    if (game.canvas) {
-        scaleManager.resize(window.innerWidth, window.innerHeight);
-    }
-}
-
-/**
  * Cria painel HUD semi-transparente (para não esconder chão/inimigos atrás)
  */
 function createSemiTransparentPanel(scene, x, y, width, height, options = {}) {
@@ -670,7 +628,6 @@ if (typeof window !== 'undefined') {
         GROUND_BG_CONFIG,
         createGroundBackground,
         createSemiTransparentPanel,
-        setupResponsiveScale,
         createStarLayer,
         createMountainLayer,
         createGroundTexture,
@@ -684,7 +641,6 @@ if (typeof module !== 'undefined' && module.exports) {
         GROUND_BG_CONFIG,
         createGroundBackground,
         createSemiTransparentPanel,
-        setupResponsiveScale,
         createStarLayer,
         createMountainLayer,
         createGroundTexture,

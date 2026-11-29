@@ -165,15 +165,7 @@ class CoopSurvivalScene extends Phaser.Scene {
             this.physics.add.existing(this.ground, true);
         }
 
-        if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
-            window.GroundBackgroundSystem.setupResponsiveScale(this.game);
-        }
-        this._onResize = () => {
-            if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
-                window.GroundBackgroundSystem.setupResponsiveScale(this.game);
-            }
-        };
-        if (this.scale && this.scale.on) this.scale.on('resize', this._onResize);
+        // A resolução lógica permanece 1280x720; Phaser.Scale.FIT cuida do dimensionamento.
         
         // Inicializa sistema coop
         this.coopSystem = new CoopSurvivalSystem(this, {
@@ -1239,7 +1231,6 @@ class CoopSurvivalScene extends Phaser.Scene {
     }
     
     shutdown() {
-        if (this._onResize && this.scale && this.scale.off) this.scale.off('resize', this._onResize);
         if (this.nevoa && this.cameras.main.off) this.cameras.main.off('cameraupdate', this._onCameraUpdate);
         if (this._pauseHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-ESC', this._pauseHandler);
         if (this._debugHandler && this.input.keyboard.off) this.input.keyboard.off('keydown-F1', this._debugHandler);

@@ -1808,38 +1808,18 @@ function create() {
     mapaFrente.setOrigin(0, 0).setScrollFactor(0).setDepth(60);
     mapaFrente.setTileScale(frenteEscala, frenteEscala).setTint(0x664422);
 
-    // ── Novo Sistema Unificado de Chão e Background ──────────────
-    try {
-        this.groundBgSystem = GroundBackgroundSystem.createGroundBackground(this, {
-            mapWidth: mapWorldWidth,
-            mapHeight: mapWorldHeight,
-            groundLineY: 680
-        });
-        ground = this.groundBgSystem.elements.groundBody;
-    } catch (e) {
-        console.error('[main.js] Falha ao criar GroundBackgroundSystem:', e);
-        // Fallback: chão simples para não quebrar o jogo
-        ground = this.add.rectangle(mapWorldWidth / 2, 680, mapWorldWidth, 80, 0xffffff, 0);
-        this.physics.add.existing(ground, true);
-        this.groundBgSystem = null;
-    }
+    // ── Chão da Fase 1 ──────────────────────────────────────────
+    // O fundo procedural do coop pertence apenas à CoopSurvivalScene.
+    // A cidade usa as camadas de cidade_fundo/cidade_meio/cidade_frente.
+    ground = this.add.rectangle(mapWorldWidth / 2, 680, mapWorldWidth, 80, 0xffffff, 0);
+    this.physics.add.existing(ground, true);
 
     // Resize — usa a resolução lógica do jogo (sempre 1280x720 com FIT)
     this.scale.on("resize", function() {
         redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
-        
-        // Ajusta escala responsiva para caber no monitor
-        if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
-            window.GroundBackgroundSystem.setupResponsiveScale(this.game);
-        }
     }, this);
 
     redimensionarTelaDoJogo(this, this.scale.width, this.scale.height);
-
-    // Ajuste inicial de escala responsiva
-    if (window.GroundBackgroundSystem && window.GroundBackgroundSystem.setupResponsiveScale) {
-        window.GroundBackgroundSystem.setupResponsiveScale(this.game);
-    }
 
     // ── Mundo físico ─────────────────────────────────────────
     this.physics.world.setBounds(0, 0, mapWorldWidth, mapWorldHeight);
@@ -2616,27 +2596,6 @@ function update() {
         updateEnemies();
         if (typeof updateSoulOrbs === 'function') {
             updateSoulOrbs(this, game.loop.delta);
-        }
-        
-        // ── Atualiza depth sorting e sombras do novo sistema de chão ─────
-        try {
-            if (this.groundBgSystem) {
-                // Coleta todas as entidades vivas (player + inimigos)
-                const entities = [];
-                if (player && player.active) entities.push(player);
-                if (enemies && enemies.getChildren) {
-                    enemies.getChildren().forEach(e => {
-                        if (e && e.active && e.sprite) entities.push(e.sprite);
-                        else if (e && e.active) entities.push(e);
-                    });
-                }
-                // Atualiza depths por posição Y (quem está mais embaixo fica na frente)
-                this.groundBgSystem.updateEntityDepths(entities);
-                // Atualiza sombras
-                this.groundBgSystem.updateAllShadows(entities);
-            }
-        } catch (e) {
-            console.error('[main.js] Erro no update do GroundBackgroundSystem:', e);
         }
     }
 

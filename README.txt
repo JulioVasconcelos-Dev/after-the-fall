@@ -1,3 +1,12 @@
+[29/11]
+    (11:06) Correção da câmera ao sair do corredor e isolamento do modo coop
+        -> Removido o GroundBackgroundSystem da CenaJogo: estrelas, lua, montanhas e chão do coop não aparecem mais na cidade
+        -> Removido setupResponsiveScale, que trocava a resolução lógica 1280x720 pelo tamanho da janela e quebrava os limites da câmera no desktop e no mobile
+        -> Coop mantém seu fundo procedural e agora também respeita a resolução lógica fixa com Phaser.Scale.FIT
+        -> Botões de andar ganharam espaçamento próprio ligeiramente maior
+        -> Cache do GitHub Pages versionado para ?v=20261129c
+        -> Novos testes de isolamento coop/cidade e preservação da resolução; suíte completa: 495 testes passando
+
 [28/11]
     (22:52) Versionamento de cache para GitHub Pages e entrada pela raiz
         -> HTMLs e referências locais de CSS/JS agora usam ?v=20261129b para forçar o download do código novo no celular
