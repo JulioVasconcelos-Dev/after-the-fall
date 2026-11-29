@@ -14,7 +14,7 @@ function scriptsDoJogoHtml() {
 }
 
 function paraCaminhoRaiz(ref) {
-    return ref.replace(/^\.\.\//, '');
+    return ref.replace(/^\.\.\//, '').split('?')[0];
 }
 
 test('Carregamento: todos os scripts de jogo.html carregam sem erro', () => {

@@ -86,7 +86,7 @@ test('Estrutura: jogo.css deixa o ScaleManager centralizar o canvas', () => {
 test('Estrutura: todos os scripts locais de jogo.html existem', () => {
     const html = read('html/jogo.html');
     const refs = Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g))
-        .map((match) => match[1])
+        .map((match) => match[1].split('?')[0])
         .filter((ref) => !ref.startsWith('http'));
     refs.forEach((ref) => {
         assert.equal(exists(path.join('html', ref)), true, ref);
@@ -95,7 +95,7 @@ test('Estrutura: todos os scripts locais de jogo.html existem', () => {
 
 test('Estrutura: scripts respeitam ordem de dependencia', () => {
     const html = read('html/jogo.html');
-    const refs = Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g)).map((match) => match[1]);
+    const refs = Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g)).map((match) => match[1].split('?')[0]);
     const index = (name) => refs.indexOf(name);
     assert.ok(index('../js/systems/SaveManager.js') < index('../js/main.js'));
     assert.ok(index('../js/entities/Enemy.js') < index('../js/main.js'));

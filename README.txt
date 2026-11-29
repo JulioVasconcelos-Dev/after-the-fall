@@ -1,4 +1,11 @@
 [28/11]
+    (22:52) Versionamento de cache para GitHub Pages e entrada pela raiz
+        -> HTMLs e referências locais de CSS/JS agora usam ?v=20261129b para forçar o download do código novo no celular
+        -> Adicionados headers no-cache no menu, jogo e index.html; Phaser via CDN mantido sem versionamento
+        -> Links internos do menu, saves, controles e créditos atualizados com a versão
+        -> index.html criado com redirect para html/Pg_inicial.html, eliminando o 404 da raiz
+        -> Testes de integração atualizados para aceitar query string e validar versionamento/redirecionamento
+
     (22:13) Refatoração dos controles mobile e correção da câmera
         -> Movimento reduzido a ◀/▶; correr agora é duplo toque no botão de andar, com feedback visual e liberação automática ao sair da cena
         -> Removidos os botões de subir, descer e correr; PULAR/DEF/ESQ ficam compactos ao lado de ATACAR, com USAR acima de ATACAR

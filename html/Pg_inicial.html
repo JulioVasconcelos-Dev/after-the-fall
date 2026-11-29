@@ -3,12 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>After The Fall - Menu Principal</title>
     <link rel="icon" type="image/png" sizes="16x16" href="../assets/sprites/menu.png/logo.png?v=2">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/sprites/menu.png/logo.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="../assets/sprites/menu.png/logo.png?v=2">
-    <link rel="stylesheet" href="../css/pg_inicial.css">
-    <link rel="stylesheet" href="../css/mobile.css">
+    <link rel="stylesheet" href="../css/pg_inicial.css?v=20261129b">
+    <link rel="stylesheet" href="../css/mobile.css?v=20261129b">
 
     <style>
         /* Ajustes de profundidade (z-index) para integrar a chuva no paralaxe */
@@ -48,11 +51,11 @@
 
     <div class="menu">
         <h1 class="titulo-jogo">AFTER <br>THE FALL</h1>
-        <a id="btn-continuar" href="jogo.html?load=auto" class="botao-menu" style="display:none;">Continuar</a>
-        <a href="saves.html" class="botao-menu">Novo Jogo / Saves</a>
-        <a id="btn-cooperativo" href="jogo.html?mode=survival" class="botao-menu">Sobrevivência Cooperativa</a>
-        <a href="controles.html" class="botao-menu">Controles</a>
-        <a href="creditos.html" class="botao-menu">Créditos</a>
+        <a id="btn-continuar" href="jogo.html?load=auto&amp;v=20261129b" class="botao-menu" style="display:none;">Continuar</a>
+        <a href="saves.html?v=20261129b" class="botao-menu">Novo Jogo / Saves</a>
+        <a id="btn-cooperativo" href="jogo.html?mode=survival&amp;v=20261129b" class="botao-menu">Sobrevivência Cooperativa</a>
+        <a href="controles.html?v=20261129b" class="botao-menu">Controles</a>
+        <a href="creditos.html?v=20261129b" class="botao-menu">Créditos</a>
         <a href="#" class="botao-menu" id="btn-config">Configurações</a>
         <a href="#" class="botao-menu" id="btn-sair">Sair</a>
     </div>
@@ -244,9 +247,9 @@
         } catch(e) {}
     </script>
 
-    <script src="../js/systems/SettingsManager.js"></script>
-    <script src="../js/systems/AudioManager.js"></script>
-    <script src="../js/systems/MobileSupport.js"></script>
+    <script src="../js/systems/SettingsManager.js?v=20261129b"></script>
+    <script src="../js/systems/AudioManager.js?v=20261129b"></script>
+    <script src="../js/systems/MobileSupport.js?v=20261129b"></script>
     <script>if (typeof MobileSupport !== 'undefined') MobileSupport.aplicarMenu();</script>
     <script>
         const somHover = new Audio('../assets/sounds/swip.mp3');

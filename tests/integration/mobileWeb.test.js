@@ -21,8 +21,8 @@ test('Mobile: css e sistema de suporte existem', () => {
 
 test('Mobile: jogo.html carrega css e script antes de main.js', () => {
     const html = read('html/jogo.html');
-    assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/mobile\.css">/);
-    assert.match(html, /<script src="\.\.\/js\/systems\/MobileSupport\.js"><\/script>/);
+    assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/mobile\.css(?:\?v=[^"]*)?">/);
+    assert.match(html, /<script src="\.\.\/js\/systems\/MobileSupport\.js(?:\?v=[^"]*)?"><\/script>/);
     assert.match(html, /MobileSupport\.initInput\(\)/);
     assert.ok(html.indexOf('MobileSupport.js') < html.indexOf('main.js'));
     assert.ok(html.indexOf('MobileSupport.initInput()') < html.indexOf('main.js'));
@@ -31,9 +31,9 @@ test('Mobile: jogo.html carrega css e script antes de main.js', () => {
 test('Mobile: menu identifica o botao de coop e aplica suporte', () => {
     const html = read('html/Pg_inicial.html');
     assert.match(html, /id="btn-cooperativo"/);
-    assert.match(html, /<script src="\.\.\/js\/systems\/MobileSupport\.js"><\/script>/);
+    assert.match(html, /<script src="\.\.\/js\/systems\/MobileSupport\.js(?:\?v=[^"]*)?"><\/script>/);
     assert.match(html, /MobileSupport\.aplicarMenu\(\)/);
-    assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/mobile\.css">/);
+    assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/mobile\.css(?:\?v=[^"]*)?">/);
 });
 
 test('Mobile: main.js integra o suporte as trocas de cena', () => {
@@ -75,4 +75,22 @@ test('Mobile: botoes usam fundo transparente e tamanho reduzido', () => {
     assert.match(source, /background:\s*var\(--atf-fundo\)/);
     assert.match(source, /--atf-fundo:\s*rgba\(10,\s*10,\s*12,\s*0\.24\)/);
     assert.match(source, /opacity:\s*0\.82/);
+});
+
+test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
+    ['html/jogo.html', 'html/Pg_inicial.html', 'html/saves.html', 'html/controles.html', 'html/creditos.html']
+        .forEach((arquivo) => {
+            const html = read(arquivo);
+            const locais = Array.from(html.matchAll(/(?:href|src)="\.\.\/(?:css|js)\/[^"]+"/g)).map((m) => m[0]);
+            assert.ok(locais.length > 0, `${arquivo} deve referenciar css/js locais`);
+            locais.forEach((ref) => assert.match(ref, /\?v=/, `${arquivo}: ${ref} deve ter versao`));
+        });
+    assert.match(read('html/jogo.html'), /v=20261129b/);
+});
+
+test('GitHub Pages: raiz redireciona para o menu', () => {
+    assert.equal(exists('index.html'), true);
+    const html = read('index.html');
+    assert.match(html, /html\/Pg_inicial\.html\?v=20261129b/);
+    assert.match(html, /location\.replace/);
 });
