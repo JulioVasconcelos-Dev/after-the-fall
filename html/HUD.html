@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>After The Fall - HUD</title>
     <style>
         @font-face {
@@ -37,6 +37,53 @@
             left: 16px;
             z-index: 1000;
             pointer-events: none;
+        }
+
+        /* MOBILE: o iframe cobre a viewport inteira enquanto o canvas é reduzido
+           por Scale.FIT. Reduzir o painel evita que ele ocupe boa parte da tela. */
+        body.atf-hud-mobile #hud-root {
+            top: calc(40px + env(safe-area-inset-top, 0px));
+            left: calc(8px + env(safe-area-inset-left, 0px));
+        }
+
+        body.atf-hud-mobile .hud-panel {
+            width: min(210px, 60vw);
+            min-width: 0;
+            max-width: none;
+            padding: 7px 9px;
+            border-left-width: 2px;
+        }
+
+        body.atf-hud-mobile .hud-header {
+            display: none;
+        }
+
+        body.atf-hud-mobile .hud-label,
+        body.atf-hud-mobile .hud-valores {
+            font-size: 8px;
+            letter-spacing: 0;
+        }
+
+        body.atf-hud-mobile .hud-status {
+            gap: 5px;
+            margin-bottom: 4px;
+        }
+
+        body.atf-hud-mobile .hud-label {
+            width: 40px;
+        }
+
+        body.atf-hud-mobile .barra-wrapper {
+            height: 9px;
+            min-width: 0;
+        }
+
+        body.atf-hud-mobile .hud-valores {
+            min-width: 38px;
+        }
+
+        body.atf-hud-mobile .stat-icon {
+            display: none;
         }
 
         /* ─── HUD CONTAINER ─── */
@@ -628,6 +675,10 @@
             setOverlayActive(enabled);
         };
 
+        window.setMobileMode = function (ativo) {
+            document.body.classList.toggle('atf-hud-mobile', !!ativo);
+        };
+
         // ─── HUD FADE COMMAND ───
         window.hudFadeCommand = function (command, data = {}) {
             if (command === 'fadeIn') {
@@ -657,6 +708,10 @@
             try {
                 if (window.parent && window.parent.__hudController && typeof window.parent.__hudController.markIframeReady === 'function') {
                     window.parent.__hudController.markIframeReady();
+                }
+                const corpoPai = window.parent && window.parent.document && window.parent.document.body;
+                if (corpoPai && corpoPai.classList && corpoPai.classList.contains('atf-mobile')) {
+                    window.setMobileMode(true);
                 }
             } catch (e) {}
             // Don't auto-hide; parent controls visibility

@@ -1,9 +1,17 @@
 [29/11]
+    (19:47) HUD compacto no mobile
+        -> Vida, stamina e loucura deixaram de ocupar grande parte da tela no celular
+        -> Painel do HUD reduzido, cabeçalho oculto e barras mais finas somente quando MobileSupport detecta celular
+        -> HUD posicionado abaixo do botão X de pausa e com suporte a safe-area
+        -> Modo mobile aplicado também no iframe via setMobileMode, com fallback ao detectar o body.atf-mobile do jogo
+        -> Cache do GitHub Pages versionado para ?v=20261129e
+        -> Novos testes de layout do HUD; suíte completa: 502 testes passando
+
     (11:26) Ajustes de usabilidade mobile e inventário adaptado
         -> Botões de andar mais separados; pausa agora é X no canto superior esquerdo
         -> Inventário em uma coluna com rolagem interna, slots em quatro colunas, nós empilhados e overlay acima dos controles
         -> Botão X para fechar o inventário no mobile e tooltips por eventos pointer no toque
-        -> Cache do GitHub Pages versionado para ?v=20261129d
+        -> Cache do GitHub Pages versionado para ?v=20261129e
         -> Novos testes de layout e inventário mobile; suíte completa: 498 testes passando
 
     (11:06) Correção da câmera ao sair do corredor e isolamento do modo coop

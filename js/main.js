@@ -262,6 +262,11 @@ function _initHudValues() {
             if (typeof win.atualizarVida === "function") win.atualizarVida(playerHealth);
             if (typeof win.atualizarStamina === "function") win.atualizarStamina(maxStamina);
             if (typeof win.atualizarLoucura === "function") win.atualizarLoucura(0);
+            if (typeof win.setMobileMode === "function" &&
+                typeof MobileSupport !== "undefined" &&
+                typeof MobileSupport.detectar === "function") {
+                win.setMobileMode(MobileSupport.detectar());
+            }
         }
     } catch (e) {}
 }
