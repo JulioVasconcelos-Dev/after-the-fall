@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT } = require('../helpers/sandbox');
 
-const VERSAO = '20261129n';
+const VERSAO = '20261129o';
 
 function read(relativePath) {
     return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
@@ -79,6 +79,18 @@ test('PWA: paginas registram manifesto, tema, icone iOS e service worker', () =>
     });
 });
 
+test('PWA: service worker nao registra em file:// usado pelo Electron', () => {
+    PAGINAS.forEach(({ arquivo }) => {
+        const html = read(arquivo);
+        assert.match(
+            html,
+            /if \('serviceWorker' in navigator && \(location\.protocol === 'http:' \|\| location\.protocol === 'https:'\)\) \{/,
+            arquivo
+        );
+        assert.doesNotMatch(html, /if \('serviceWorker' in navigator\) \{/, arquivo);
+    });
+});
+
 test('PWA: service worker e network-first e limpa versoes antigas', () => {
     const source = read('sw.js');
 
@@ -87,7 +99,7 @@ test('PWA: service worker e network-first e limpa versoes antigas', () => {
     assert.match(source, /self\.addEventListener\('fetch'/);
     assert.match(source, /self\.skipWaiting\(\)/);
     assert.match(source, /self\.clients\.claim\(\)/);
-    assert.match(source, /const VERSAO_CACHE = 'atf-v20261129n'/);
+    assert.match(source, /const VERSAO_CACHE = 'atf-v20261129o'/);
     assert.match(source, /fetch\(requisicao, \{ cache: 'reload' \}\)/);
     assert.match(source, /caches\.delete\(chave\)/);
     assert.match(source, /cache\.put\(requisicao, resposta\.clone\(\)\)/);
@@ -115,5 +127,5 @@ test('PWA: versao de cache atualizada sem alterar historico do README', () => {
         const html = read(arquivo);
         assert.doesNotMatch(html, /v=20261129f/, arquivo);
     });
-    assert.match(read('README.txt'), /\?v=20261129n/);
+    assert.match(read('README.txt'), /\?v=20261129o/);
 });

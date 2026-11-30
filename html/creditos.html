@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="manifest" href="../manifest.webmanifest?v=20261129n">
+    <link rel="manifest" href="../manifest.webmanifest?v=20261129o">
     <meta name="theme-color" content="#0b0d11">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="After The Fall">
     <link rel="apple-touch-icon" href="../assets/icons/icon-180.png">
     <script>
-        if ('serviceWorker' in navigator) {
+        if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
             window.addEventListener('load', function () {
                 let recarregouAposAtualizacao = false;
                 navigator.serviceWorker.addEventListener('controllerchange', function () {
@@ -298,7 +298,7 @@
     </div>
 
     <div class="botao-voltar">
-        <a href="Pg_inicial.html?v=20261129n" class="estilo-botao-voltar">&larr; Voltar</a>
+        <a href="Pg_inicial.html?v=20261129o" class="estilo-botao-voltar">&larr; Voltar</a>
     </div>
 
     <script>
@@ -352,7 +352,7 @@
         });
     </script>
 
-    <script src="../js/systems/SettingsManager.js?v=20261129n"></script>
+    <script src="../js/systems/SettingsManager.js?v=20261129o"></script>
     <script>try { SettingsManager.applyAll(); } catch (e) {}</script>
 </body>
 </html>

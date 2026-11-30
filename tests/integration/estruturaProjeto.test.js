@@ -49,6 +49,21 @@ test('Estrutura: electron honra fullscreen salvo apos carregar a pagina', () => 
     assert.match(source, /setFullScreen\(querTelaCheia\)/);
 });
 
+test('Estrutura: electron limpa service workers locais antes de abrir a janela', () => {
+    const source = read('electron.js');
+
+    assert.match(source, /const \{ BrowserWindow, app, ipcMain, session \} = require\("electron"\)/);
+    assert.match(source, /clearStorageData\(\{ storages: \["serviceworkers"\] \}\)/);
+    assert.match(source, /await limparServiceWorkersLocais\(\)/);
+});
+
+test('Estrutura: electron evita processos duplicados', () => {
+    const source = read('electron.js');
+
+    assert.match(source, /app\.requestSingleInstanceLock\(\)/);
+    assert.match(source, /app\.on\("second-instance"/);
+});
+
 test('Estrutura: paginas secundarias carregam SettingsManager', () => {
     ['saves.html', 'controles.html', 'creditos.html'].forEach((file) => {
         assert.match(read(path.join('html', file)), /SettingsManager\.js/, file);

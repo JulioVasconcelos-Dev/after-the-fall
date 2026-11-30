@@ -1,4 +1,4 @@
-const { BrowserWindow, app, ipcMain } = require("electron");
+const { BrowserWindow, app, ipcMain, session } = require("electron");
 const path = require("path");
 
 let mainWindow = null;
@@ -69,10 +69,30 @@ ipcMain.on("close-app", () => {
     }
 });
 
-app.whenReady().then(() => {
-    console.log("Electron pronto");
-    createWindow();
-});
+async function limparServiceWorkersLocais() {
+    // O service worker é só da PWA. No file:// ele intercepta a navegação e
+    // quebra o Electron com ERR_FAILED, então remove registros antigos.
+    try {
+        await session.defaultSession.clearStorageData({ storages: ["serviceworkers"] });
+    } catch (e) {}
+}
+
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.on("second-instance", () => {
+        if (mainWindow) {
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            mainWindow.focus();
+        }
+    });
+
+    app.whenReady().then(async () => {
+        console.log("Electron pronto");
+        await limparServiceWorkersLocais();
+        createWindow();
+    });
+}
 
 app.on("window-all-closed", () => {
     app.quit();

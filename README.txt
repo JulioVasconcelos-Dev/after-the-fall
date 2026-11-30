@@ -1,4 +1,13 @@
 [29/11]
+    (23:40) Corrigido o Electron apos a versao o
+        -> Causa: o service worker da PWA registrava tambem em file:// e interceptava a navegacao do Electron, causando ERR_FAILED e tela branca
+        -> Registro de service worker agora so acontece em http:// ou https://
+        -> Electron limpa service workers antigos antes de abrir a janela e bloqueia processos duplicados
+        -> Pagina inicial carrega novamente; menu, saves e jogo continuam funcionando no PC e no mobile
+        -> Novos testes de guard do service worker e de limpeza/instancia unica no Electron
+        -> Cache do GitHub Pages versionado para ?v=20261129o
+        -> Suite completa: 550 testes passando
+
     (23:24) Cruz passou a curar a vida toda
         -> ITEM_DATA.cruz agora usa curaTotal; descricao atualizada
         -> useCruz enche playerHealth ate playerMaxHealth, respeitando upgrades de vida
