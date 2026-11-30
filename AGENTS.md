@@ -223,7 +223,7 @@ Mapa de responsabilidades:
 
 - Espada é permanente e sempre selecionável.
 - Água benta e cruz são consumíveis.
-- Cruz cura 40 e não deve ser consumida com vida cheia.
+- Cruz cura a vida toda e não deve ser consumida com vida cheia.
 - Ao remover o último item equipado, volte para espada.
 - Drops usam `inventory` e `InventarioManager`; mantenha ambos sincronizados.
 - Novos itens exigem entrada em `ITEM_DATA`, `ITEM_IMAGES`, `ITEM_NAMES`, `ITEM_DESCRIPTIONS` e testes.

@@ -151,8 +151,8 @@ const ITEM_DATA = {
         icon: 'cruz',
         consumable: true,
         maxStack: 3,
-        healAmount: 40,
-        description: 'Usável (tecla 3). Restaura 40 de vida. Não funciona com vida cheia.',
+        curaTotal: true,
+        description: 'Usável (tecla 3). Restaura toda a vida. Não funciona com vida cheia.',
         lore: 'Feita de pregos da crucificação. O peso da redenção cura. Mas a fé não se gasta à toa — só cura quem precisa.'
     },
     // FUTURO: novos itens seguem este padrão exato
@@ -3717,10 +3717,7 @@ function useCruz() {
         return;
     }
 
-    playerHealth = Math.min(
-        playerMaxHealth,
-        playerHealth + ITEM_DATA.cruz.healAmount
-    );
+    playerHealth = playerMaxHealth;
 
     let hudFrame = obterHudIframe();
 

@@ -1,4 +1,13 @@
 [29/11]
+    (23:24) Cruz passou a curar a vida toda
+        -> ITEM_DATA.cruz agora usa curaTotal; descricao atualizada
+        -> useCruz enche playerHealth ate playerMaxHealth, respeitando upgrades de vida
+        -> Coop usa a vida maxima do jogador; cruz com vida cheia continua sem ser consumida
+        -> Textos de controles e AGENTS.md atualizados; mesma regra para campanha e coop
+        -> Testes de cura total, vida maxima upgradada e cruz cheia no coop atualizados
+        -> Cache do GitHub Pages versionado para ?v=20261129n
+        -> Suíte completa: 547 testes passando
+
     (23:13) Planejamento e primeiras otimizações mobile
         -> Criado PLANO_OTIMIZACAO_MOBILE.md com diagnóstico, prioridades P0/P1/P2, critérios de aceite e rollback
         -> main.js passa a cachear o iframe do HUD e invalida o cache apenas se o elemento sair do documento

@@ -1682,8 +1682,8 @@ class CoopSurvivalSystem {
         }
 
         if (itemKey === 'cruz') {
-            const cura = 40;
-            if (playerData.vida >= playerData.vidaMaxima) return false;
+            const cura = playerData.vidaMaxima || COOP_CONFIG.vidaMaxima;
+            if (playerData.vida >= cura) return false;
             this.curarJogador(playerIndex, cura);
         } else if (itemKey === 'agua_benta') {
             const direcao = playerData.sprite.flipX ? -1 : 1;

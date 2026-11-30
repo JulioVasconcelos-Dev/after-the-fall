@@ -881,10 +881,24 @@ test('COOP: itens locais curam e consomem sem tocar no inventário da campanha',
     sistema.players[1].vida = 70;
 
     assert.equal(sistema.usarItemJogador(0), true);
-    assert.equal(sistema.players[0].vida, 90);
+    assert.equal(sistema.players[0].vida, sistema.players[0].vidaMaxima);
     assert.equal(sistema.players[1].vida, 70);
     assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 0);
     assert.equal(sandbox.evaluate('coopEstado.itemSelecionado.p1'), 'espada');
+});
+
+test('COOP: cruz nao e consumida quando a vida esta cheia', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.inventarioLocal.cruz = 1; coopEstado.itemSelecionado.p1 = "cruz"');
+    sistema.players[0].vida = sistema.players[0].vidaMaxima;
+
+    assert.equal(sistema.usarItemJogador(0), false);
+    assert.equal(sistema.players[0].vida, sistema.players[0].vidaMaxima);
+    assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 1);
+    assert.equal(sandbox.evaluate('coopEstado.itemSelecionado.p1'), 'cruz');
 });
 
 test('COOP: UI de loja e contagem usa centro da viewport com scrollX alto', () => {
@@ -1121,7 +1135,7 @@ test('COOP: mouse do P2 ataca, defende, usa item e troca de arma', () => {
     definirMouse(scene, 1, true);
     sistema._atualizarEstadoMouse();
     sistema._atualizarJogador(p2, 1, 16);
-    assert.equal(p2.vida, 90);
+    assert.equal(p2.vida, p2.vidaMaxima);
     assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 0);
 
     soltarMouse(scene);
@@ -1169,7 +1183,7 @@ test('COOP: botão meio continua consumindo item com parceiro caído', () => {
     sistema._atualizarJogador(p2, 1, 16);
 
     assert.equal(caido.vivo, false);
-    assert.equal(p2.vida, 90);
+    assert.equal(p2.vida, p2.vidaMaxima);
     assert.equal(sandbox.evaluate('coopEstado.inventarioLocal.cruz'), 0);
 });
 

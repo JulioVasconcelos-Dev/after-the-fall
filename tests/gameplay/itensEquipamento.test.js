@@ -28,10 +28,10 @@ test('Itens: espada e equipamento permanente', () => {
     assert.equal(sandbox.evaluate('ITEM_DATA.espada.consumable'), false);
 });
 
-test('Itens: cruz e consumivel e cura quarenta', () => {
+test('Itens: cruz e consumivel e cura a vida toda', () => {
     const sandbox = setup();
     assert.equal(sandbox.evaluate('ITEM_DATA.cruz.consumable'), true);
-    assert.equal(sandbox.evaluate('ITEM_DATA.cruz.healAmount'), 40);
+    assert.equal(sandbox.evaluate('ITEM_DATA.cruz.curaTotal'), true);
 });
 
 test('Itens: agua benta e consumivel', () => {
@@ -126,12 +126,22 @@ test('Itens: removeInventoryItem volta para espada se item equipado acabar', () 
     assert.equal(sandbox.evaluate('selectedHandItem'), 'espada');
 });
 
-test('Itens: useCruz cura e consome unidade', () => {
+test('Itens: useCruz cura a vida toda e consome unidade', () => {
     const sandbox = setup();
     sandbox.set('inventory', ['cruz']);
     sandbox.set('playerHealth', 30);
     sandbox.evaluate('useCruz()');
-    assert.equal(sandbox.evaluate('playerHealth'), 70);
+    assert.equal(sandbox.evaluate('playerHealth'), 100);
+    assert.deepEqual(sandbox.evaluate('inventory'), []);
+});
+
+test('Itens: useCruz cura ate o maximo quando a vida maxima foi upgradada', () => {
+    const sandbox = setup();
+    sandbox.set('inventory', ['cruz']);
+    sandbox.set('playerHealth', 10);
+    sandbox.set('playerMaxHealth', 140);
+    sandbox.evaluate('useCruz()');
+    assert.equal(sandbox.evaluate('playerHealth'), 140);
     assert.deepEqual(sandbox.evaluate('inventory'), []);
 });
 
