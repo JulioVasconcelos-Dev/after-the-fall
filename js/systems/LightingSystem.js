@@ -336,6 +336,19 @@ const LightingSystem = {
         this._activeLightIds = new Set();
         const lights = this._resolveLights(camera, viewWidth, viewHeight);
         this._appendFadingLights(lights, camera);
+
+        // Se não há luzes ativas, não renderiza overlay de escuridão.
+        // O efeito de iluminação só aparece durante ações (ataque, defesa, cruz, pulo duplo).
+        if (lights.length === 0) {
+            state.activeLights = 0;
+            // Limpa o render texture para não deixar resíduo de frames anteriores
+            const rt = state.rt;
+            if (rt && rt.clear) {
+                try { rt.clear(); } catch (e) { this._destroyState(); }
+            }
+            return;
+        }
+
         const rt = state.rt;
         const stamp = state.stamp;
         const textureSize = LIGHTING_CONFIG.textureSize;

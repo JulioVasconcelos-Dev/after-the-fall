@@ -173,7 +173,7 @@ class CorredorScene extends Phaser.Scene {
         if (!this.textures.exists("nuvens")) return;
 
         this.nuvens = this.add.tileSprite(0, 0, W, H, "nuvens");
-        this.nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-60);
+        this.nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-5);
         this.nuvens.setTileScale(CORREDOR_NUVENS_ESCALA, CORREDOR_NUVENS_ESCALA).setTint(CORREDOR_NUVENS_TINT);
     }
 
