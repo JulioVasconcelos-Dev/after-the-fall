@@ -34,6 +34,13 @@ const CENAS_COM_CONTROLES_MOBILE = new Set([
     "Fase3Scene"
 ]);
 
+// Itens do HUD de mão: cada ação de teclado tem um botão com ícone próprio.
+const ITENS_MOVEIS = Object.freeze({
+    espada: 'espada',
+    aguaBenta: 'agua_benta',
+    cruz: 'cruz'
+});
+
 // Movimento: só esquerda/direita. Corrida é gesto, não botão.
 // Ações ficam à direita; itens ocupam a faixa inferior central.
 const BOTOES_MOBILE = [
@@ -60,7 +67,9 @@ const MobileSupport = {
         pressionadas: {},
         botoesPorAcao: {},
         corridaAtiva: false,
-        ultimoToqueMovimento: null
+        ultimoToqueMovimento: null,
+        itemAtual: null,
+        etiquetaItemAtual: null
     },
 
     _modoForcado() {
@@ -231,6 +240,27 @@ const MobileSupport = {
         this._estado.ultimoToqueMovimento = null;
     },
 
+    atualizarItemSelecionado(itemKey, nomeItem) {
+        Object.keys(ITENS_MOVEIS).forEach((acao) => {
+            const selecionado = ITENS_MOVEIS[acao] === itemKey;
+            (this._estado.botoesPorAcao[acao] || []).forEach((botao) => {
+                if (!botao || !botao.classList) return;
+                if (selecionado) botao.classList.add("atf-item-selecionado");
+                else botao.classList.remove("atf-item-selecionado");
+                botao.setAttribute("aria-pressed", selecionado ? "true" : "false");
+                if (selecionado && nomeItem && botao.textContent) {
+                    botao.setAttribute("aria-label", `${nomeItem} (${botao.textContent})`);
+                }
+            });
+        });
+
+        this._estado.itemAtual = itemKey || null;
+        const etiqueta = this._estado.etiquetaItemAtual;
+        if (etiqueta) {
+            etiqueta.textContent = nomeItem ? "NA MÃO: " + nomeItem.toUpperCase() : "";
+        }
+    },
+
     setVisivel(visivel) {
         this._estado.visivel = !!visivel;
         if (this._estado.container) {
@@ -287,6 +317,14 @@ const MobileSupport = {
             this._estado.botoesPorAcao[config.acao].push(botao);
             container.appendChild(botao);
         });
+
+        const etiquetaItem = document.createElement("div");
+        etiquetaItem.id = "atf-item-atual";
+        etiquetaItem.className = "atf-item-atual";
+        etiquetaItem.textContent = "";
+        container.appendChild(etiquetaItem);
+        this._estado.etiquetaItemAtual = etiquetaItem;
+        this.atualizarItemSelecionado("espada", "A Palavra de Deus");
 
         document.body.appendChild(container);
         this.setVisivel(false);

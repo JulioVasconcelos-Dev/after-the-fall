@@ -43,6 +43,24 @@ test('HUD: mensagem de item fica centralizada sobre os slots', () => {
     assert.equal(mensagem.originY, 1);
 });
 
+test('HUD mobile: esconde os slots e mantem os botoes 1/2/3 sincronizados', () => {
+    const chamadas = [];
+    const { sandbox } = setup(true);
+    sandbox.set('MobileSupport', {
+        detectar: () => true,
+        atualizarItemSelecionado: (chave, nome) => chamadas.push([chave, nome])
+    });
+
+    sandbox.run('createHandHud(__scene)');
+    assert.equal(sandbox.evaluate('handHudContainer.visible'), false);
+
+    sandbox.run('selectedHandItem = "cruz"; updateSelectedItemText()');
+    assert.deepEqual(chamadas, [
+        ['espada', 'A Palavra de Deus'],
+        ['cruz', 'Cruz Sagrada']
+    ]);
+});
+
 test('Pause: menu centralizado na viewport independente do scroll', () => {
     const { sandbox, scene } = setup();
     sandbox.run('createPauseMenu(__scene)');

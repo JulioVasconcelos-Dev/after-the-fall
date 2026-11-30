@@ -3424,6 +3424,9 @@ function createHandHud(scene) {
 
     handHudContainer.add(handHudMessageText);
 
+    // No celular os botoes 1/2/3 ja mostram os icones e o item em uso.
+    if (jogoUsaControlesMobile()) handHudContainer.setVisible(false);
+
     updateHandHudPosition(scene.scale.width, scene.scale.height);
     updateSelectedItemText();
 }
@@ -3496,6 +3499,11 @@ function updateSelectedItemText(extraMessage = "") {
     updateHandHudSlot("espada");
     updateHandHudSlot("agua_benta");
     updateHandHudSlot("cruz");
+
+    if (jogoUsaControlesMobile() && typeof MobileSupport.atualizarItemSelecionado === "function") {
+        const dadosItem = ITEM_DATA[selectedHandItem];
+        MobileSupport.atualizarItemSelecionado(selectedHandItem, dadosItem ? dadosItem.name : "");
+    }
 
     let msg = extraMessage;
     if (!msg && ITEM_DATA[selectedHandItem]) {
@@ -3952,9 +3960,13 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     }
 }
 
-function pauseMenuUsaToque() {
+function jogoUsaControlesMobile() {
     return typeof MobileSupport !== "undefined" && MobileSupport &&
         typeof MobileSupport.detectar === "function" && !!MobileSupport.detectar();
+}
+
+function pauseMenuUsaToque() {
+    return jogoUsaControlesMobile();
 }
 
 // Area invisível de toque: o texto sozinho tem hitbox pequena demais no celular.

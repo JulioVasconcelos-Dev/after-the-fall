@@ -2,7 +2,7 @@
 
 // Service worker apenas para instalação PWA e uso offline.
 // Network-first: o conteúdo publicado com ?v=... sempre vence o cache.
-const VERSAO_CACHE = 'atf-v20261129h';
+const VERSAO_CACHE = 'atf-v20261129i';
 const PREFIXO_CACHE = 'atf-';
 
 self.addEventListener('install', (evento) => {

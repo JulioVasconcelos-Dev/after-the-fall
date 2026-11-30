@@ -50,14 +50,29 @@ function createElement(tagName = 'div') {
         offsetWidth: 100,
         offsetHeight: 20,
         dataset: {},
-        classList: {
-            add() {},
-            remove() {},
-            toggle() {},
-            contains() {
-                return false;
-            }
-        },
+        classList: (() => {
+            const classes = new Set();
+            return {
+                add(nome) {
+                    classes.add(nome);
+                    element.className = Array.from(classes).join(' ');
+                },
+                remove(nome) {
+                    classes.delete(nome);
+                    element.className = Array.from(classes).join(' ');
+                },
+                toggle(nome, forcar) {
+                    const ativo = forcar === undefined ? !classes.has(nome) : !!forcar;
+                    if (ativo) classes.add(nome);
+                    else classes.delete(nome);
+                    element.className = Array.from(classes).join(' ');
+                    return ativo;
+                },
+                contains(nome) {
+                    return classes.has(nome);
+                }
+            };
+        })(),
         appendChild(child) {
             if (child) {
                 child.parentNode = element;

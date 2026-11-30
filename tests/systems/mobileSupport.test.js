@@ -12,7 +12,13 @@ class FakeKeyboardEvent {
 }
 
 function noBody(sandbox, id) {
-    return sandbox.document.body.children.find((elemento) => elemento.id === id) || null;
+    const filhos = sandbox.document.body.children.slice();
+    for (let indice = 0; indice < filhos.length; indice++) {
+        const elemento = filhos[indice];
+        if (elemento.id === id) return elemento;
+        if (Array.isArray(elemento.children)) filhos.push(...elemento.children);
+    }
+    return null;
 }
 
 function tocar(sandbox, acao, quantidade = 1) {
@@ -91,10 +97,12 @@ test('Mobile: initInput cria botoes e marca o body', () => {
 
     const container = noBody(sandbox, 'controles-mobile');
     assert.ok(container, 'container de controles deve existir');
-    assert.equal(container.children.length, 12);
+    assert.equal(container.children.filter((filho) => filho.dataset.acao).length, 12);
+    assert.equal(container.children.length, 13);
     assert.equal(noBody(sandbox, 'atf-orientacao') !== null, true);
+    assert.ok(noBody(sandbox, 'atf-item-atual'));
 
-    const acoes = container.children.map((botao) => botao.dataset.acao);
+    const acoes = container.children.filter((filho) => filho.dataset.acao).map((botao) => botao.dataset.acao);
     ['esquerda', 'direita', 'pulo', 'ataque', 'interagir', 'esquiva', 'defesa', 'inventario',
         'espada', 'aguaBenta', 'cruz', 'pausa'].forEach((acao) => {
         assert.ok(acoes.includes(acao), `botao ${acao} deve existir`);
@@ -250,4 +258,22 @@ test('Mobile: menu esconde coop e sair', () => {
     assert.equal(coop.style.display, 'none');
     assert.equal(sair.style.display, 'none');
     assert.equal(noBody(sandbox, 'atf-orientacao') !== null, true);
+});
+
+test('Mobile: botoes 1/2/3 indicam o item equipado', () => {
+    const { sandbox } = criarSandboxMobile({ search: '?mobile=1' });
+    sandbox.evaluate('MobileSupport.initInput()');
+    const container = noBody(sandbox, 'controles-mobile');
+    const botao = (acao) => container.children.find((filho) => filho.dataset.acao === acao);
+
+    assert.equal(noBody(sandbox, 'atf-item-atual').textContent, 'NA MÃO: A PALAVRA DE DEUS');
+    assert.equal(botao('espada').className.includes('atf-item-selecionado'), true);
+    assert.equal(botao('espada').getAttribute('aria-pressed'), 'true');
+    assert.equal(botao('aguaBenta').getAttribute('aria-pressed'), 'false');
+
+    sandbox.evaluate('MobileSupport.atualizarItemSelecionado("agua_benta", "Água Benta")');
+    assert.equal(noBody(sandbox, 'atf-item-atual').textContent, 'NA MÃO: ÁGUA BENTA');
+    assert.equal(botao('espada').className.includes('atf-item-selecionado'), false);
+    assert.equal(botao('aguaBenta').className.includes('atf-item-selecionado'), true);
+    assert.equal(botao('aguaBenta').getAttribute('aria-label'), 'Água Benta (2)');
 });

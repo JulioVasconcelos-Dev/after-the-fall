@@ -1,6 +1,6 @@
 /* =========================================================
    CONTROLES TOUCH — ativados somente quando MobileSupport detecta celular
-   Layout: ◀ ▶ à esquerda, ações à direita, itens na faixa inferior central.
+   Layout: ◀ ▶ à esquerda, ações na lateral direita, itens 1/2/3 na faixa inferior central.
    ========================================================= */
 
 body.atf-mobile {
@@ -17,8 +17,16 @@ body.atf-mobile {
     --atf-margem: clamp(6px, 1.5vw, 14px);
     --atf-gap: clamp(4px, 1vw, 8px);
     --atf-gap-movimento: clamp(28px, 6vw, 48px);
+    --atf-ataque: clamp(64px, 11vw, 80px);
+    --atf-pulo: clamp(50px, 8vw, 62px);
+    --atf-gap-item: clamp(8px, 2vw, 14px);
+    --atf-elevacao-movimento: clamp(10px, 2vh, 22px);
+    --atf-elevacao-ataque: clamp(6px, 1.5vh, 14px);
     --atf-coluna2: calc(var(--atf-tamanho) + var(--atf-gap));
     --atf-coluna3: calc(var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-gap) + var(--atf-gap));
+    --atf-coluna4: calc(var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-gap) + var(--atf-gap) + var(--atf-gap));
+    --atf-linha2: calc(var(--atf-base) + var(--atf-secundario) + var(--atf-gap));
+    --atf-linha3: calc(var(--atf-linha2) + var(--atf-tamanho) + var(--atf-gap));
     --atf-base: calc(8px + env(safe-area-inset-bottom, 0px));
     --atf-topo: calc(6px + env(safe-area-inset-top, 0px));
     --atf-contorno: rgba(200, 151, 51, 0.32);
@@ -88,20 +96,85 @@ body.atf-mobile {
     opacity: 0.9;
 }
 
-.atf-esquerda { left: var(--atf-margem); bottom: var(--atf-base); }
-.atf-direita  { left: calc(var(--atf-margem) + var(--atf-movimento) + var(--atf-gap-movimento)); bottom: var(--atf-base); }
+.atf-esquerda { left: var(--atf-margem); bottom: calc(var(--atf-base) + var(--atf-elevacao-movimento)); }
+.atf-direita  { left: calc(var(--atf-margem) + var(--atf-movimento) + var(--atf-gap-movimento)); bottom: calc(var(--atf-base) + var(--atf-elevacao-movimento)); }
 
-/* Direita: USAR em cima de ATACAR; PULAR/ESQ/DEF ao lado */
-.atf-ataque     { right: var(--atf-margem); bottom: var(--atf-base); }
-.atf-interagir  { right: var(--atf-margem); bottom: calc(var(--atf-base) + var(--atf-coluna2)); }
-.atf-pulo       { right: calc(var(--atf-margem) + var(--atf-coluna2)); bottom: var(--atf-base); }
-.atf-esquiva    { right: calc(var(--atf-margem) + var(--atf-coluna2)); bottom: calc(var(--atf-base) + var(--atf-secundario) + var(--atf-gap)); }
+/* Direita: ATACAR é redondo e fica à esquerda de ESQ; ESQ fica acima de DEF. */
+.atf-ataque {
+    right: calc(var(--atf-margem) + var(--atf-coluna4));
+    bottom: calc(var(--atf-linha2) + var(--atf-elevacao-ataque));
+    width: var(--atf-ataque);
+    height: var(--atf-ataque);
+    border-radius: 50%;
+    font-size: clamp(10px, 1.8vw, 13px);
+    opacity: 0.92;
+}
+.atf-interagir  { right: calc(var(--atf-margem) + var(--atf-coluna2)); bottom: var(--atf-linha3); }
+.atf-pulo {
+    right: var(--atf-margem);
+    bottom: var(--atf-linha2);
+    width: var(--atf-pulo);
+    height: var(--atf-pulo);
+    font-size: clamp(9px, 1.6vw, 12px);
+}
+.atf-esquiva    { right: calc(var(--atf-margem) + var(--atf-coluna3)); bottom: var(--atf-linha2); }
 .atf-defesa     { right: calc(var(--atf-margem) + var(--atf-coluna3)); bottom: var(--atf-base); }
 
-/* Itens: faixa inferior central, abaixo das ações */
-.atf-espada      { left: calc(50% - var(--atf-tamanho) - var(--atf-gap)); bottom: var(--atf-base); }
-.atf-agua-benta  { left: 50%; transform: translateX(-50%); bottom: var(--atf-base); }
-.atf-cruz        { left: calc(50% + var(--atf-gap)); bottom: var(--atf-base); }
+/* Itens: 1/2/3 com ícone, leve espaçamento e item em uso realçado. */
+.atf-espada,
+.atf-agua-benta,
+.atf-cruz {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 2px;
+    line-height: 1;
+    background-repeat: no-repeat;
+    background-position: center 38%;
+    background-size: 64% 64%;
+    opacity: 0.78;
+}
+.atf-espada {
+    left: calc(50% - var(--atf-tamanho) - var(--atf-gap-item));
+    bottom: var(--atf-base);
+    background-image: url("../assets/ui/icon_arma.svg");
+}
+.atf-agua-benta {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: var(--atf-base);
+    background-image: url("../assets/agua_benta.png");
+}
+.atf-cruz {
+    left: calc(50% + var(--atf-gap-item));
+    bottom: var(--atf-base);
+    background-image: url("../assets/cruz.png");
+}
+.atf-botao.atf-item-selecionado {
+    background-color: rgba(200, 151, 51, 0.38);
+    border-color: rgba(200, 151, 51, 0.85);
+    color: #ffffff;
+    opacity: 1;
+    box-shadow: 0 0 12px rgba(200, 151, 51, 0.35);
+    background-size: 72% 72%;
+    filter: brightness(1.25);
+}
+.atf-item-atual {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--atf-base) + var(--atf-tamanho) + 6px);
+    padding: 2px 8px;
+    border: 1px solid rgba(200, 151, 51, 0.24);
+    background: rgba(10, 10, 12, 0.5);
+    color: #f2e6cf;
+    font-family: "Courier New", monospace;
+    font-size: clamp(8px, 1.4vw, 11px);
+    font-weight: bold;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0.9;
+}
 
 /* Topo: utilitários pequenos */
 .atf-pausa      { left: var(--atf-margem); top: var(--atf-topo); }
@@ -161,6 +234,11 @@ body.atf-mobile .config-titulo {
         --atf-tamanho: clamp(38px, 7vw, 46px);
         --atf-movimento: clamp(48px, 9vw, 58px);
         --atf-gap-movimento: clamp(24px, 5vw, 40px);
+        --atf-ataque: clamp(58px, 11vw, 70px);
+        --atf-pulo: clamp(46px, 8vw, 56px);
+        --atf-gap-item: clamp(6px, 1.6vw, 10px);
+        --atf-elevacao-movimento: clamp(8px, 2vh, 14px);
+        --atf-elevacao-ataque: clamp(4px, 1.2vh, 10px);
         --atf-base: calc(4px + env(safe-area-inset-bottom, 0px));
     }
 }

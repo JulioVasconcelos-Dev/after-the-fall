@@ -1,4 +1,14 @@
 [29/11]
+    (21:42) Layout dos controles mobile reorganizado
+        -> ATACAR agora e grande, redondo e fica a esquerda de ESQ, um pouco acima
+        -> ESQ foi movido para cima de DEF; PULAR ocupa o antigo lugar de USAR e ficou maior
+        -> USAR sobe para o centro da lateral direita, com espacamento proprio
+        -> Botoes 1/2/3 ganham icones de espada, agua benta e cruz, leve espacamento e destaque do item em uso
+        -> Etiqueta "NA MÃO" mostra o item equipado; HUD de itens no canto inferior direito e oculto somente no mobile
+        -> Botoes de andar foram elevados um pouco em relacao a base
+        -> Cache do GitHub Pages versionado para ?v=20261129i
+        -> Novos testes de layout, sincronizacao de item e HUD mobile
+
     (21:15) Pause clicavel e botoes de andar maiores no mobile
         -> Menu de pausa usa areas de toque invisiveis largas em vez da hitbox do texto; painel e fontes maiores somente no celular
         -> Configuracoes do pause ganham alvos maiores em toggles e sliders, botao X no canto e VOLTAR sem ESC no mobile
