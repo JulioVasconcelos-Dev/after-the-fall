@@ -84,5 +84,103 @@
     <script>if (typeof MobileSupport !== 'undefined') MobileSupport.initInput();</script>
     <script src="../js/main.js?v=20261130b"></script>
     <script src="../js/systems/LoucuraOverlay.js?v=20261130b"></script>
+
+    <script>
+        (function () {
+            const ua = navigator.userAgent || '';
+            const isSamsungBrowser = /SamsungBrowser/i.test(ua);
+            const isLikelyCanvas = (function () {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                    return !gl;
+                } catch (e) {
+                    return true;
+                }
+            })();
+
+            if (!isSamsungBrowser && !isLikelyCanvas) return;
+            if (sessionStorage.getItem('atf_samsung_warn_dismissed') === '1') return;
+
+            const banner = document.createElement('div');
+            banner.id = 'atf-samsung-banner';
+            banner.style.cssText = `
+                position: fixed;
+                top: 0; left: 0; right: 0;
+                z-index: 10000;
+                background: linear-gradient(135deg, #c89733 0%, #a07822 100%);
+                color: #1a0a05;
+                padding: 12px 16px;
+                font-family: 'Press Start 2P', cursive, monospace;
+                font-size: 11px;
+                line-height: 1.5;
+                text-align: center;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+                animation: atf-banner-slide 0.3s ease-out;
+            `;
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes atf-banner-slide {
+                    from { transform: translateY(-100%); opacity: 0; }
+                    to { transform: translateY(0); opacity: 1; }
+                }
+                #atf-samsung-banner button {
+                    background: #1a0a05;
+                    color: #c89733;
+                    border: 2px solid #c89733;
+                    padding: 6px 14px;
+                    margin-left: 12px;
+                    font-family: inherit;
+                    font-size: 10px;
+                    cursor: pointer;
+                    border-radius: 4px;
+                    transition: background 0.2s, color 0.2s;
+                }
+                #atf-samsung-banner button:hover, #atf-samsung-banner button:focus {
+                    background: #c89733;
+                    color: #1a0a05;
+                }
+                #atf-samsung-banner .atf-dismiss {
+                    background: transparent;
+                    border: none;
+                    color: #1a0a05;
+                    font-size: 16px;
+                    line-height: 1;
+                    padding: 0 8px;
+                    margin-left: 8px;
+                    opacity: 0.7;
+                }
+                #atf-samsung-banner .atf-dismiss:hover { opacity: 1; }
+            `;
+            document.head.appendChild(style);
+
+            const currentUrl = location.href;
+            banner.innerHTML = `
+                <span>⚠ Samsung Internet / Canvas detectado: backgrounds podem falhar.</span>
+                <button id="atf-copy-link" type="button">Copiar link</button>
+                <button class="atf-dismiss" id="atf-dismiss-banner" type="button" aria-label="Dispensar">×</button>
+            `;
+
+            document.body.insertBefore(banner, document.body.firstChild);
+
+            document.getElementById('atf-copy-link').addEventListener('click', function () {
+                navigator.clipboard.writeText(currentUrl).then(function () {
+                    const btn = document.getElementById('atf-copy-link');
+                    const original = btn.textContent;
+                    btn.textContent = 'Copiado!';
+                    setTimeout(function () { btn.textContent = original; }, 1500);
+                }).catch(function () {
+                    prompt('Copie manualmente:', currentUrl);
+                });
+            });
+
+            document.getElementById('atf-dismiss-banner').addEventListener('click', function () {
+                sessionStorage.setItem('atf_samsung_warn_dismissed', '1');
+                banner.style.animation = 'atf-banner-slide 0.3s ease-in reverse';
+                setTimeout(function () { banner.remove(); }, 300);
+            });
+        })();
+    </script>
 </body>
 </html>

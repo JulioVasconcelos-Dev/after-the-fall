@@ -38,6 +38,15 @@
         -> Testes de integracao atualizados para nova versao
         -> Versao implantada contem todas correcoes Samsung Internet/Canvas renderer
 
+    (17:15) Banner aviso Samsung Internet / Canvas renderer
+        -> Adicionado em Pg_inicial.html e jogo.html (pontos de entrada)
+        -> Detecta SamsungBrowser UA OU ausência de WebGL (provável Canvas renderer)
+        -> Mostra banner fixo topo: "⚠ Samsung Internet / Canvas detectado: backgrounds podem falhar."
+        -> Botão "Copiar link" para abrir no Chrome/Firefox/Safari
+        -> Botão "×" dispensa na sessão (sessionStorage)
+        -> Estilo pixel-art consistente com jogo (fonte Press Start 2P, cores #c89733/#1a0a05)
+        -> Não interfere no gameplay; apenas avisa usuário
+
 [29/11]
         -> Nuvens em main.js (CenaJogo) movidas de depth -60 para -5 (acima dos fundos em -50 e -10)
         -> CasaScene e CorredorScene ja tinham nuvens em depth -5
