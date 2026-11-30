@@ -621,6 +621,20 @@ test('CoopPauseScene: create não pausa duas vezes', () => {
     assert.equal(cena.listeners.keyboardListeners['keydown'] !== undefined, true);
 });
 
+test('CoopPauseScene: areas de opcao ignoram o scroll da camera', () => {
+    const sandbox = setupSandbox();
+    criarCenaFalsa(sandbox);
+    const CoopPauseScene = sandbox.get('CoopPauseScene');
+    const pausa = novaCena(sandbox, CoopPauseScene);
+
+    pausa.create();
+
+    assert.equal(pausa.elementosUI.opcoes.length, 3);
+    pausa.elementosUI.opcoes.forEach(({ bg }) => {
+        assert.deepEqual(bg.scrollFactor, { x: 0, y: 0 });
+    });
+});
+
 test('CoopPauseScene: shutdown remove o listener de teclado', () => {
     const sandbox = setupSandbox();
     const cena = criarCenaFalsa(sandbox);

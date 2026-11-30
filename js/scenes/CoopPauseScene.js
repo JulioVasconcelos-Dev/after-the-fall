@@ -54,7 +54,9 @@ class CoopPauseScene extends Phaser.Scene {
         
         this.opcoes.forEach((opcao, i) => {
             const y = i * 52;
-            const bg = this.add.rectangle(0, y, 320, 40, 0xffffff, 0).setInteractive({ useHandCursor: true });
+            const bg = this.add.rectangle(0, y, 320, 40, 0xffffff, 0)
+                .setInteractive({ useHandCursor: true })
+                .setScrollFactor(0);
             const text = drawButtonText(this, 0, y, labels[opcao], estiloTextoCoop({
                 fontSize: '18px',
                 origin: [0.5, 0.5]
