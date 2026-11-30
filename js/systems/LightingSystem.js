@@ -161,10 +161,15 @@ const LightingSystem = {
     init(scene, options = {}) {
         if (!scene || !scene.add || !scene.add.renderTexture) return null;
 
-        // RenderTexture + blend ADD variam muito entre GPUs de celular. Em modo mobile
-        // ou Canvas renderer, o overlay pode virar um retângulo preto. Melhor desligar.
+        // RenderTexture + blend ERASE/ADD variam muito entre GPUs de celular.
+        // Em modo mobile, Canvas renderer ou navegadores problemáticos (Samsung Internet),
+        // o overlay pode virar um retângulo preto. Melhor desligar.
+        const isSamsungInternet = typeof navigator !== "undefined" &&
+            navigator.userAgent && /SamsungBrowser/i.test(navigator.userAgent);
+
         const modoSeguro =
             (typeof jogoUsaControlesMobile === "function" && jogoUsaControlesMobile()) ||
+            isSamsungInternet ||
             (typeof game !== "undefined" && game && game.renderer &&
                 typeof Phaser !== "undefined" && Phaser.WEBGL !== undefined &&
                 game.renderer.type !== Phaser.WEBGL);
@@ -335,8 +340,13 @@ const LightingSystem = {
         const stamp = state.stamp;
         const textureSize = LIGHTING_CONFIG.textureSize;
 
-        if (rt && rt.clear) rt.clear();
-        if (rt && rt.fill) rt.fill(0x000000, 1);
+        try {
+            if (rt && rt.clear) rt.clear();
+            if (rt && rt.fill) rt.fill(0x000000, 1);
+        } catch (e) {
+            this._destroyState();
+            return;
+        }
 
         if (rt && stamp) {
             for (const light of lights) {
@@ -345,11 +355,23 @@ const LightingSystem = {
                 stamp.setScale(radiusInTexture / textureSize);
                 stamp.setAlpha(light.intensity);
                 if (stamp.setVisible) stamp.setVisible(true);
-                rt.erase(stamp);
+                try {
+                    rt.erase(stamp);
+                } catch (e) {
+                    // Samsung Internet e alguns GPUs mobile falham no ERASE.
+                    // Desliga o sistema de iluminação para evitar tela preta.
+                    this._destroyState();
+                    return;
+                }
             }
         }
 
-        this._updateGlows(lights, textureSize);
+        try {
+            this._updateGlows(lights, textureSize);
+        } catch (e) {
+            this._destroyState();
+            return;
+        }
         state.activeLights = lights.length;
     },
 
