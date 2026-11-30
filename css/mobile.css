@@ -89,17 +89,16 @@ body.atf-mobile {
     opacity: 1;
 }
 
-/* Botão de correr (toggle) — fica acima dos botões de andar, centralizado */
+/* Botão de correr (toggle) — fica no lado esquerdo, na mesma linha do botão USAR (interagir), acima dos botões de andar */
 .atf-corrida {
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(var(--atf-base) + var(--atf-movimento) + var(--atf-elevacao-movimento) + var(--atf-gap) + var(--atf-correr-altura));
-    width: calc(var(--atf-movimento) * 2 + var(--atf-gap-movimento));
+    left: var(--atf-margem);
+    bottom: var(--atf-linha4);
+    width: var(--atf-movimento);
     height: var(--atf-correr-altura);
-    font-size: clamp(8px, 1.4vw, 11px);
+    font-size: clamp(7px, 1.2vw, 10px);
     border-radius: 6px;
     font-weight: bold;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
     opacity: 0.85;
 }
 
