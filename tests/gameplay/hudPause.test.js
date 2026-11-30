@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createGameSandbox } = require('../helpers/gameSandbox');
-const { createFakeScene } = require('../helpers/fakePhaser');
+const { createFakeScene, createFakeSprite } = require('../helpers/fakePhaser');
 
 function setup(mobile = false) {
     const sandbox = createGameSandbox();
@@ -237,4 +237,61 @@ test('Pause desktop: painel e areas mantêm o tamanho original', () => {
     assert.equal(menu._mobile, false);
     assert.equal(menu._largura, 300);
     assert.ok(menu._opcaoHits.every((area) => area.__args[3] === 34));
+});
+
+function prepararPostPipeline(sandbox, scene) {
+    let aplicados = 0;
+    scene.cameras.main.getPostPipeline = () => null;
+    scene.cameras.main.setPostPipeline = () => { aplicados++; };
+    sandbox.run('Phaser.WEBGL = 2; createVignette(__scene);');
+    sandbox.run('game.renderer = { type: 2, pipelines: { has: () => true } };');
+    sandbox.run('game.cameras = { main: __scene.cameras.main };');
+    return () => aplicados;
+}
+
+test('Seguro mobile: resizeVignette nao aplica shader na camera', () => {
+    const { sandbox, scene } = setup(true);
+    const aplicados = prepararPostPipeline(sandbox, scene);
+
+    sandbox.run('resizeVignette(1280, 720)');
+    assert.equal(aplicados(), 0);
+});
+
+test('Seguro desktop: resizeVignette mantem o blur de borda', () => {
+    const { sandbox, scene } = setup(false);
+    const aplicados = prepararPostPipeline(sandbox, scene);
+
+    sandbox.run('resizeVignette(1280, 720)');
+    assert.equal(aplicados(), 1);
+});
+
+function contarGrao(scene) {
+    let criados = 0;
+    scene.add.tileSprite = () => {
+        criados++;
+        return createFakeSprite();
+    };
+    return () => criados;
+}
+
+test('Cores mobile: vinheta leve e sem grao aleatorio', () => {
+    const { sandbox, scene } = setup(true);
+    const graos = contarGrao(scene);
+
+    sandbox.run('createVignette(__scene)');
+    sandbox.run('criarFilmGrain(__scene)');
+
+    assert.equal(sandbox.get('vignetteOverlay.alpha'), 0.22);
+    assert.equal(graos(), 0);
+});
+
+test('Cores desktop: vinheta e grao permanecem como antes', () => {
+    const { sandbox, scene } = setup(false);
+    const graos = contarGrao(scene);
+
+    sandbox.run('createVignette(__scene)');
+    sandbox.run('criarFilmGrain(__scene)');
+
+    assert.equal(sandbox.get('vignetteOverlay.alpha'), 0.45);
+    assert.equal(graos(), 1);
 });

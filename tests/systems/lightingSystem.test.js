@@ -50,6 +50,25 @@ test('LightingSystem: update sem init nao lanca erro', () => {
     assert.doesNotThrow(() => sandbox.evaluate('LightingSystem.update(__scene, 16)'));
 });
 
+test('LightingSystem: mobile nao cria overlay escuro', () => {
+    const sandbox = setup();
+    sandbox.run('var jogoUsaControlesMobile = function () { return true; };');
+    sandbox.set('__scene', createFakeScene());
+
+    assert.equal(sandbox.evaluate('LightingSystem.init(__scene)'), null);
+    assert.equal(sandbox.evaluate('LightingSystem._state'), null);
+});
+
+test('LightingSystem: Canvas renderer nao cria overlay escuro', () => {
+    const sandbox = setup();
+    sandbox.set('Phaser', { WEBGL: 2, Textures: { FilterMode: { LINEAR: 0, NEAREST: 1 } } });
+    sandbox.set('game', { renderer: { type: 1 } });
+    sandbox.set('__scene', createFakeScene());
+
+    assert.equal(sandbox.evaluate('LightingSystem.init(__scene)'), null);
+    assert.equal(sandbox.evaluate('LightingSystem._state'), null);
+});
+
 test('LightingSystem: luz visivel e desenhada na render texture', () => {
     const sandbox = setup();
     const scene = createFakeScene();

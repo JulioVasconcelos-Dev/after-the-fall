@@ -1,4 +1,12 @@
 [29/11]
+    (22:34) Ajuste dos controles, cores e cutscene final no mobile
+        -> ATACAR foi para a direita; coluna vertical passou a ser PULAR, DEF, ESQ e USAR; botoes 1/2/3 ganharam mais espacamento
+        -> Tela preta ao entrar no mundo: lighting com ERASE e blur da camera desligados no mobile e no renderer Canvas
+        -> Cores mais consistentes: vinheta leve, sem grao aleatorio no celular e sem filtro CSS quando o brilho esta em 100%
+        -> Cutscene final: transicao do boss deixou de depender do relogio da cena pausado pelo inventario; toque tambem pula e retorna ao menu
+        -> Cache do GitHub Pages versionado para ?v=20261129k
+        -> Novos testes de layout, seguranca visual e cutscene final; suíte completa: 537 testes passando
+
     (21:51) Corrigida atualizacao dos controles no PWA instalado
         -> Causa: index.html e manifest.webmanifest eram servidos sem query, e o GitHub Pages responde com max-age=600; o PWA podia abrir a versao antiga
         -> start_url do manifesto agora usa ?v=20261129j, igual ao resto dos arquivos

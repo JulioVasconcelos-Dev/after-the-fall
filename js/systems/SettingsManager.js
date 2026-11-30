@@ -219,7 +219,9 @@ const SettingsManager = {
 
     _applyBrightness() {
         const brightness = this.get('brightness');
-        const filter = `brightness(${brightness})`;
+        // brightness(1) cria uma camada de composição que altera cores em alguns
+        // navegadores mobile. Sem ajuste, não aplicar filtro algum.
+        const filter = Math.abs(brightness - 1) < 0.001 ? 'none' : `brightness(${brightness})`;
         const targets = [];
 
         try {

@@ -91,7 +91,7 @@ function trechoClasse(source, classe) {
     return trechos[trechos.length - 1][0];
 }
 
-test('Mobile: ataque redondo fica a esquerda de esq e um pouco acima', () => {
+test('Mobile: ataque redondo fica mais a direita, ao lado de esq', () => {
     const source = read('css/mobile.css');
     const ataque = trechoClasse(source, 'atf-ataque');
     const esquiva = trechoClasse(source, 'atf-esquiva');
@@ -99,28 +99,28 @@ test('Mobile: ataque redondo fica a esquerda de esq e um pouco acima', () => {
     assert.match(ataque, /width:\s*var\(--atf-ataque\)/);
     assert.match(ataque, /height:\s*var\(--atf-ataque\)/);
     assert.match(ataque, /border-radius:\s*50%/);
-    assert.match(ataque, /right:\s*calc\(var\(--atf-margem\) \+ var\(--atf-coluna4\)\)/);
-    assert.match(ataque, /bottom:\s*calc\(var\(--atf-linha2\) \+ var\(--atf-elevacao-ataque\)\)/);
-    assert.match(esquiva, /right:\s*calc\(var\(--atf-margem\) \+ var\(--atf-coluna3\)\)/);
-    assert.match(esquiva, /bottom:\s*var\(--atf-linha2\)/);
+    assert.match(ataque, /right:\s*calc\(var\(--atf-margem\) \+ var\(--atf-coluna2\)\)/);
+    assert.match(ataque, /bottom:\s*calc\(var\(--atf-linha3\) \+ var\(--atf-elevacao-ataque\)\)/);
+    assert.match(esquiva, /right:\s*var\(--atf-margem\)/);
+    assert.match(esquiva, /bottom:\s*var\(--atf-linha3\)/);
 });
 
-test('Mobile: esq fica acima de def, pular herda o lugar de usar e usar sobe', () => {
+test('Mobile: coluna vertical PULAR, DEF, ESQ e USAR', () => {
     const source = read('css/mobile.css');
-    const esquiva = trechoClasse(source, 'atf-esquiva');
-    const defesa = trechoClasse(source, 'atf-defesa');
     const pulo = trechoClasse(source, 'atf-pulo');
+    const defesa = trechoClasse(source, 'atf-defesa');
+    const esquiva = trechoClasse(source, 'atf-esquiva');
     const interagir = trechoClasse(source, 'atf-interagir');
 
-    assert.equal(esquiva.includes('var(--atf-coluna3)'), true);
-    assert.equal(defesa.includes('var(--atf-coluna3)'), true);
-    assert.match(esquiva, /bottom:\s*var\(--atf-linha2\)/);
-    assert.match(defesa, /bottom:\s*var\(--atf-base\)/);
     assert.match(pulo, /right:\s*var\(--atf-margem\)/);
-    assert.match(pulo, /bottom:\s*var\(--atf-linha2\)/);
+    assert.match(pulo, /bottom:\s*var\(--atf-base\)/);
     assert.match(pulo, /width:\s*var\(--atf-pulo\)/);
-    assert.match(interagir, /right:\s*calc\(var\(--atf-margem\) \+ var\(--atf-coluna2\)\)/);
-    assert.match(interagir, /bottom:\s*var\(--atf-linha3\)/);
+    assert.match(defesa, /right:\s*var\(--atf-margem\)/);
+    assert.match(defesa, /bottom:\s*var\(--atf-linha2\)/);
+    assert.match(esquiva, /right:\s*var\(--atf-margem\)/);
+    assert.match(esquiva, /bottom:\s*var\(--atf-linha3\)/);
+    assert.match(interagir, /right:\s*var\(--atf-margem\)/);
+    assert.match(interagir, /bottom:\s*var\(--atf-linha4\)/);
 });
 
 test('Mobile: botoes de andar ficam um pouco acima da base', () => {
@@ -131,7 +131,7 @@ test('Mobile: botoes de andar ficam um pouco acima da base', () => {
 
 test('Mobile: 1/2/3 mostram icones, espacamento e destaque do item na mao', () => {
     const source = read('css/mobile.css');
-    assert.match(source, /--atf-gap-item:\s*clamp\(8px/);
+    assert.match(source, /--atf-gap-item:\s*clamp\(12px/);
     assert.match(trechoClasse(source, 'atf-espada'), /url\("\.\.\/assets\/ui\/icon_arma\.svg"\)/);
     assert.match(trechoClasse(source, 'atf-agua-benta'), /url\("\.\.\/assets\/agua_benta\.png"\)/);
     assert.match(trechoClasse(source, 'atf-cruz'), /url\("\.\.\/assets\/cruz\.png"\)/);
@@ -139,9 +139,11 @@ test('Mobile: 1/2/3 mostram icones, espacamento e destaque do item na mao', () =
     assert.match(source, /\.atf-botao\.atf-item-selecionado\s*\{[^}]*background-size:\s*72%/);
     assert.match(source, /\.atf-item-atual\s*\{[^}]*bottom:\s*calc\(var\(--atf-base\) \+ var\(--atf-tamanho\)/);
     assert.match(trechoClasse(source, 'atf-espada'), /left:\s*calc\(50% - var\(--atf-tamanho\) - var\(--atf-gap-item\)\)/);
-    assert.match(trechoClasse(source, 'atf-cruz'), /left:\s*calc\(50% \+ var\(--atf-gap-item\)\)/);
+    assert.match(trechoClasse(source, 'atf-cruz'), /left:\s*calc\(50% \+ var\(--atf-tamanho\) \+ var\(--atf-gap-item\)\)/);
     ['atf-espada', 'atf-agua-benta', 'atf-cruz'].forEach((classe) => {
-        assert.match(trechoClasse(source, classe), /bottom:\s*var\(--atf-base\)/);
+        const trecho = trechoClasse(source, classe);
+        assert.match(trecho, /bottom:\s*var\(--atf-base\)/);
+        assert.match(trecho, /transform:\s*translateX\(-50%\)/);
     });
 });
 
@@ -183,12 +185,12 @@ test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
             assert.ok(locais.length > 0, `${arquivo} deve referenciar css/js locais`);
             locais.forEach((ref) => assert.match(ref, /\?v=/, `${arquivo}: ${ref} deve ter versao`));
         });
-    assert.match(read('html/jogo.html'), /v=20261129j/);
+    assert.match(read('html/jogo.html'), /v=20261129k/);
 });
 
 test('GitHub Pages: raiz redireciona para o menu', () => {
     assert.equal(exists('index.html'), true);
     const html = read('index.html');
-    assert.match(html, /html\/Pg_inicial\.html\?v=20261129j/);
+    assert.match(html, /html\/Pg_inicial\.html\?v=20261129k/);
     assert.match(html, /location\.replace/);
 });

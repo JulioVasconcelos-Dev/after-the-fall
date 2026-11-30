@@ -161,6 +161,19 @@ const LightingSystem = {
     init(scene, options = {}) {
         if (!scene || !scene.add || !scene.add.renderTexture) return null;
 
+        // RenderTexture + blend ADD variam muito entre GPUs de celular. Em modo mobile
+        // ou Canvas renderer, o overlay pode virar um retângulo preto. Melhor desligar.
+        const modoSeguro =
+            (typeof jogoUsaControlesMobile === "function" && jogoUsaControlesMobile()) ||
+            (typeof game !== "undefined" && game && game.renderer &&
+                typeof Phaser !== "undefined" && Phaser.WEBGL !== undefined &&
+                game.renderer.type !== Phaser.WEBGL);
+
+        if (modoSeguro) {
+            this._destroyState();
+            return null;
+        }
+
         this._destroyState();
         this._sources = [];
         this._lightTrackers.clear();

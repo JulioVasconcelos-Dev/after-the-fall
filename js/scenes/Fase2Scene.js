@@ -44,6 +44,7 @@ class Fase2Scene extends Phaser.Scene {
     create() {
         gamePaused = false;
         this._phase3Started = false;
+        this._transicaoFinalIniciada = false;
         this._fase2NextVoiceAt = 0;
         this._fase2VoiceHideAt = 0;
         this._fase2LastVoiceText = "";
@@ -664,6 +665,42 @@ try {
 
 
 
+    _irParaCenaFinal() {
+        if (this._transicaoFinalIniciada) return;
+        this._transicaoFinalIniciada = true;
+
+        this._fadeSceneSounds(0, 700, true);
+
+        if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");
+        if (this.scene.isActive("HUDScene")) this.scene.stop("HUDScene");
+
+        let hud = document.getElementById("hud-jogo");
+        if (hud) hud.style.display = "none";
+
+        const iniciar = () => {
+            try {
+                if (this.scene && typeof this.scene.start === "function") {
+                    this.scene.start("CenaFinal");
+                    return;
+                }
+            } catch (e) {}
+            if (typeof game !== "undefined" && game.scene) {
+                game.scene.start("CenaFinal");
+            }
+        };
+
+        // Não usar this.time: ele fica pausado enquanto o inventário está aberto.
+        if (typeof setTimeout === "function") setTimeout(iniciar, 700);
+        else iniciar();
+    }
+
+    _bossFinalizou() {
+        if (!this.boss || !this.boss.isDead || this._phase3Started) return false;
+        this._phase3Started = true;
+        this._irParaCenaFinal();
+        return true;
+    }
+
     _fadeSceneSounds(targetVolume, durationMs, onlyPlaying = false) {
         if (!this.sound || !this.time || !Array.isArray(this.sound.sounds)) return;
 
@@ -738,6 +775,10 @@ try {
 
     update() {
         if (typeof atualizarFpsCounter === 'function') atualizarFpsCounter();
+
+        // A vitória precisa ser detectada antes das travas de pausa/inventário:
+        // no celular o relógio da cena pode estar pausado e a transição nunca acontecia.
+        if (this._bossFinalizou()) return;
 
         if (!gamePaused && Phaser.Input.Keyboard.JustDown(inventoryKey)) {
             if (inventoryOpen) {
@@ -1020,25 +1061,6 @@ try {
         // ── Update do Boss ──────────────────────────────────────────
         if (this.boss && !this.boss.isDead) {
             this.boss.update();
-        } else if (this.boss && this.boss.isDead && !this._phase3Started) {
-            this._phase3Started = true;
-
-            // Fade out de todos os sons antes do cutscene sem usar Sound como target de tween.
-            this._fadeSceneSounds(0, 700, true);
-
-            // Desliga absolutamente qualquer cena de interface/HUD ativa para não ficar por cima
-            if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");
-            if (this.scene.isActive("HUDScene")) this.scene.stop("HUDScene");
-
-            // Oculta o HUD global em HTML
-            let hud = document.getElementById("hud-jogo");
-            if (hud) hud.style.display = "none";
-
-            // Aguarda o fade dos sons antes de trocar de cena
-            this.time.delayedCall(700, () => {
-                this.scene.start("CenaFinal");
-            });
-            return;
         }
     } // Fecha o método update
 

@@ -19,14 +19,16 @@ body.atf-mobile {
     --atf-gap-movimento: clamp(28px, 6vw, 48px);
     --atf-ataque: clamp(64px, 11vw, 80px);
     --atf-pulo: clamp(50px, 8vw, 62px);
-    --atf-gap-item: clamp(8px, 2vw, 14px);
+    --atf-gap-item: clamp(12px, 3vw, 20px);
     --atf-elevacao-movimento: clamp(10px, 2vh, 22px);
     --atf-elevacao-ataque: clamp(6px, 1.5vh, 14px);
     --atf-coluna2: calc(var(--atf-tamanho) + var(--atf-gap));
     --atf-coluna3: calc(var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-gap) + var(--atf-gap));
     --atf-coluna4: calc(var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-gap) + var(--atf-gap) + var(--atf-gap));
-    --atf-linha2: calc(var(--atf-base) + var(--atf-secundario) + var(--atf-gap));
-    --atf-linha3: calc(var(--atf-linha2) + var(--atf-tamanho) + var(--atf-gap));
+    --atf-passo-acao: calc(var(--atf-pulo) + var(--atf-gap));
+    --atf-linha2: calc(var(--atf-base) + var(--atf-passo-acao));
+    --atf-linha3: calc(var(--atf-linha2) + var(--atf-passo-acao));
+    --atf-linha4: calc(var(--atf-linha3) + var(--atf-passo-acao));
     --atf-base: calc(8px + env(safe-area-inset-bottom, 0px));
     --atf-topo: calc(6px + env(safe-area-inset-top, 0px));
     --atf-contorno: rgba(200, 151, 51, 0.32);
@@ -99,26 +101,26 @@ body.atf-mobile {
 .atf-esquerda { left: var(--atf-margem); bottom: calc(var(--atf-base) + var(--atf-elevacao-movimento)); }
 .atf-direita  { left: calc(var(--atf-margem) + var(--atf-movimento) + var(--atf-gap-movimento)); bottom: calc(var(--atf-base) + var(--atf-elevacao-movimento)); }
 
-/* Direita: ATACAR é redondo e fica à esquerda de ESQ; ESQ fica acima de DEF. */
+/* Direita: coluna vertical PULAR < DEF < ESQ < USAR; ATACAR fica ao lado de ESQ. */
 .atf-ataque {
-    right: calc(var(--atf-margem) + var(--atf-coluna4));
-    bottom: calc(var(--atf-linha2) + var(--atf-elevacao-ataque));
+    right: calc(var(--atf-margem) + var(--atf-coluna2));
+    bottom: calc(var(--atf-linha3) + var(--atf-elevacao-ataque));
     width: var(--atf-ataque);
     height: var(--atf-ataque);
     border-radius: 50%;
     font-size: clamp(10px, 1.8vw, 13px);
     opacity: 0.92;
 }
-.atf-interagir  { right: calc(var(--atf-margem) + var(--atf-coluna2)); bottom: var(--atf-linha3); }
 .atf-pulo {
     right: var(--atf-margem);
-    bottom: var(--atf-linha2);
+    bottom: var(--atf-base);
     width: var(--atf-pulo);
     height: var(--atf-pulo);
     font-size: clamp(9px, 1.6vw, 12px);
 }
-.atf-esquiva    { right: calc(var(--atf-margem) + var(--atf-coluna3)); bottom: var(--atf-linha2); }
-.atf-defesa     { right: calc(var(--atf-margem) + var(--atf-coluna3)); bottom: var(--atf-base); }
+.atf-defesa     { right: var(--atf-margem); bottom: var(--atf-linha2); }
+.atf-esquiva    { right: var(--atf-margem); bottom: var(--atf-linha3); }
+.atf-interagir  { right: var(--atf-margem); bottom: var(--atf-linha4); }
 
 /* Itens: 1/2/3 com ícone, leve espaçamento e item em uso realçado. */
 .atf-espada,
@@ -136,6 +138,7 @@ body.atf-mobile {
 }
 .atf-espada {
     left: calc(50% - var(--atf-tamanho) - var(--atf-gap-item));
+    transform: translateX(-50%);
     bottom: var(--atf-base);
     background-image: url("../assets/ui/icon_arma.svg");
 }
@@ -146,7 +149,8 @@ body.atf-mobile {
     background-image: url("../assets/agua_benta.png");
 }
 .atf-cruz {
-    left: calc(50% + var(--atf-gap-item));
+    left: calc(50% + var(--atf-tamanho) + var(--atf-gap-item));
+    transform: translateX(-50%);
     bottom: var(--atf-base);
     background-image: url("../assets/cruz.png");
 }
@@ -236,7 +240,7 @@ body.atf-mobile .config-titulo {
         --atf-gap-movimento: clamp(24px, 5vw, 40px);
         --atf-ataque: clamp(58px, 11vw, 70px);
         --atf-pulo: clamp(46px, 8vw, 56px);
-        --atf-gap-item: clamp(6px, 1.6vw, 10px);
+        --atf-gap-item: clamp(8px, 2.4vw, 14px);
         --atf-elevacao-movimento: clamp(8px, 2vh, 14px);
         --atf-elevacao-ataque: clamp(4px, 1.2vh, 10px);
         --atf-base: calc(4px + env(safe-area-inset-bottom, 0px));

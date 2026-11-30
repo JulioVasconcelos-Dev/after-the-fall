@@ -812,6 +812,7 @@ var indiceFraseFinal = 0;
 var textoFinalRef = null;
 var bgFinalRef = null; 
 var mudandoDeCenaFinal = false;
+var finalVoltandoAoMenu = false;
 
 function finalPreload() {
     // Carrega as 6 imagens da reconstrução do mundo
@@ -836,6 +837,7 @@ function finalCreate() {
 
     indiceFraseFinal = 0;
     mudandoDeCenaFinal = false;
+    finalVoltandoAoMenu = false;
 
     frasesFinal = [
         { texto: "E a escuridão cobria toda a criação.\nPois o último mal havia consumido o mundo.", imagem: "fim_escuridao" },
@@ -850,24 +852,29 @@ function finalCreate() {
     var larg = this.cameras.main.width;
     var alt = this.cameras.main.height;
 
-    // Botão de pular (mesmo padrão da cutscene inicial)
-    var btnPularFinal = this.add.text(larg - 40, 40, 'PULAR [ESC]', {
+    // Botão de pular: no celular qualquer toque também encerra a sequência.
+    var btnPularFinal = this.add.text(larg - 40, 40, 'PULAR [ESC / TOQUE]', {
         fontFamily: 'Courier New, monospace',
-        fontSize: '15px',
-        color: '#ffffff'
+        fontSize: '17px',
+        color: '#ffffff',
+        backgroundColor: '#00000099',
+        padding: { x: 10, y: 6 }
     });
-    btnPularFinal.setOrigin(1, 0.5).setAlpha(0.4).setDepth(10).setScrollFactor(0).setInteractive({ useHandCursor: true });
+    btnPularFinal.setOrigin(1, 0.5).setAlpha(0.75).setDepth(10).setScrollFactor(0).setInteractive({ useHandCursor: true });
 
     btnPularFinal.on('pointerover', function() { btnPularFinal.setColor('#cc9944').setAlpha(1); });
-    btnPularFinal.on('pointerout', function() { btnPularFinal.setColor('#ffffff').setAlpha(0.4); });
+    btnPularFinal.on('pointerout', function() { btnPularFinal.setColor('#ffffff').setAlpha(0.75); });
     btnPularFinal.on('pointerdown', () => { pularEncerramento(this); });
 
     this.time.delayedCall(500, () => {
         this.input.keyboard.on('keydown-ESC', () => { pularEncerramento(this); });
     });
+    if (this.input && typeof this.input.on === 'function') {
+        this.input.on('pointerdown', () => { pularEncerramento(this); });
+    }
 
-    // Elemento visual do plano de fundo
-    bgFinalRef = this.add.image(larg / 2, alt / 2, '');
+    // Elemento visual do plano de fundo (nunca usar chave vazia: falha em alguns navegadores mobile)
+    bgFinalRef = this.add.image(larg / 2, alt / 2, "__WHITE");
     bgFinalRef.setVisible(false);
     bgFinalRef.setDepth(1);
 
@@ -886,32 +893,36 @@ function finalCreate() {
     textoFinalRef.setOrigin(0.5).setDepth(3).setAlpha(0).setLineSpacing(20).setWordWrapWidth(larg * 0.85);
 
     // Criamos a imagem do amanhecer oculta no fundo
-    this.fundoAmanhecer = this.add.image(larg / 2, alt / 2, "fim_amanhecer");
+    const chaveAmanhecer = this.textures && this.textures.exists("fim_amanhecer") ? "fim_amanhecer" : "__WHITE";
+    this.fundoAmanhecer = this.add.image(larg / 2, alt / 2, chaveAmanhecer);
     this.fundoAmanhecer.setDisplaySize(larg, alt);
     this.fundoAmanhecer.setAlpha(0).setVisible(false).setDepth(4);
 
-    // Mantive a marca d'água do Windows no cantinho de baixo
-    this.marcaWindows = this.add.image(larg - 30, alt - 30, "ativar_windows");
+    // Marca d'água opcional: some em devices onde o asset não existe.
+    this._marcaWindowsDisponivel = !!(this.textures && this.textures.exists("ativar_windows"));
+    this.marcaWindows = this.add.image(larg - 30, alt - 30, this._marcaWindowsDisponivel ? "ativar_windows" : "__WHITE");
     this.marcaWindows.setOrigin(1, 1);
     this.marcaWindows.setAlpha(0).setVisible(false).setDepth(5);
 
-    // Piano final com fade in
-    if (this.cache.audio.has("piano_final")) {
-        let piano = this.sound.add("piano_final", { volume: 0, loop: false });
-        piano.play();
-        const pianoVolume = 0.55 * (typeof AudioManager !== 'undefined' ? AudioManager.getCategoryVolume('music') : 1);
-        this.tweens.add({
-            targets: piano,
-            volume: pianoVolume,
-            duration: 2500,
-            ease: "Linear",
-            onComplete: function () {
-                if (typeof AudioManager !== 'undefined' && AudioManager.registerPhaserSound) {
-                    AudioManager.registerPhaserSound(piano, 'music', 0.55);
+    // Piano final com fade in. Áudio nunca pode impedir a cutscene de começar.
+    try {
+        if (this.cache && this.cache.audio && this.cache.audio.has("piano_final")) {
+            let piano = this.sound.add("piano_final", { volume: 0, loop: false });
+            piano.play();
+            const pianoVolume = 0.55 * (typeof AudioManager !== 'undefined' ? AudioManager.getCategoryVolume('music') : 1);
+            this.tweens.add({
+                targets: piano,
+                volume: pianoVolume,
+                duration: 2500,
+                ease: "Linear",
+                onComplete: function () {
+                    if (typeof AudioManager !== 'undefined' && AudioManager.registerPhaserSound) {
+                        AudioManager.registerPhaserSound(piano, 'music', 0.55);
+                    }
                 }
-            }
-        });
-    }
+            });
+        }
+    } catch (e) {}
     // Inicia a exibição poética
     mostrarProximaFraseFinal.call(this);
 }
@@ -921,7 +932,7 @@ function finalUpdate() {
 }
 
 function pularEncerramento(cena) {
-    if (mudandoDeCenaFinal) return;
+    if (mudandoDeCenaFinal || finalVoltandoAoMenu) return;
     mudandoDeCenaFinal = true;
 
     cena.cameras.main.fadeOut(600, 0, 0, 0);
@@ -995,7 +1006,7 @@ function mostrarProximaFraseFinal() {
 }
 
 function encerrarJogoDefinitivamente() {
-    if (mudandoDeCenaFinal) return;
+    if (mudandoDeCenaFinal || finalVoltandoAoMenu) return;
     mudandoDeCenaFinal = true;
 
     // 1. Faz o Fade In lento da imagem do amanhecer (4 segundos)
@@ -1007,10 +1018,13 @@ function encerrarJogoDefinitivamente() {
         ease: 'Quad.easeOut',
         callbackScope: this,
         onComplete: function() {
-            
-            // 2. Revela a marca d'água do Windows discretamente
-            this.marcaWindows.setVisible(true);
-            this.tweens.add({ targets: this.marcaWindows, alpha: 1, duration: 1500 });
+            const cenaFinal = this;
+
+            // 2. Revela a marca d'água do Windows discretamente quando o asset existe
+            if (this._marcaWindowsDisponivel) {
+                this.marcaWindows.setVisible(true);
+                this.tweens.add({ targets: this.marcaWindows, alpha: 1, duration: 1500 });
+            }
 
             // 3. CRIAÇÃO DOS ELEMENTOS EM HTML/CSS POR CIMA DO JOGO
             
@@ -1061,29 +1075,41 @@ function encerrarJogoDefinitivamente() {
             htmlEnter.style.opacity = '0';
             htmlEnter.style.transition = 'opacity 1.5s ease-in-out';
             htmlEnter.style.zIndex = '9999';
-            htmlEnter.innerText = '[ Aperte ENTER para retornar ao menu ]';
+            htmlEnter.innerText = '[ Toque ou aperte ENTER para retornar ao menu ]';
+            htmlEnter.style.cursor = 'pointer';
+            htmlEnter.style.padding = '12px 20px';
             document.body.appendChild(htmlEnter);
 
             // Ativa o Fade In gradual dos elementos de texto HTML
             setTimeout(() => { htmlTitulo.style.opacity = '1'; }, 200);
             setTimeout(() => { htmlEnter.style.opacity = '1'; }, 1500); // Entra um pouquinho depois para dar impacto
 
-            // 4. ESCUTA O BOTÃO ENTER PARA VOLTAR AO MENU PRINCIPAL
-            this.input.keyboard.once('keydown-ENTER', function() {
+            // 4. ENTER, toque na tela ou toque no texto retornam ao menu.
+            const voltarAoMenuFinal = () => {
+                if (finalVoltandoAoMenu) return;
+                finalVoltandoAoMenu = true;
+
                 // Limpeza: Remove os elementos criados no DOM para não poluírem a página externa
                 htmlTitulo.remove();
                 htmlEnter.remove();
                 estiloCSS.remove();
 
-                // Efeito clássico de encerramento de câmera
-                this.cameras.main.fadeOut(2000, 0, 0, 0);
-                this.cameras.main.once('camerafadeoutcomplete', function() {
-                    this.scene.stop("CenaFinal");
-                    
-                    // Retorna o jogador em definitivo para o Menu Principal estilizado
+                try {
+                    cenaFinal.cameras.main.fadeOut(2000, 0, 0, 0);
+                    cenaFinal.cameras.main.once('camerafadeoutcomplete', () => {
+                        cenaFinal.scene.stop("CenaFinal");
+                        window.location.href = "Pg_inicial.html";
+                    });
+                } catch (e) {
                     window.location.href = "Pg_inicial.html";
-                }, this);
-            }, this);
+                }
+            };
+
+            htmlEnter.onclick = voltarAoMenuFinal;
+            this.input.keyboard.once('keydown-ENTER', voltarAoMenuFinal, this);
+            if (this.input && typeof this.input.once === 'function') {
+                this.input.once('pointerdown', voltarAoMenuFinal);
+            }
 
         }
     });
@@ -3775,7 +3801,8 @@ function createVignette(scene) {
     vignetteOverlay = scene.add.image(width / 2, height / 2, textureKey);
     vignetteOverlay.setScrollFactor(0);
     vignetteOverlay.setDepth(850);
-    vignetteOverlay.setAlpha(0.45);
+    // No celular a vinheta escura demais altera a paleta em telas com outro gamut.
+    vignetteOverlay.setAlpha(jogoUsaControlesMobile() ? 0.22 : 0.45);
     vignetteOverlay.setDisplaySize(width, height);
 }
 
@@ -3786,6 +3813,10 @@ function resizeVignette(width, height) {
 
     vignetteOverlay.setPosition(width / 2, height / 2);
     vignetteOverlay.setDisplaySize(width, height);
+
+    // Post-processing em câmera é a causa de tela preta em GPUs mobile antigas.
+    // No celular a vinheta em textura já basta; não aplicar shader na câmera.
+    if (jogoUsaControlesMobile()) return;
 
     try {
         if (game && game.renderer && game.renderer.type === Phaser.WEBGL && game.cameras && game.cameras.main) {
@@ -3803,6 +3834,12 @@ function resizeVignette(width, height) {
 }
 
 function criarFilmGrain(scene) {
+    // Grão aleatório pesa na GPU mobile e muda a percepção das cores entre aparelhos.
+    if (jogoUsaControlesMobile()) {
+        filmGrainOverlay = null;
+        return;
+    }
+
     if (!scene.textures.exists("grain_texture")) {
         let grainCanvas = scene.textures.createCanvas("grain_texture", 128, 128);
         let ctx = grainCanvas.getContext();
@@ -3845,6 +3882,7 @@ function criarMotionBlurPlayer(scene) {
     playerMotionBlur = null;
 
     if (!motionBlurAtivo) return;
+    if (jogoUsaControlesMobile()) return;
     if (scene.renderer.type !== Phaser.WEBGL) return; // Blur FX exige WebGL
     if (!player.preFX) return;
 

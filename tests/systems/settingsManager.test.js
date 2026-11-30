@@ -59,6 +59,18 @@ test('SettingsManager: erro em listener nao interrompe outros listeners', () => 
     assert.equal(sandbox.evaluate('__contador'), 1);
 });
 
+test('SettingsManager: brightness padrao nao cria filtro CSS', () => {
+    const sandbox = setup();
+    const canvas = createElement('canvas');
+    sandbox.document._set('game-canvas', canvas);
+
+    sandbox.evaluate('SettingsManager._applyBrightness()');
+    assert.equal(canvas.style.filter, 'none');
+
+    sandbox.evaluate('SettingsManager.setBrightness(0.8)');
+    assert.equal(canvas.style.filter, 'brightness(0.8)');
+});
+
 test('SettingsManager: setVolume limita valor abaixo de zero', () => {
     const sandbox = setup();
     sandbox.evaluate('SettingsManager.setVolume(-3)');

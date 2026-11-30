@@ -212,6 +212,12 @@ function createFakeSprite(overrides = {}) {
             this.color = value;
             return this;
         },
+        setLineSpacing() {
+            return this;
+        },
+        setWordWrapWidth() {
+            return this;
+        },
         setBlendMode() {
             return this;
         },
@@ -398,6 +404,7 @@ function createFakeScene(overrides = {}) {
                 height: 720,
                 scrollX: 0,
                 scrollY: 0,
+                setBackgroundColor() {},
                 shake() {},
                 flash() {},
                 fadeOut() {},
@@ -474,7 +481,7 @@ function createFakeScene(overrides = {}) {
         tweens: {
             add(config) {
                 if (config && typeof config.onComplete === 'function') {
-                    config.onComplete();
+                    config.onComplete.call(config.callbackScope || config);
                 }
                 return config;
             },
@@ -509,7 +516,11 @@ function createFakeScene(overrides = {}) {
                             fillRect() {},
                             beginPath() {},
                             arc() {},
-                            fill() {}
+                            fill() {},
+                            createImageData(largura, altura) {
+                                return { data: new Uint8ClampedArray(largura * altura * 4) };
+                            },
+                            putImageData() {}
                         };
                     },
                     refresh() {}
