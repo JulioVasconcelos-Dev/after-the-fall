@@ -67,10 +67,13 @@ test('Mobile: layout remove setas verticais e botao de correr', () => {
     assert.doesNotMatch(source, /\.atf-corrida\s*\{/);
 });
 
-test('Mobile: botoes de andar tem espacamento proprio maior que o padrao', () => {
+test('Mobile: botoes de andar sao maiores e mais espacados', () => {
     const source = read('css/mobile.css');
-    assert.match(source, /--atf-gap-movimento:\s*clamp\(16px/);
-    assert.match(source, /\.atf-direita\s*\{[^}]*left:\s*calc\(var\(--atf-margem\) \+ var\(--atf-tamanho\) \+ var\(--atf-gap-movimento\)\)/);
+    assert.match(source, /--atf-movimento:\s*clamp\(52px/);
+    assert.match(source, /--atf-gap-movimento:\s*clamp\(28px/);
+    assert.match(source, /\.atf-esquerda,\s*\.atf-direita\s*\{[^}]*width:\s*var\(--atf-movimento\)[^}]*height:\s*var\(--atf-movimento\)/);
+    assert.match(source, /\.atf-direita\s*\{[^}]*left:\s*calc\(var\(--atf-margem\) \+ var\(--atf-movimento\) \+ var\(--atf-gap-movimento\)\)/);
+    assert.match(source, /@media \(max-height: 380px\)[\s\S]{0,180}--atf-movimento:\s*clamp\(48px/);
 });
 
 test('Mobile: pausa usa X e fica no canto superior esquerdo', () => {
@@ -131,12 +134,12 @@ test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
             assert.ok(locais.length > 0, `${arquivo} deve referenciar css/js locais`);
             locais.forEach((ref) => assert.match(ref, /\?v=/, `${arquivo}: ${ref} deve ter versao`));
         });
-    assert.match(read('html/jogo.html'), /v=20261129g/);
+    assert.match(read('html/jogo.html'), /v=20261129h/);
 });
 
 test('GitHub Pages: raiz redireciona para o menu', () => {
     assert.equal(exists('index.html'), true);
     const html = read('index.html');
-    assert.match(html, /html\/Pg_inicial\.html\?v=20261129g/);
+    assert.match(html, /html\/Pg_inicial\.html\?v=20261129h/);
     assert.match(html, /location\.replace/);
 });

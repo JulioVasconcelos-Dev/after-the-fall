@@ -1,4 +1,12 @@
 [29/11]
+    (21:15) Pause clicavel e botoes de andar maiores no mobile
+        -> Menu de pausa usa areas de toque invisiveis largas em vez da hitbox do texto; painel e fontes maiores somente no celular
+        -> Configuracoes do pause ganham alvos maiores em toggles e sliders, botao X no canto e VOLTAR sem ESC no mobile
+        -> Desktop mantem o painel 300x240 e as areas originais
+        -> Botoes ◀ e ▶ passam a ter tamanho proprio de 52 a 66px e espacamento de 28 a 48px, com fonte maior
+        -> Cache do GitHub Pages versionado para ?v=20261129h
+        -> Novos testes de toque no pause e de layout dos botoes; suíte completa: 520 testes passando
+
     (20:46) PWA instalavel no GitHub Pages
         -> Adicionado manifest.webmanifest com display standalone, cor do tema e icones 192/512
         -> Gerados icones 180, 192 e 512 a partir da logo, com fundo escuro e area segura para maskable

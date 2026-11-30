@@ -220,6 +220,11 @@ function createFakeSprite(overrides = {}) {
             return this;
         },
         setInteractive() {
+            this.interactive = true;
+            return this;
+        },
+        disableInteractive() {
+            this.interactive = false;
             return this;
         },
         setScrollFactor() {

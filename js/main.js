@@ -3952,13 +3952,32 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
     }
 }
 
+function pauseMenuUsaToque() {
+    return typeof MobileSupport !== "undefined" && MobileSupport &&
+        typeof MobileSupport.detectar === "function" && !!MobileSupport.detectar();
+}
+
+// Area invisível de toque: o texto sozinho tem hitbox pequena demais no celular.
+function criarAreaCliquePause(scene, x, y, largura, altura, aoClicar, aoEntrar, aoSair) {
+    const area = scene.add.rectangle(x, y, largura, altura, 0xc89733, 0.001)
+        .setInteractive({ useHandCursor: true });
+    if (aoEntrar) area.on("pointerover", aoEntrar);
+    if (aoSair) area.on("pointerout", aoSair);
+    if (aoClicar) area.on("pointerdown", aoClicar);
+    return area;
+}
+
 // Cria o menu de pausa, mas deixa ele invisível no começo.
-// Cria o menu de pausa, mas deixa ele invisível no começo.
-// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
-// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
-// Cria o menu de pausa e gerencia as abas internas (Botões e Controles)
-// Cria o menu de pausa e gerencia as abas internas com design estético calibrado
 function createPauseMenu(scene) {
+    const mobile = pauseMenuUsaToque();
+    const W = mobile ? 420 : 300;
+    const H = mobile ? 300 : 240;
+    const fonteOpcao = mobile ? 22 : 17;
+    const passoOpcao = mobile ? 62 : 44;
+    const yOpcao = mobile ? -52 : -42;
+    const alturaArea = mobile ? 56 : 34;
+    const larguraArea = W - (mobile ? 36 : 30);
+
     pauseMenu = scene.add.container(0, 0);
     pauseMenu.setDepth(1000);
     pauseMenu.setScrollFactor(0);
@@ -3967,11 +3986,15 @@ function createPauseMenu(scene) {
     pauseMenu._scene = scene;
     pauseMenu._configOpen = false;
     pauseMenu._configEls = [];
+    pauseMenu._mobile = mobile;
+    pauseMenu._largura = W;
+    pauseMenu._fonteOpcao = fonteOpcao;
+    pauseMenu._passoOpcao = passoOpcao;
+    pauseMenu._yOpcao = yOpcao;
+    pauseMenu._cursorX = mobile ? -170 : -110;
+    pauseMenu._opcaoHits = [];
 
     updatePauseMenuPosition(scene);
-
-    const W = 300;
-    const H = 240;
 
     const bg = scene.add.graphics();
     bg.fillStyle(0x0a0a0a, 0.92);
@@ -3983,9 +4006,9 @@ function createPauseMenu(scene) {
     pauseMenu.add(bg);
     pauseMenu._bg = bg;
 
-    const title = scene.add.text(0, -H / 2 + 22, "PAUSADO", {
+    const title = scene.add.text(0, -H / 2 + (mobile ? 30 : 22), "PAUSADO", {
         fontFamily: "Courier New",
-        fontSize: "22px",
+        fontSize: (mobile ? 28 : 22) + "px",
         fill: "#c89733",
         fontStyle: "bold"
     }).setOrigin(0.5);
@@ -4014,34 +4037,40 @@ function createPauseMenu(scene) {
     pauseMenu._optionTexts = [];
     pauseMenu._selectedIndex = 0;
 
-opcoes.forEach(function (opcao, indice) {
-        const texto = scene.add.text(0, -42 + indice * 44, opcao.label, {
+    opcoes.forEach(function (opcao, indice) {
+        const y = yOpcao + indice * passoOpcao;
+        const texto = scene.add.text(0, y, opcao.label, {
             fontFamily: "Courier New",
-            fontSize: "17px",
+            fontSize: fonteOpcao + "px",
             fill: "#999999",
             fontStyle: "bold"
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        }).setOrigin(0.5);
 
-        texto.on('pointerover', function () {
-            pauseMenu._selectedIndex = indice;
-            atualizarSelecaoPause();
-        });
-        texto.on('pointerout', function () {
-            if (!pauseMenu._configOpen) {
-                texto.setColor("#999999");
+        const area = criarAreaCliquePause(
+            scene,
+            0,
+            y,
+            larguraArea,
+            alturaArea,
+            function () { opcao.action(); },
+            function () {
+                pauseMenu._selectedIndex = indice;
+                atualizarSelecaoPause();
+            },
+            function () {
+                if (!pauseMenu._configOpen) texto.setColor("#999999");
             }
-        });
-        texto.on('pointerdown', function () {
-            opcao.action();
-        });
+        );
 
+        pauseMenu.add(area);
         pauseMenu.add(texto);
         pauseMenu._optionTexts.push(texto);
+        pauseMenu._opcaoHits.push(area);
     });
 
-    const cursor = scene.add.text(0, 0, ">", {
+    const cursor = scene.add.text(mobile ? -170 : -110, yOpcao, ">", {
         fontFamily: "Courier New",
-        fontSize: "17px",
+        fontSize: fonteOpcao + "px",
         fill: "#c89733",
         fontStyle: "bold"
     }).setOrigin(0.5);
@@ -4069,7 +4098,11 @@ function atualizarSelecaoPause() {
     const indice = pauseMenu._selectedIndex || 0;
 
     if (pauseMenu._cursor) {
-        pauseMenu._cursor.setPosition(-110, -42 + indice * 44);
+        pauseMenu._cursor.setPosition(
+            pauseMenu._cursorX !== undefined ? pauseMenu._cursorX : -110,
+            (pauseMenu._yOpcao !== undefined ? pauseMenu._yOpcao : -42) +
+                indice * (pauseMenu._passoOpcao !== undefined ? pauseMenu._passoOpcao : 44)
+        );
     }
 
     (pauseMenu._optionTexts || []).forEach(function (texto, i) {
@@ -4243,13 +4276,29 @@ function openPauseConfig(scene) {
         return item;
     }
 
+    const mobile = pauseMenuUsaToque();
     const W = 300;
-    const H = 520;
+    const H = mobile ? 560 : 520;
+    const fonteConfig = mobile ? 17 : 15;
+    const alturaHit = mobile ? 42 : 26;
+    const alturaHitTexto = mobile ? 52 : 34;
+    pauseMenu._largura = W;
     desenharPauseBg(H);
 
-    // Título
+    // Titulo e fechamento rapido (o botao X funciona com toque).
+    const botaoFecharX = W / 2 - 22;
+    const botaoFecharY = -H / 2 + 24;
+    adicionar(criarAreaCliquePause(
+        scene, botaoFecharX, botaoFecharY,
+        mobile ? 56 : 40, mobile ? 56 : 40,
+        closePauseConfig
+    ));
+    adicionar(scene.add.text(botaoFecharX, botaoFecharY, "X", {
+        fontFamily: "Courier New", fontSize: (mobile ? 22 : 18) + "px", fill: "#c89733", fontStyle: "bold"
+    }).setOrigin(0.5));
+
     adicionar(scene.add.text(0, -H / 2 + 22, "CONFIGURAÇÕES", {
-        fontFamily: "Courier New", fontSize: "20px", fill: "#c89733", fontStyle: "bold"
+        fontFamily: "Courier New", fontSize: (mobile ? 23 : 20) + "px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(0.5));
 
     // Seção VÍDEO
@@ -4261,24 +4310,25 @@ function openPauseConfig(scene) {
 
     // Helper: cria toggle (label + caixa com LIGADO/DESLIGADO)
     function desenharToggle(box, y, ativo) {
+        const altura = mobile ? 22 : 16;
         box.clear();
         box.fillStyle(0x1a1a1a, 1);
-        box.fillRect(W / 2 - 72, y - 8, 48, 16);
+        box.fillRect(W / 2 - 72, y - altura / 2, 48, altura);
         box.lineStyle(1, ativo ? 0x4a7a4a : 0x333333, 1);
-        box.strokeRect(W / 2 - 72, y - 8, 48, 16);
+        box.strokeRect(W / 2 - 72, y - altura / 2, 48, altura);
         if (ativo) {
             box.fillStyle(0xc89733, 1);
-            box.fillRect(W / 2 - 70, y - 6, 22, 12);
+            box.fillRect(W / 2 - 70, y - altura / 2 + 2, 22, altura - 4);
         }
     }
 
     function criarToggle(label, y, getter, setter) {
         const labelObj = adicionar(scene.add.text(-W / 2 + 24, y, label, {
-            fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
+            fontFamily: "Courier New", fontSize: fonteConfig + "px", fill: "#cccccc"
         }).setOrigin(0, 0.5));
 
         const valueText = adicionar(scene.add.text(W / 2 - 24, y, getter() ? "LIGADO" : "DESLIGADO", {
-            fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
+            fontFamily: "Courier New", fontSize: fonteConfig + "px", fill: "#c89733", fontStyle: "bold"
         }).setOrigin(1, 0.5));
 
         const box = adicionar(scene.add.graphics());
@@ -4292,10 +4342,12 @@ function openPauseConfig(scene) {
 
         function alternar() { aplicar(!getter()); }
 
-        const hit = adicionar(scene.add.rectangle(W / 2 - 48, y, 90, 26, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
-        hit.on('pointerover', function () { desenharToggle(box, y, true); });
-        hit.on('pointerout', function () { desenharToggle(box, y, getter()); });
-        hit.on('pointerdown', alternar);
+        const hit = adicionar(criarAreaCliquePause(
+            scene, W / 2 - 48, y, mobile ? 120 : 90, alturaHit,
+            alternar,
+            function () { desenharToggle(box, y, true); },
+            function () { desenharToggle(box, y, getter()); }
+        ));
 
         return registrarItem(labelObj, {
             activate: alternar,
@@ -4326,11 +4378,11 @@ function openPauseConfig(scene) {
     // Brilho (slider)
     yPos += 35;
     const brightLabel = adicionar(scene.add.text(-W / 2 + 24, yPos, "BRILHO", {
-        fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
+        fontFamily: "Courier New", fontSize: fonteConfig + "px", fill: "#cccccc"
     }).setOrigin(0, 0.5));
 
     const brightValue = adicionar(scene.add.text(W / 2 - 24, yPos, Math.round(SettingsManager.get('brightness') * 100) + "%", {
-        fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
+        fontFamily: "Courier New", fontSize: fonteConfig + "px", fill: "#c89733", fontStyle: "bold"
     }).setOrigin(1, 0.5));
 
     const brightBg = adicionar(scene.add.graphics());
@@ -4357,15 +4409,18 @@ function openPauseConfig(scene) {
         desenharBrilho(SettingsManager.get('brightness'));
     }
 
-    const brightHit = adicionar(scene.add.rectangle(brightBarX + brightBarW / 2, brightBarY + 4, brightBarW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
     function atualizarBrilho(pointer) {
         const localX = pointer.x - pauseMenu.x - brightBarX;
         const pct = Phaser.Math.Clamp(localX / brightBarW, 0, 1);
         setBrilho(0.3 + pct * 1.2);
     }
-    brightHit.on('pointerover', function () { brightBg.lineStyle(2, 0x555555, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); });
-    brightHit.on('pointerout', function () { brightBg.lineStyle(1, 0x333333, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); });
-    brightHit.on('pointerdown', function (pointer) { atualizarBrilho(pointer); });
+    const brightHit = adicionar(criarAreaCliquePause(
+        scene, brightBarX + brightBarW / 2, brightBarY + 4,
+        brightBarW + (mobile ? 30 : 10), alturaHit,
+        function (pointer) { atualizarBrilho(pointer); },
+        function () { brightBg.lineStyle(2, 0x555555, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); },
+        function () { brightBg.lineStyle(1, 0x333333, 1); brightBg.strokeRect(brightBarX, brightBarY, brightBarW, 8); }
+    ));
     brightHit.on('pointermove', function (pointer) { if (pointer.isDown) atualizarBrilho(pointer); });
 
     registrarItem(brightLabel, {
@@ -4400,11 +4455,11 @@ function openPauseConfig(scene) {
     // Helper: cria slider de volume
     function criarSlider(label, y, getter, setter) {
         const labelObj = adicionar(scene.add.text(-W / 2 + 24, y, label, {
-            fontFamily: "Courier New", fontSize: "15px", fill: "#cccccc"
+            fontFamily: "Courier New", fontSize: fonteConfig + "px", fill: "#cccccc"
         }).setOrigin(0, 0.5));
 
         const valueText = adicionar(scene.add.text(W / 2 - 24, y, Math.round(getter() * 100) + "%", {
-            fontFamily: "Courier New", fontSize: "15px", fill: "#c89733", fontStyle: "bold"
+            fontFamily: "Courier New", fontSize: fonteConfig + "px", fill: "#c89733", fontStyle: "bold"
         }).setOrigin(1, 0.5));
 
         const bg = adicionar(scene.add.graphics());
@@ -4432,15 +4487,18 @@ function openPauseConfig(scene) {
             desenhar();
         }
 
-        const hit = adicionar(scene.add.rectangle(barX + barW / 2, barY + 4, barW + 10, 20, 0x000000, 0.01).setInteractive({ useHandCursor: true }));
         function atualizar(pointer) {
             const localX = pointer.x - pauseMenu.x - barX;
             const pct = Phaser.Math.Clamp(localX / barW, 0, 1);
             aplicar(pct);
         }
-        hit.on('pointerover', function () { bg.lineStyle(2, 0x555555, 1); bg.strokeRect(barX, barY, barW, 8); });
-        hit.on('pointerout', function () { bg.lineStyle(1, 0x333333, 1); bg.strokeRect(barX, barY, barW, 8); });
-        hit.on('pointerdown', function (pointer) { atualizar(pointer); });
+        const hit = adicionar(criarAreaCliquePause(
+            scene, barX + barW / 2, barY + 4,
+            barW + (mobile ? 30 : 10), alturaHit,
+            function (pointer) { atualizar(pointer); },
+            function () { bg.lineStyle(2, 0x555555, 1); bg.strokeRect(barX, barY, barW, 8); },
+            function () { bg.lineStyle(1, 0x333333, 1); bg.strokeRect(barX, barY, barW, 8); }
+        ));
         hit.on('pointermove', function (pointer) { if (pointer.isDown) atualizar(pointer); });
 
         return registrarItem(labelObj, {
@@ -4492,25 +4550,25 @@ function openPauseConfig(scene) {
 
     // Restaurar padrões
     yPos += 40;
-    const resetar = adicionar(scene.add.text(0, yPos, "RESTAURAR PADRÕES", {
-        fontFamily: "Courier New", fontSize: "14px", fill: "#cccccc", fontStyle: "bold"
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }));
-
     function restaurarPadroes() {
         SettingsManager.resetDefaults();
         (pauseMenu._configItems || []).forEach(function (item) {
             if (item && typeof item.refresh === 'function') item.refresh();
         });
     }
-    resetar.on('pointerdown', restaurarPadroes);
+
+    const resetar = adicionar(scene.add.text(0, yPos, "RESTAURAR PADRÕES", {
+        fontFamily: "Courier New", fontSize: (mobile ? 18 : 14) + "px", fill: "#cccccc", fontStyle: "bold"
+    }).setOrigin(0.5));
+    adicionar(criarAreaCliquePause(scene, 0, yPos, 250, alturaHitTexto, restaurarPadroes));
     registrarItem(resetar, { activate: restaurarPadroes });
 
     // Voltar
     yPos += 35;
-    const voltar = adicionar(scene.add.text(0, yPos, "VOLTAR [ESC]", {
-        fontFamily: "Courier New", fontSize: "15px", fill: "#888888", fontStyle: "bold"
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true }));
-    voltar.on('pointerdown', closePauseConfig);
+    const voltar = adicionar(scene.add.text(0, yPos, mobile ? "VOLTAR" : "VOLTAR [ESC]", {
+        fontFamily: "Courier New", fontSize: (mobile ? 18 : 15) + "px", fill: "#888888", fontStyle: "bold"
+    }).setOrigin(0.5));
+    adicionar(criarAreaCliquePause(scene, 0, yPos, 250, alturaHitTexto, closePauseConfig));
     registrarItem(voltar, { activate: closePauseConfig, baseColor: '#888888' });
 
     destacarConfigItem();
@@ -4528,7 +4586,8 @@ function closePauseConfig() {
     pauseMenu._configItems = [];
     pauseMenu._configIndex = 0;
 
-    desenharPauseBg(240);
+    pauseMenu._largura = pauseMenu._mobile ? 420 : 300;
+    desenharPauseBg(pauseMenu._mobile ? 300 : 240);
 
     pauseMenu._optionTexts.forEach(function (texto) { texto.setVisible(true); });
     setPauseOptionsInteractive(true);
@@ -4541,7 +4600,7 @@ function closePauseConfig() {
 
 function desenharPauseBg(H) {
     if (!pauseMenu || !pauseMenu._bg) return;
-    const W = 300;
+    const W = pauseMenu._largura || 300;
     pauseMenu._bg.clear();
     pauseMenu._bg.fillStyle(0x0a0a0a, 0.92);
     pauseMenu._bg.fillRect(-W / 2, -H / 2, W, H);
@@ -4553,12 +4612,12 @@ function desenharPauseBg(H) {
 
 function setPauseOptionsInteractive(enabled) {
     if (!pauseMenu) return;
-    (pauseMenu._optionTexts || []).forEach(function (texto) {
-        if (!texto) return;
+    (pauseMenu._opcaoHits || []).forEach(function (area) {
+        if (!area) return;
         if (enabled) {
-            if (typeof texto.setInteractive === 'function') texto.setInteractive({ useHandCursor: true });
-        } else if (typeof texto.disableInteractive === 'function') {
-            texto.disableInteractive();
+            if (typeof area.setInteractive === 'function') area.setInteractive({ useHandCursor: true });
+        } else if (typeof area.disableInteractive === 'function') {
+            area.disableInteractive();
         }
     });
 }

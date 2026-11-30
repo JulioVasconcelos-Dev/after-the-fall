@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT } = require('../helpers/sandbox');
 
-const VERSAO = '20261129g';
+const VERSAO = '20261129h';
 
 function read(relativePath) {
     return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
@@ -82,7 +82,7 @@ test('PWA: service worker e network-first e limpa versoes antigas', () => {
     assert.match(source, /self\.addEventListener\('fetch'/);
     assert.match(source, /self\.skipWaiting\(\)/);
     assert.match(source, /self\.clients\.claim\(\)/);
-    assert.match(source, /const VERSAO_CACHE = 'atf-v20261129g'/);
+    assert.match(source, /const VERSAO_CACHE = 'atf-v20261129h'/);
     assert.match(source, /caches\.delete\(chave\)/);
     assert.match(source, /cache\.put\(requisicao, resposta\.clone\(\)\)/);
     assert.match(source, /cache\.match\(requisicao\)/);
@@ -109,5 +109,5 @@ test('PWA: versao de cache atualizada sem alterar historico do README', () => {
         const html = read(arquivo);
         assert.doesNotMatch(html, /v=20261129f/, arquivo);
     });
-    assert.match(read('README.txt'), /\?v=20261129g/);
+    assert.match(read('README.txt'), /\?v=20261129h/);
 });

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { createGameSandbox } = require('../helpers/gameSandbox');
 const { createFakeScene } = require('../helpers/fakePhaser');
 
-function setup() {
+function setup(mobile = false) {
     const sandbox = createGameSandbox();
     sandbox.setMany({
         inventory: [],
@@ -13,6 +13,7 @@ function setup() {
         souls: 0
     });
     sandbox.run('setTimeout = () => 0; clearTimeout = () => {};');
+    sandbox.set('MobileSupport', { detectar: () => mobile });
     const scene = createFakeScene();
     scene.sys.settings = { key: 'CenaJogo' };
     sandbox.set('__scene', scene);
@@ -122,4 +123,100 @@ test('Pause: esc com configuracao aberta volta ao menu principal', () => {
     assert.equal(sandbox.evaluate('gamePaused'), true);
     assert.equal(sandbox.evaluate('pauseMenu._configOpen'), false);
     assert.equal(sandbox.evaluate('pauseMenu.visible'), true);
+});
+
+function capturarElementos(scene) {
+    const areas = [];
+    const textos = [];
+    const criarRetangulo = scene.add.rectangle.bind(scene.add);
+    const criarTexto = scene.add.text.bind(scene.add);
+
+    scene.add.rectangle = (...args) => {
+        const area = criarRetangulo(...args);
+        area.__args = args;
+        area.__handlers = {};
+        area.on = (evento, callback) => {
+            area.__handlers[evento] = callback;
+            return area;
+        };
+        areas.push(area);
+        return area;
+    };
+    scene.add.text = (x, y, conteudo, estilo) => {
+        const texto = criarTexto(x, y, conteudo, estilo);
+        texto.__conteudo = conteudo;
+        texto.__estilo = estilo;
+        textos.push(texto);
+        return texto;
+    };
+
+    return { areas, textos };
+}
+
+test('Pause mobile: opcoes ganham areas de toque grandes e fonte maior', () => {
+    const { sandbox, scene } = setup(true);
+    const elementos = capturarElementos(scene);
+
+    sandbox.run('createPauseMenu(__scene)');
+    const menu = sandbox.get('pauseMenu');
+
+    assert.equal(menu._mobile, true);
+    assert.equal(menu._largura, 420);
+    assert.equal(menu._opcaoHits.length, 3);
+    menu._opcaoHits.forEach((area) => {
+        assert.ok(area.__args[2] >= 380, 'area de toque deve ser larga');
+        assert.ok(area.__args[3] >= 50, 'area de toque deve ter altura confortavel');
+    });
+
+    const textosOpcao = elementos.textos.filter((texto) =>
+        /^(CONTINUAR|CONFIGURAÇÕES|MENU PRINCIPAL)$/.test(texto.__conteudo));
+    assert.equal(textosOpcao.length, 3);
+    textosOpcao.forEach((texto) => {
+        assert.ok(parseInt(texto.__estilo.fontSize, 10) >= 20);
+    });
+});
+
+test('Pause mobile: toque em CONTINUAR fecha a pausa', () => {
+    const { sandbox, scene } = setup(true);
+    capturarElementos(scene);
+
+    sandbox.run('createPauseMenu(__scene); openPauseMenu()');
+    assert.equal(sandbox.evaluate('gamePaused'), true);
+
+    const continuar = sandbox.get('pauseMenu')._opcaoHits[0];
+    assert.equal(typeof continuar.__handlers.pointerdown, 'function');
+    continuar.__handlers.pointerdown();
+
+    assert.equal(sandbox.evaluate('gamePaused'), false);
+    assert.equal(scene.physics.paused, false);
+});
+
+test('Pause mobile: configuracao tem X, VOLTAR sem ESC e alvos grandes', () => {
+    const { sandbox, scene } = setup(true);
+    const elementos = capturarElementos(scene);
+
+    sandbox.run('createPauseMenu(__scene); openPauseMenu(); openPauseConfig(__scene)');
+    const menu = sandbox.get('pauseMenu');
+
+    assert.ok(elementos.areas.some((area) => area.__args[3] >= 40), 'toggles e sliders precisam de alvos maiores');
+    assert.ok(elementos.areas.some((area) => area.__args[2] >= 250 && area.__args[3] >= 50), 'VOLTAR precisa de area grande');
+    assert.ok(elementos.textos.some((texto) => texto.__conteudo === 'X'));
+    assert.ok(elementos.textos.some((texto) => texto.__conteudo === 'VOLTAR'));
+    assert.ok(!elementos.textos.some((texto) => texto.__conteudo === 'VOLTAR [ESC]'));
+    assert.ok(menu._opcaoHits.every((area) => area.interactive === false));
+
+    sandbox.run('closePauseConfig()');
+    assert.ok(menu._opcaoHits.every((area) => area.interactive === true));
+});
+
+test('Pause desktop: painel e areas mantêm o tamanho original', () => {
+    const { sandbox, scene } = setup(false);
+    capturarElementos(scene);
+
+    sandbox.run('createPauseMenu(__scene)');
+    const menu = sandbox.get('pauseMenu');
+
+    assert.equal(menu._mobile, false);
+    assert.equal(menu._largura, 300);
+    assert.ok(menu._opcaoHits.every((area) => area.__args[3] === 34));
 });
