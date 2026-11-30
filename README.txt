@@ -1,4 +1,10 @@
 [30/11]
+    (23:50) Botao de correr (mobile) reposicionado para o centro entre ◀ e ▶, logo acima deles
+        -> Antes ficava no canto esquerdo alinhado com USAR (direita), fora do alcance natural do polegar
+        -> Agora centralizado horizontalmente entre os botoes de movimento, logo acima: mao esquerda controla mover + correr sem esticar
+        -> Cache do GitHub Pages versionado para ?v=20261130b
+        -> Suite completa: 548 testes passando
+
     (10:45) Implementado botao de corrida toggle e contagem de itens nos botoes 1/2/3 (mobile)
         -> Botao "CORRER" acima dos botoes de andar funciona como toggle: clica uma vez = sempre corre (Shift pressionado), clica de novo = anda normal
         -> Respeita stamina: drena ao correr, regenera ao parar; desliga automatico se esconder controles ou trocar de cena

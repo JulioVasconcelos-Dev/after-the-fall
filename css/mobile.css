@@ -89,10 +89,10 @@ body.atf-mobile {
     opacity: 1;
 }
 
-/* Botão de correr (toggle) — fica no lado esquerdo, na mesma linha do botão USAR (interagir), acima dos botões de andar */
+/* Botão de correr (toggle) — fica centralizado entre ◀ e ▶, logo acima deles, ao alcance do polegar esquerdo */
 .atf-corrida {
-    left: var(--atf-margem);
-    bottom: var(--atf-linha4);
+    left: calc(var(--atf-margem) + var(--atf-movimento) / 2 + var(--atf-gap-movimento) / 2 - var(--atf-movimento) / 2);
+    bottom: calc(var(--atf-base) + var(--atf-elevacao-movimento) + var(--atf-movimento) + var(--atf-gap));
     width: var(--atf-movimento);
     height: var(--atf-correr-altura);
     font-size: clamp(7px, 1.2vw, 10px);
