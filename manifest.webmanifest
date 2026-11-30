@@ -3,7 +3,7 @@
   "name": "After The Fall",
   "short_name": "After The Fall",
   "description": "Jogo 2D pos-apocaliptico de plataforma inspirado no Apocalipse biblico.",
-  "start_url": "./index.html",
+  "start_url": "./index.html?v=20261129j",
   "scope": "./",
   "display": "standalone",
   "orientation": "landscape",

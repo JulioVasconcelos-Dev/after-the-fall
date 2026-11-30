@@ -1,4 +1,12 @@
 [29/11]
+    (21:51) Corrigida atualizacao dos controles no PWA instalado
+        -> Causa: index.html e manifest.webmanifest eram servidos sem query, e o GitHub Pages responde com max-age=600; o PWA podia abrir a versao antiga
+        -> start_url do manifesto agora usa ?v=20261129j, igual ao resto dos arquivos
+        -> Service worker usa fetch com cache: 'reload' para ignorar o cache HTTP do GitHub Pages; o cache interno continua apenas para offline
+        -> Todas as paginas forcam registration.update(), detectam updatefound e recarregam quando o novo service worker assume
+        -> Cache do GitHub Pages versionado para ?v=20261129j
+        -> Novos testes de start_url versionado, update do service worker e fetch sem cache HTTP
+
     (21:42) Layout dos controles mobile reorganizado
         -> ATACAR agora e grande, redondo e fica a esquerda de ESQ, um pouco acima
         -> ESQ foi movido para cima de DEF; PULAR ocupa o antigo lugar de USAR e ficou maior

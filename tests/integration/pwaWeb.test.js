@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT } = require('../helpers/sandbox');
 
-const VERSAO = '20261129i';
+const VERSAO = '20261129j';
 
 function read(relativePath) {
     return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
@@ -38,7 +38,7 @@ test('PWA: manifesto declara instalacao em modo standalone', () => {
     assert.equal(manifesto.name, 'After The Fall');
     assert.equal(manifesto.short_name, 'After The Fall');
     assert.equal(manifesto.display, 'standalone');
-    assert.equal(manifesto.start_url, './index.html');
+    assert.equal(manifesto.start_url, `./index.html?v=${VERSAO}`);
     assert.equal(manifesto.scope, './');
     assert.equal(manifesto.theme_color, '#0b0d11');
 });
@@ -71,6 +71,11 @@ test('PWA: paginas registram manifesto, tema, icone iOS e service worker', () =>
         assert.match(html, /<meta name="apple-mobile-web-app-title" content="After The Fall">/, arquivo);
         assert.match(html, new RegExp(`<link rel="apple-touch-icon" href="${prefixo.replace('.', '\\.')}assets/icons/icon-180\\.png">`), arquivo);
         assert.match(html, new RegExp(`navigator\\.serviceWorker\\.register\\('${prefixo.replace('.', '\\.')}sw\\.js'\\)`), arquivo);
+        assert.match(html, /registro\.update\(\)\.catch\(function \(\) \{\}\)/, arquivo);
+        assert.match(html, /registro\.addEventListener\('updatefound'/, arquivo);
+        assert.match(html, /navigator\.serviceWorker\.addEventListener\('controllerchange'/, arquivo);
+        assert.match(html, /atf_sw_update/, arquivo);
+        assert.match(html, /location\.reload\(\)/, arquivo);
     });
 });
 
@@ -82,12 +87,13 @@ test('PWA: service worker e network-first e limpa versoes antigas', () => {
     assert.match(source, /self\.addEventListener\('fetch'/);
     assert.match(source, /self\.skipWaiting\(\)/);
     assert.match(source, /self\.clients\.claim\(\)/);
-    assert.match(source, /const VERSAO_CACHE = 'atf-v20261129i'/);
+    assert.match(source, /const VERSAO_CACHE = 'atf-v20261129j'/);
+    assert.match(source, /fetch\(requisicao, \{ cache: 'reload' \}\)/);
     assert.match(source, /caches\.delete\(chave\)/);
     assert.match(source, /cache\.put\(requisicao, resposta\.clone\(\)\)/);
     assert.match(source, /cache\.match\(requisicao\)/);
 
-    const indiceRede = source.indexOf('await fetch(requisicao)');
+    const indiceRede = source.indexOf("await fetch(requisicao, { cache: 'reload' })");
     const indiceCache = source.indexOf('await cache.match(requisicao)');
     assert.ok(indiceRede >= 0 && indiceCache > indiceRede, 'rede deve ser tentada antes do cache');
     assert.doesNotMatch(source, /self\.addEventListener\('install'[\s\S]{0,200}caches\.open/, 'install nao deve_precarregar assets versionados');
@@ -109,5 +115,5 @@ test('PWA: versao de cache atualizada sem alterar historico do README', () => {
         const html = read(arquivo);
         assert.doesNotMatch(html, /v=20261129f/, arquivo);
     });
-    assert.match(read('README.txt'), /\?v=20261129i/);
+    assert.match(read('README.txt'), /\?v=20261129j/);
 });

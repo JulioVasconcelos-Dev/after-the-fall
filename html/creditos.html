@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="manifest" href="../manifest.webmanifest?v=20261129i">
+    <link rel="manifest" href="../manifest.webmanifest?v=20261129j">
     <meta name="theme-color" content="#0b0d11">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +13,29 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('../sw.js').catch(function () {});
+                let recarregouAposAtualizacao = false;
+                navigator.serviceWorker.addEventListener('controllerchange', function () {
+                    if (recarregouAposAtualizacao) return;
+                    recarregouAposAtualizacao = true;
+                    try {
+                        if (sessionStorage.getItem('atf_sw_update') === '1') {
+                            sessionStorage.removeItem('atf_sw_update');
+                            location.reload();
+                        }
+                    } catch (erro) {}
+                });
+                navigator.serviceWorker.register('../sw.js').then(function (registro) {
+                    registro.update().catch(function () {});
+                    registro.addEventListener('updatefound', function () {
+                        const instalando = registro.installing;
+                        if (!instalando) return;
+                        instalando.addEventListener('statechange', function () {
+                            if (instalando.state === 'installed' && navigator.serviceWorker.controller) {
+                                try { sessionStorage.setItem('atf_sw_update', '1'); } catch (erro) {}
+                            }
+                        });
+                    });
+                }).catch(function () {});
             });
         }
     </script>
@@ -276,7 +298,7 @@
     </div>
 
     <div class="botao-voltar">
-        <a href="Pg_inicial.html?v=20261129i" class="estilo-botao-voltar">&larr; Voltar</a>
+        <a href="Pg_inicial.html?v=20261129j" class="estilo-botao-voltar">&larr; Voltar</a>
     </div>
 
     <script>
@@ -330,7 +352,7 @@
         });
     </script>
 
-    <script src="../js/systems/SettingsManager.js?v=20261129i"></script>
+    <script src="../js/systems/SettingsManager.js?v=20261129j"></script>
     <script>try { SettingsManager.applyAll(); } catch (e) {}</script>
 </body>
 </html>

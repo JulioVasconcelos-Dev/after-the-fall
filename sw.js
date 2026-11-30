@@ -2,7 +2,7 @@
 
 // Service worker apenas para instalação PWA e uso offline.
 // Network-first: o conteúdo publicado com ?v=... sempre vence o cache.
-const VERSAO_CACHE = 'atf-v20261129i';
+const VERSAO_CACHE = 'atf-v20261129j';
 const PREFIXO_CACHE = 'atf-';
 
 self.addEventListener('install', (evento) => {
@@ -32,7 +32,9 @@ self.addEventListener('fetch', (evento) => {
     evento.respondWith((async () => {
         const cache = await caches.open(VERSAO_CACHE);
         try {
-            const resposta = await fetch(requisicao);
+            // GitHub Pages responde com max-age=600 até para URLs versionados.
+            // "reload" ignora esse cache HTTP; o cache interno continua só para offline.
+            const resposta = await fetch(requisicao, { cache: 'reload' });
             if (resposta.ok && resposta.type === 'basic') {
                 cache.put(requisicao, resposta.clone()).catch(() => {});
             }
