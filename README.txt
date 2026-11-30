@@ -7,6 +7,14 @@
         -> Espada sempre mostra 1 (permanente); agua benta max 5; cruz max 3
         -> Testes mobile atualizados para o novo comportamento; suite completa: 548 testes passando
 
+    (12:30) Corrigido nuvens nao aparecendo e tela preta no mundo exterior
+        -> Nuvens em main.js (CenaJogo) movidas de depth -60 para -5 (acima dos fundos em -50 e -10)
+        -> CasaScene e CorredorScene ja tinham nuvens em depth -5
+        -> LightingSystem: overlay de escuridao so renderiza quando ha luzes ativas (ataque, defesa, cruz, pulo duplo)
+        -> Player parado = sem overlay preto; resolve tela preta no Samsung Internet e GPUs mobile com ERASE falhando
+        -> Try-catch em rt.clear/fill/erase/_updateGlows desliga iluminação graciosamente em erro
+        -> Suite completa: 548 testes passando
+
 [29/11]
     (23:40) Corrigido o Electron apos a versao o
         -> Causa: o service worker da PWA registrava tambem em file:// e interceptava a navegacao do Electron, causando ERR_FAILED e tela branca

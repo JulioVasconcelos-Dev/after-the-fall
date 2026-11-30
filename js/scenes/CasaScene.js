@@ -62,7 +62,7 @@ class CasaScene extends Phaser.Scene {
 
         if (this.textures.exists("nuvens")) {
             this.nuvens = this.add.tileSprite(0, 0, W, H, "nuvens");
-            this.nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-5);
+            this.nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-100);
             this.nuvens.setTileScale(CASA_NUVENS_ESCALA, CASA_NUVENS_ESCALA).setTint(CASA_NUVENS_TINT);
         }
 

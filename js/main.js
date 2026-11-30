@@ -1825,7 +1825,7 @@ function create() {
     });
 
     nuvens = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "nuvens");
-    nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-5);
+    nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-100);
     nuvens.setTileScale(nuvensEscala, nuvensEscala).setTint(0xaa8866);
 
     mapaFundo = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "mapa_fundo");
