@@ -97,84 +97,77 @@ test('Mobile: initInput cria botoes e marca o body', () => {
 
     const container = noBody(sandbox, 'controles-mobile');
     assert.ok(container, 'container de controles deve existir');
-    assert.equal(container.children.filter((filho) => filho.dataset.acao).length, 12);
-    assert.equal(container.children.length, 13);
+    assert.equal(container.children.filter((filho) => filho.dataset.acao).length, 13);
+    assert.equal(container.children.length, 14); // 13 botoes + etiqueta item
     assert.equal(noBody(sandbox, 'atf-orientacao') !== null, true);
     assert.ok(noBody(sandbox, 'atf-item-atual'));
 
     const acoes = container.children.filter((filho) => filho.dataset.acao).map((botao) => botao.dataset.acao);
-    ['esquerda', 'direita', 'pulo', 'ataque', 'interagir', 'esquiva', 'defesa', 'inventario',
+    ['corrida', 'esquerda', 'direita', 'pulo', 'ataque', 'interagir', 'esquiva', 'defesa', 'inventario',
         'espada', 'aguaBenta', 'cruz', 'pausa'].forEach((acao) => {
         assert.ok(acoes.includes(acao), `botao ${acao} deve existir`);
     });
-    ['subir', 'descer', 'corrida'].forEach((acao) => {
+    ['subir', 'descer'].forEach((acao) => {
         assert.equal(acoes.includes(acao), false, `botao ${acao} nao deve existir`);
     });
 
     const pausa = container.children.find((botao) => botao.dataset.acao === 'pausa');
     assert.equal(pausa.textContent, 'X');
+    const correr = container.children.find((botao) => botao.dataset.acao === 'corrida');
+    assert.equal(correr.textContent, 'CORRER');
 });
 
-test('Mobile: dois toques rapidos no botao de andar ativam a corrida', () => {
+test('Mobile: botao de corrida toggle ativa/desativa corrida', () => {
     const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
     sandbox.evaluate('MobileSupport.initInput()');
 
-    tocar(sandbox, 'esquerda', 2);
+    const container = noBody(sandbox, 'controles-mobile');
+    const botaoCorrida = container.children.find((botao) => botao.dataset.acao === 'corrida');
+
+    // Primeira ativação (apenas pointerdown dispara o toggle)
+    botaoCorrida._listeners.pointerdown[0]({ preventDefault() {} });
 
     assert.equal(sandbox.evaluate('MobileSupport._estado.corridaAtiva'), true);
-    const shift = eventos.filter((evento) => evento.keyCode === 16);
-    assert.deepEqual(shift.map((evento) => evento.type), ['keydown']);
-});
+    const shiftDown = eventos.filter((evento) => evento.keyCode === 16 && evento.type === 'keydown');
+    assert.equal(shiftDown.length, 1);
 
-test('Mobile: dois toques rapidos em direita tambem ativam a corrida', () => {
-    const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
-    sandbox.evaluate('MobileSupport.initInput()');
-
-    tocar(sandbox, 'direita', 2);
-
-    assert.equal(sandbox.evaluate('MobileSupport._estado.corridaAtiva'), true);
-    assert.equal(eventos.some((evento) => evento.keyCode === 16 && evento.type === 'keydown'), true);
-});
-
-test('Mobile: novo duplo toque desliga a corrida', () => {
-    const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
-    sandbox.evaluate('MobileSupport.initInput()');
-
-    tocar(sandbox, 'esquerda', 2);
-    tocar(sandbox, 'esquerda', 2);
+    // Segunda ativação (desliga)
+    botaoCorrida._listeners.pointerdown[0]({ preventDefault() {} });
 
     assert.equal(sandbox.evaluate('MobileSupport._estado.corridaAtiva'), false);
-    assert.deepEqual(
-        eventos.filter((evento) => evento.keyCode === 16).map((evento) => evento.type),
-        ['keydown', 'keyup']
-    );
+    const shiftUp = eventos.filter((evento) => evento.keyCode === 16 && evento.type === 'keyup');
+    assert.equal(shiftUp.length, 1);
 });
 
-test('Mobile: um unico toque ou toque espacado nao ativa a corrida', () => {
+test('Mobile: toque em botoes de andar nao altera corrida', () => {
     const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
     sandbox.evaluate('MobileSupport.initInput()');
 
-    tocar(sandbox, 'esquerda');
-    sandbox.evaluate('MobileSupport._estado.ultimoToqueMovimento = { acao: "esquerda", tempo: Date.now() - 5000 }');
-    tocar(sandbox, 'esquerda');
+    tocar(sandbox, 'esquerda', 2);
+    tocar(sandbox, 'direita', 2);
 
     assert.equal(sandbox.evaluate('MobileSupport._estado.corridaAtiva'), false);
     assert.equal(eventos.some((evento) => evento.keyCode === 16), false);
 });
 
-test('Mobile: esconder controles libera a corrida ativa', () => {
+test('Mobile: esconder controles desliga corrida ativa', () => {
     const { sandbox, eventos } = criarSandboxMobile({ search: '?mobile=1' });
     sandbox.evaluate('MobileSupport.initInput()');
 
-    tocar(sandbox, 'esquerda', 2);
+    const container = noBody(sandbox, 'controles-mobile');
+    const botaoCorrida = container.children.find((botao) => botao.dataset.acao === 'corrida');
+
+    // Ativa corrida (apenas pointerdown dispara o toggle)
+    botaoCorrida._listeners.pointerdown[0]({ preventDefault() {} });
+    assert.equal(sandbox.evaluate('MobileSupport._estado.corridaAtiva'), true);
+
+    // Esconde controles
     sandbox.evaluate('MobileSupport.setVisivel(false)');
 
     assert.equal(sandbox.evaluate('MobileSupport._estado.corridaAtiva'), false);
     assert.equal(sandbox.evaluate('Boolean(MobileSupport._estado.pressionadas.corrida)'), false);
-    assert.deepEqual(
-        eventos.filter((evento) => evento.keyCode === 16).map((evento) => evento.type),
-        ['keydown', 'keyup']
-    );
+    const shiftUp = eventos.filter((evento) => evento.keyCode === 16 && evento.type === 'keyup');
+    assert.equal(shiftUp.length, 1);
 });
 
 test('Mobile: sessionStorage preserva ?mobile=1 na sessao', () => {

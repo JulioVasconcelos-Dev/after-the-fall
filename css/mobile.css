@@ -1,6 +1,6 @@
 /* =========================================================
    CONTROLES TOUCH — ativados somente quando MobileSupport detecta celular
-   Layout: ◀ ▶ à esquerda, ações na lateral direita, itens 1/2/3 na faixa inferior central.
+   Layout: CORRER (toggle) acima de ◀ ▶ à esquerda, ações na lateral direita, itens 1/2/3 na faixa inferior central.
    ========================================================= */
 
 body.atf-mobile {
@@ -22,6 +22,7 @@ body.atf-mobile {
     --atf-gap-item: clamp(12px, 3vw, 20px);
     --atf-elevacao-movimento: clamp(10px, 2vh, 22px);
     --atf-elevacao-ataque: clamp(6px, 1.5vh, 14px);
+    --atf-correr-altura: clamp(28px, 4.5vw, 36px);
     --atf-coluna2: calc(var(--atf-tamanho) + var(--atf-gap));
     --atf-coluna3: calc(var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-gap) + var(--atf-gap));
     --atf-coluna4: calc(var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-tamanho) + var(--atf-gap) + var(--atf-gap) + var(--atf-gap));
@@ -81,11 +82,25 @@ body.atf-mobile {
     opacity: 1;
 }
 
-/* Feedback visual da corrida nos botões de andar */
+/* Feedback visual da corrida nos botões de andar e no botão de correr */
 .atf-botao.atf-corrida-ativa {
     border-color: rgba(200, 151, 51, 0.8);
     box-shadow: 0 0 12px rgba(200, 151, 51, 0.28);
     opacity: 1;
+}
+
+/* Botão de correr (toggle) — fica acima dos botões de andar, centralizado */
+.atf-corrida {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--atf-base) + var(--atf-movimento) + var(--atf-elevacao-movimento) + var(--atf-gap) + var(--atf-correr-altura));
+    width: calc(var(--atf-movimento) * 2 + var(--atf-gap-movimento));
+    height: var(--atf-correr-altura);
+    font-size: clamp(8px, 1.4vw, 11px);
+    border-radius: 6px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    opacity: 0.85;
 }
 
 /* Esquerda: apenas ◀ e ▶, com alvos maiores e bem separados */
@@ -180,6 +195,23 @@ body.atf-mobile {
     opacity: 0.9;
 }
 
+/* Contagem de itens nos botões 1/2/3 */
+.atf-contagem-item {
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: "Courier New", monospace;
+    font-size: clamp(7px, 1.2vw, 10px);
+    font-weight: bold;
+    color: #c89733;
+    text-shadow: 0 0 2px #000, 0 0 4px #000;
+    white-space: nowrap;
+    pointer-events: none;
+    line-height: 1;
+    opacity: 0.95;
+}
+
 /* Topo: utilitários pequenos */
 .atf-pausa      { left: var(--atf-margem); top: var(--atf-topo); }
 .atf-inventario { right: calc(var(--atf-margem) + var(--atf-secundario) + var(--atf-gap)); top: var(--atf-topo); }
@@ -243,6 +275,7 @@ body.atf-mobile .config-titulo {
         --atf-gap-item: clamp(8px, 2.4vw, 14px);
         --atf-elevacao-movimento: clamp(8px, 2vh, 14px);
         --atf-elevacao-ataque: clamp(4px, 1.2vh, 10px);
+        --atf-correr-altura: clamp(24px, 4vw, 30px);
         --atf-base: calc(4px + env(safe-area-inset-bottom, 0px));
     }
 }

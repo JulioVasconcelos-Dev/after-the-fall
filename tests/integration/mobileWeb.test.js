@@ -60,11 +60,12 @@ test('Mobile: aviso de paisagem fica abaixo do HUD e dos controles', () => {
     assert.match(css, /#controles-mobile\s*\{[^}]*z-index:\s*10000/);
 });
 
-test('Mobile: layout remove setas verticais e botao de correr', () => {
+test('Mobile: layout remove setas verticais e adiciona botao de correr toggle', () => {
     const source = read('css/mobile.css');
     assert.doesNotMatch(source, /\.atf-subir/);
     assert.doesNotMatch(source, /\.atf-descer/);
-    assert.doesNotMatch(source, /\.atf-corrida\s*\{/);
+    assert.match(source, /\.atf-corrida\s*\{/);
+    assert.match(source, /--atf-correr-altura:/);
 });
 
 test('Mobile: botoes de andar sao maiores e mais espacados', () => {

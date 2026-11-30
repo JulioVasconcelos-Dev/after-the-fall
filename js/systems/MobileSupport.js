@@ -23,9 +23,6 @@ const TECLAS_MOBILE = Object.freeze({
     pausa:      { key: 'Escape',  code: 'Escape',    keyCode: 27 }
 });
 
-// Dois toques no mesmo botão de andar, dentro desta janela, ligam/desligam a corrida.
-const LIMIAR_DUPTOQUE_CORRIDA_MS = 320;
-
 const CENAS_COM_CONTROLES_MOBILE = new Set([
     "CasaScene",
     "CorredorScene",
@@ -41,11 +38,19 @@ const ITENS_MOVEIS = Object.freeze({
     cruz: 'cruz'
 });
 
-// Movimento: só esquerda/direita. Corrida é gesto, não botão.
+// Mapeamento de ação do botão para chave do inventário (para mostrar contagem)
+const ITEM_KEY_POR_ACAO = Object.freeze({
+    espada: 'espada',
+    aguaBenta: 'agua_benta',
+    cruz: 'cruz'
+});
+
+// Movimento: esquerda/direita + botão de corrida (toggle) acima deles.
 // Ações ficam à direita; itens ocupam a faixa inferior central.
 const BOTOES_MOBILE = [
-    { acao: "esquerda",   rotulo: "◀",    classe: "atf-esquerda",   movimento: true },
-    { acao: "direita",    rotulo: "▶",    classe: "atf-direita",    movimento: true },
+    { acao: "corrida",    rotulo: "CORRER", classe: "atf-corrida",    secundario: true },
+    { acao: "esquerda",   rotulo: "◀",      classe: "atf-esquerda",   movimento: true },
+    { acao: "direita",    rotulo: "▶",      classe: "atf-direita",    movimento: true },
     { acao: "pulo",       rotulo: "PULAR",  classe: "atf-pulo" },
     { acao: "ataque",     rotulo: "ATACAR", classe: "atf-ataque" },
     { acao: "interagir",  rotulo: "USAR",   classe: "atf-interagir" },
@@ -67,9 +72,9 @@ const MobileSupport = {
         pressionadas: {},
         botoesPorAcao: {},
         corridaAtiva: false,
-        ultimoToqueMovimento: null,
         itemAtual: null,
-        etiquetaItemAtual: null
+        etiquetaItemAtual: null,
+        contagemLabels: {}
     },
 
     _modoForcado() {
@@ -195,24 +200,23 @@ const MobileSupport = {
                 else botao.classList.remove("atf-corrida-ativa");
             });
         });
+        // Atualiza visual do botão de corrida
+        (this._estado.botoesPorAcao.corrida || []).forEach((botao) => {
+            if (!botao || !botao.classList) return;
+            if (ativa) botao.classList.add("atf-corrida-ativa");
+            else botao.classList.remove("atf-corrida-ativa");
+        });
     },
 
     _alternarCorrida() {
-        if (this._estado.corridaAtiva) this.soltar("corrida");
-        else this.pressionar("corrida");
-
-        this._estado.corridaAtiva = !this._estado.corridaAtiva;
+        if (this._estado.corridaAtiva) {
+            this.soltar("corrida");
+            this._estado.corridaAtiva = false;
+        } else {
+            this.pressionar("corrida");
+            this._estado.corridaAtiva = true;
+        }
         this._marcarCorrida(this._estado.corridaAtiva);
-    },
-
-    _registrarToqueMovimento(acao) {
-        const agora = Date.now();
-        const anterior = this._estado.ultimoToqueMovimento;
-        const rapido = anterior && anterior.acao === acao &&
-            agora - anterior.tempo <= LIMIAR_DUPTOQUE_CORRIDA_MS;
-
-        this._estado.ultimoToqueMovimento = rapido ? null : { acao, tempo: agora };
-        if (rapido) this._alternarCorrida();
     },
 
     pressionar(acao) {
@@ -237,7 +241,6 @@ const MobileSupport = {
             this._estado.corridaAtiva = false;
             this._marcarCorrida(false);
         }
-        this._estado.ultimoToqueMovimento = null;
     },
 
     atualizarItemSelecionado(itemKey, nomeItem) {
@@ -259,6 +262,9 @@ const MobileSupport = {
         if (etiqueta) {
             etiqueta.textContent = nomeItem ? "NA MÃO: " + nomeItem.toUpperCase() : "";
         }
+
+        // Atualiza contagens quando o item selecionado muda (pode ter consumido/gastado)
+        this.atualizarContagensItens();
     },
 
     setVisivel(visivel) {
@@ -293,29 +299,57 @@ const MobileSupport = {
             botao.textContent = config.rotulo;
             botao.setAttribute("aria-label", config.acao);
 
-            const aoPressionar = (evento) => {
-                if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
-                this.pressionar(config.acao);
-                if (config.movimento) this._registrarToqueMovimento(config.acao);
-            };
-            const aoSoltar = (evento) => {
-                if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
-                this.soltar(config.acao);
-            };
+            if (config.acao === "corrida") {
+                // Botão de corrida: toggle ao clicar (pointerdown/touchstart)
+                const aoToggle = (evento) => {
+                    if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
+                    this._alternarCorrida();
+                };
+                const usarPointer = (typeof window !== "undefined" && !!window.PointerEvent);
+                const tiposToggle = usarPointer ? ["pointerdown"] : ["touchstart", "mousedown"];
+                tiposToggle.forEach((tipo) => botao.addEventListener(tipo, aoToggle));
+                botao.addEventListener("contextmenu", (evento) => {
+                    if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
+                });
+            } else {
+                // Botões normais: pressionar/soltar
+                const aoPressionar = (evento) => {
+                    if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
+                    this.pressionar(config.acao);
+                };
+                const aoSoltar = (evento) => {
+                    if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
+                    this.soltar(config.acao);
+                };
+                const usarPointer = (typeof window !== "undefined" && !!window.PointerEvent);
+                const tiposPressionar = usarPointer ? ["pointerdown"] : ["touchstart", "mousedown"];
+                const tiposSoltar = usarPointer
+                    ? ["pointerup", "pointercancel", "pointerleave", "pointerout"]
+                    : ["touchend", "touchcancel", "mouseup", "mouseleave"];
+                tiposPressionar.forEach((tipo) => botao.addEventListener(tipo, aoPressionar));
+                tiposSoltar.forEach((tipo) => botao.addEventListener(tipo, aoSoltar));
+                botao.addEventListener("contextmenu", (evento) => {
+                    if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
+                });
+            }
 
-            const usarPointer = (typeof window !== "undefined" && !!window.PointerEvent);
-            const tiposPressionar = usarPointer ? ["pointerdown"] : ["touchstart", "mousedown"];
-            const tiposSoltar = usarPointer
-                ? ["pointerup", "pointercancel", "pointerleave", "pointerout"]
-                : ["touchend", "touchcancel", "mouseup", "mouseleave"];
-            tiposPressionar.forEach((tipo) => botao.addEventListener(tipo, aoPressionar));
-            tiposSoltar.forEach((tipo) => botao.addEventListener(tipo, aoSoltar));
-            botao.addEventListener("contextmenu", (evento) => {
-                if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
-            });
             if (!this._estado.botoesPorAcao[config.acao]) this._estado.botoesPorAcao[config.acao] = [];
             this._estado.botoesPorAcao[config.acao].push(botao);
             container.appendChild(botao);
+        });
+
+        // Labels de contagem para botões de itens (1/2/3)
+        Object.keys(ITEM_KEY_POR_ACAO).forEach((acao) => {
+            const botoes = this._estado.botoesPorAcao[acao];
+            if (botoes && botoes[0]) {
+                const botao = botoes[0];
+                const label = document.createElement("span");
+                label.className = "atf-contagem-item";
+                label.dataset.acao = acao;
+                label.textContent = "";
+                botao.appendChild(label);
+                this._estado.contagemLabels[acao] = label;
+            }
         });
 
         const etiquetaItem = document.createElement("div");
@@ -326,8 +360,24 @@ const MobileSupport = {
         this._estado.etiquetaItemAtual = etiquetaItem;
         this.atualizarItemSelecionado("espada", "A Palavra de Deus");
 
+        // Atualiza contagens iniciais
+        this.atualizarContagensItens();
+
         document.body.appendChild(container);
         this.setVisivel(false);
+    },
+
+    // Atualiza a contagem exibida nos botões 1/2/3 baseada no InventarioManager
+    atualizarContagensItens() {
+        if (typeof InventarioManager === "undefined") return;
+        Object.entries(ITEM_KEY_POR_ACAO).forEach(([acao, itemKey]) => {
+            const label = this._estado.contagemLabels[acao];
+            if (!label) return;
+            const qtd = InventarioManager.quantidade(itemKey);
+            // Espada é permanente e sempre conta como 1
+            const exibir = (itemKey === 'espada') ? 1 : qtd;
+            label.textContent = exibir > 0 ? String(exibir) : "";
+        });
     },
 
     initInput() {

@@ -1,3 +1,12 @@
+[30/11]
+    (10:45) Implementado botao de corrida toggle e contagem de itens nos botoes 1/2/3 (mobile)
+        -> Botao "CORRER" acima dos botoes de andar funciona como toggle: clica uma vez = sempre corre (Shift pressionado), clica de novo = anda normal
+        -> Respeita stamina: drena ao correr, regenera ao parar; desliga automatico se esconder controles ou trocar de cena
+        -> Removido o double-tap nos botoes de andar para ativar corrida
+        -> Contagem de itens exibida nos botoes 1 (espada), 2 (agua benta), 3 (cruz) lida do InventarioManager
+        -> Espada sempre mostra 1 (permanente); agua benta max 5; cruz max 3
+        -> Testes mobile atualizados para o novo comportamento; suite completa: 548 testes passando
+
 [29/11]
     (23:40) Corrigido o Electron apos a versao o
         -> Causa: o service worker da PWA registrava tambem em file:// e interceptava a navegacao do Electron, causando ERR_FAILED e tela branca
