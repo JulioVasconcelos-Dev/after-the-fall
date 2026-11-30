@@ -186,12 +186,12 @@ test('GitHub Pages: assets locais sao versionados para vencer o cache', () => {
             assert.ok(locais.length > 0, `${arquivo} deve referenciar css/js locais`);
             locais.forEach((ref) => assert.match(ref, /\?v=/, `${arquivo}: ${ref} deve ter versao`));
         });
-    assert.match(read('html/jogo.html'), /v=20261129o/);
+    assert.match(read('html/jogo.html'), /v=20261130a/);
 });
 
 test('GitHub Pages: raiz redireciona para o menu', () => {
     assert.equal(exists('index.html'), true);
     const html = read('index.html');
-    assert.match(html, /html\/Pg_inicial\.html\?v=20261129o/);
+    assert.match(html, /html\/Pg_inicial\.html\?v=20261130a/);
     assert.match(html, /location\.replace/);
 });

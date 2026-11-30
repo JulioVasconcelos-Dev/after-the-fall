@@ -127,5 +127,5 @@ test('PWA: versao de cache atualizada sem alterar historico do README', () => {
         const html = read(arquivo);
         assert.doesNotMatch(html, /v=20261129f/, arquivo);
     });
-    assert.match(read('README.txt'), /\?v=20261129o/);
+    assert.match(read('README.txt'), /\?v=20261130a/);
 });

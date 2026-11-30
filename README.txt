@@ -15,6 +15,31 @@
         -> Try-catch em rt.clear/fill/erase/_updateGlows desliga iluminação graciosamente em erro
         -> Suite completa: 548 testes passando
 
+    (16:30) Correcao completa tela preta Samsung Internet (Canvas renderer)
+        -> Root cause: Phaser.AUTO cai em Canvas renderer no Samsung Internet; tileSprite/image + setTint() falha (render preto/invisivel)
+        -> isProblematicRenderer() detecta SamsungBrowser UA OU Phaser.CANVAS renderer
+        -> main.js: criarFundoTileSprite/criarFundoImagem/criarCenarioCidade - nao usam tint no Canvas/Samsung, fallback Graphics
+        -> CasaScene: apartamento_fundo com try-catch + fallback Graphics (interior com piso/paredes/janelas)
+        -> CorredorScene: corredor_fundo com try-catch + fallback Graphics (corredor com piso/paredes/luzes)
+        -> Nuvens/ceu: fallback gradiente mantido em todas cenas
+        -> Sem tint em nenhum background no renderizador problemático
+        -> Player, inimigos, UI continuam funcionando (sprites normais ok no Canvas)
+        -> Suite completa: 548 testes passando
+
+    (17:00) Deploy versao 20261130a para GitHub Pages (corrige cache Samsung Internet)
+        -> Atualizado manifest.webmanifest, sw.js e todos HTMLs para ?v=20261130a
+        -> Service worker atf-v20261130a limpa caches antigos
+        -> Testes de integracao atualizados para nova versao
+        -> Versao implantada contem todas correcoes Samsung Internet/Canvas renderer
+
+[29/11]
+        -> Nuvens em main.js (CenaJogo) movidas de depth -60 para -5 (acima dos fundos em -50 e -10)
+        -> CasaScene e CorredorScene ja tinham nuvens em depth -5
+        -> LightingSystem: overlay de escuridao so renderiza quando ha luzes ativas (ataque, defesa, cruz, pulo duplo)
+        -> Player parado = sem overlay preto; resolve tela preta no Samsung Internet e GPUs mobile com ERASE falhando
+        -> Try-catch em rt.clear/fill/erase/_updateGlows desliga iluminação graciosamente em erro
+        -> Suite completa: 548 testes passando
+
 [29/11]
     (23:40) Corrigido o Electron apos a versao o
         -> Causa: o service worker da PWA registrava tambem em file:// e interceptava a navegacao do Electron, causando ERR_FAILED e tela branca
