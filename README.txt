@@ -1,4 +1,11 @@
 [29/11]
+    (22:49) Corrigido o clique do menu de pausa no mobile
+        -> Causa: as areas invisiveis eram filhas de um container com scrollFactor 0, mas o hit test do Phaser usava o scrollFactor 1 das filhas
+        -> Depois de andar na fase, o toque no menu caia deslocado e nenhuma opcao respondia
+        -> Todas as areas de toque do pause e das configuracoes agora usam scrollFactor 0
+        -> Cache do GitHub Pages versionado para ?v=20261129l
+        -> Novo teste de hit test com camera deslocada; suíte completa: 538 testes passando
+
     (22:34) Ajuste dos controles, cores e cutscene final no mobile
         -> ATACAR foi para a direita; coluna vertical passou a ser PULAR, DEF, ESQ e USAR; botoes 1/2/3 ganharam mais espacamento
         -> Tela preta ao entrar no mundo: lighting com ERASE e blur da camera desligados no mobile e no renderer Canvas

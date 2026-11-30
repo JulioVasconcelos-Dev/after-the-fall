@@ -4009,8 +4009,11 @@ function pauseMenuUsaToque() {
 
 // Area invisível de toque: o texto sozinho tem hitbox pequena demais no celular.
 function criarAreaCliquePause(scene, x, y, largura, altura, aoClicar, aoEntrar, aoSair) {
+    // Phaser aplica o scroll da câmera no hit test dos filhos do container.
+    // Sem scrollFactor 0 aqui, os botões ficam deslocados quando a câmera anda.
     const area = scene.add.rectangle(x, y, largura, altura, 0xc89733, 0.001)
-        .setInteractive({ useHandCursor: true });
+        .setInteractive({ useHandCursor: true })
+        .setScrollFactor(0);
     if (aoEntrar) area.on("pointerover", aoEntrar);
     if (aoSair) area.on("pointerout", aoSair);
     if (aoClicar) area.on("pointerdown", aoClicar);

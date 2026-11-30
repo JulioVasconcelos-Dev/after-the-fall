@@ -184,6 +184,8 @@ test('Pause mobile: opcoes ganham areas de toque grandes e fonte maior', () => {
     menu._opcaoHits.forEach((area) => {
         assert.ok(area.__args[2] >= 380, 'area de toque deve ser larga');
         assert.ok(area.__args[3] >= 50, 'area de toque deve ter altura confortavel');
+        assert.equal(area.scrollFactorX, 0, 'hit test nao pode seguir o scroll da camera');
+        assert.equal(area.scrollFactorY, 0, 'hit test nao pode seguir o scroll da camera');
     });
 
     const textosOpcao = elementos.textos.filter((texto) =>
@@ -192,6 +194,34 @@ test('Pause mobile: opcoes ganham areas de toque grandes e fonte maior', () => {
     textosOpcao.forEach((texto) => {
         assert.ok(parseInt(texto.__estilo.fontSize, 10) >= 20);
     });
+});
+
+// Reproduz o calculo de hit test do Phaser para um objeto dentro de container.
+function areaAtingeToqueComScroll(menu, area, scrollX, scrollY) {
+    const ponteiroX = menu.x + area.x;
+    const ponteiroY = menu.y + area.y;
+    const mundoX = ponteiroX + scrollX;
+    const mundoY = ponteiroY + scrollY;
+    const localX = mundoX + (scrollX * area.scrollFactorX) - scrollX - menu.x - area.x;
+    const localY = mundoY + (scrollY * area.scrollFactorY) - scrollY - menu.y - area.y;
+
+    return Math.abs(localX) <= area.__args[2] / 2 &&
+        Math.abs(localY) <= area.__args[3] / 2;
+}
+
+test('Pause mobile: toque continua funcionando com a camera deslocada', () => {
+    const { sandbox, scene } = setup(true);
+    capturarElementos(scene);
+
+    sandbox.run('createPauseMenu(__scene); openPauseMenu()');
+    const menu = sandbox.get('pauseMenu');
+    const continuar = menu._opcaoHits[0];
+
+    assert.equal(areaAtingeToqueComScroll(menu, continuar, 900, 320), true);
+
+    continuar.scrollFactorX = 1;
+    continuar.scrollFactorY = 1;
+    assert.equal(areaAtingeToqueComScroll(menu, continuar, 900, 320), false);
 });
 
 test('Pause mobile: toque em CONTINUAR fecha a pausa', () => {
@@ -222,6 +252,10 @@ test('Pause mobile: configuracao tem X, VOLTAR sem ESC e alvos grandes', () => {
     assert.ok(elementos.textos.some((texto) => texto.__conteudo === 'VOLTAR'));
     assert.ok(!elementos.textos.some((texto) => texto.__conteudo === 'VOLTAR [ESC]'));
     assert.ok(menu._opcaoHits.every((area) => area.interactive === false));
+    elementos.areas.forEach((area) => {
+        assert.equal(area.scrollFactorX, 0, 'configuracao tambem ignora o scroll da camera');
+        assert.equal(area.scrollFactorY, 0, 'configuracao tambem ignora o scroll da camera');
+    });
 
     sandbox.run('closePauseConfig()');
     assert.ok(menu._opcaoHits.every((area) => area.interactive === true));

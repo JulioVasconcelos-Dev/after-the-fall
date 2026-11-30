@@ -233,7 +233,9 @@ function createFakeSprite(overrides = {}) {
             this.interactive = false;
             return this;
         },
-        setScrollFactor() {
+        setScrollFactor(x, y) {
+            this.scrollFactorX = x === undefined ? 0 : x;
+            this.scrollFactorY = y === undefined ? this.scrollFactorX : y;
             return this;
         },
         setTexture() {
