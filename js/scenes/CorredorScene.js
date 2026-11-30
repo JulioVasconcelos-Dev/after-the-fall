@@ -172,6 +172,10 @@ class CorredorScene extends Phaser.Scene {
     criarNuvens(W, H) {
         const isSamsung = typeof navigator !== "undefined" &&
             navigator.userAgent && /SamsungBrowser/i.test(navigator.userAgent);
+        const isCanvasRenderer = this.renderer &&
+            typeof Phaser !== "undefined" && Phaser.CANVAS !== undefined &&
+            this.renderer.type === Phaser.CANVAS;
+        const problematic = isSamsung || isCanvasRenderer;
 
         const criarCeuFallback = (scene, W, H, depth) => {
             const graphics = scene.add.graphics({ x: 0, y: 0 });
@@ -204,7 +208,7 @@ class CorredorScene extends Phaser.Scene {
             return graphics;
         };
 
-        const useFallback = isSamsung || !this.textures.exists("nuvens");
+        const useFallback = problematic || !this.textures.exists("nuvens");
 
         if (useFallback) {
             this.nuvens = criarCeuFallback(this, W, H, -100);
@@ -213,7 +217,7 @@ class CorredorScene extends Phaser.Scene {
                 this.nuvens = this.add.tileSprite(0, 0, W, H, "nuvens");
                 this.nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-100);
                 this.nuvens.setTileScale(CORREDOR_NUVENS_ESCALA, CORREDOR_NUVENS_ESCALA);
-                if (!isSamsung) this.nuvens.setTint(CORREDOR_NUVENS_TINT);
+                if (!problematic) this.nuvens.setTint(CORREDOR_NUVENS_TINT);
             } catch (e) {
                 this.nuvens = criarCeuFallback(this, W, H, -100);
             }
@@ -225,11 +229,40 @@ class CorredorScene extends Phaser.Scene {
 
         const espessura = CORREDOR_ESPESSURA_PAREDE;
 
+        // Detecção de renderizador problemático
+        const isSamsung = typeof navigator !== "undefined" &&
+            navigator.userAgent && /SamsungBrowser/i.test(navigator.userAgent);
+        const isCanvasRenderer = this.renderer &&
+            typeof Phaser !== "undefined" && Phaser.CANVAS !== undefined &&
+            this.renderer.type === Phaser.CANVAS;
+        const problematic = isSamsung || isCanvasRenderer;
+
         if (this.textures.exists("corredor_fundo")) {
-            this.corredorImg = this.add.image(0, H / 2, "corredor_fundo").setOrigin(0, 0.5).setDepth(-10);
-            const escala = H / this.corredorImg.height;
-            this.corredorImg.setScale(escala);
-            this.worldWidth = this.corredorImg.width * escala;
+            try {
+                this.corredorImg = this.add.image(0, H / 2, "corredor_fundo").setOrigin(0, 0.5).setDepth(-10);
+                const escala = H / this.corredorImg.height;
+                this.corredorImg.setScale(escala);
+                this.worldWidth = this.corredorImg.width * escala;
+                // SEM tint no renderizador problemático
+            } catch (e) {
+                // Fallback: corredor simples com Graphics
+                this.worldWidth = W * 3;
+                this.corredorImg = this.add.graphics({ x: 0, y: 0 });
+                this.corredorImg.setDepth(-10);
+                // Piso
+                this.corredorImg.fillStyle(0x120d0a, 1);
+                this.corredorImg.fillRect(0, H * 0.5, this.worldWidth, H * 0.5);
+                // Paredes
+                this.corredorImg.fillStyle(0x0a0806, 1);
+                this.corredorImg.fillRect(0, 0, this.worldWidth, H * 0.1); // Teto
+                this.corredorImg.fillRect(0, H * 0.5, this.worldWidth, 10); // Rodapé
+                // Luzes no teto (pequenos retângulos)
+                this.corredorImg.fillStyle(0x2a1a10, 1);
+                for (let i = 0; i < 10; i++) {
+                    const lx = (this.worldWidth / 10) * i + 50;
+                    this.corredorImg.fillRect(lx, H * 0.05, 30, 10);
+                }
+            }
         } else {
             this.worldWidth = W * 3;
             this.add.rectangle(0, 0, this.worldWidth, H, 0x120d0a, 1)

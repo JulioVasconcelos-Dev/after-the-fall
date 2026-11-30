@@ -53,15 +53,49 @@ class CasaScene extends Phaser.Scene {
         this.cameras.main.setBounds(0, 0, W, H);
         this.cameras.main.setBackgroundColor("#1a0a05");
 
-        if (this.textures.exists("apartamento_fundo")) {
-            this.fundoImg = this.add.image(W / 2, H / 2, "apartamento_fundo").setDepth(-10);
-            let escalaX = W / this.fundoImg.width;
-            let escalaY = H / this.fundoImg.height;
-            this.fundoImg.setScale(Math.max(escalaX, escalaY));
-        }
-
+        // Detecção de renderizador problemático (Samsung Internet OU Canvas)
         const isSamsung = typeof navigator !== "undefined" &&
             navigator.userAgent && /SamsungBrowser/i.test(navigator.userAgent);
+        const isCanvasRenderer = this.renderer &&
+            typeof Phaser !== "undefined" && Phaser.CANVAS !== undefined &&
+            this.renderer.type === Phaser.CANVAS;
+        const problematic = isSamsung || isCanvasRenderer;
+
+        // Fundo do apartamento - compatível com Canvas/Samsung
+        if (this.textures.exists("apartamento_fundo")) {
+            try {
+                this.fundoImg = this.add.image(W / 2, H / 2, "apartamento_fundo").setDepth(-10);
+                let escalaX = W / this.fundoImg.width;
+                let escalaY = H / this.fundoImg.height;
+                this.fundoImg.setScale(Math.max(escalaX, escalaY));
+                // SEM tint no renderizador problemático
+            } catch (e) {
+                // Fallback: interior simples desenhado com Graphics
+                this.fundoImg = this.add.graphics({ x: 0, y: 0 });
+                this.fundoImg.setDepth(-10);
+                // Piso
+                this.fundoImg.fillStyle(0x1a100a, 1);
+                this.fundoImg.fillRect(0, H * 0.6, W, H * 0.4);
+                // Paredes laterais
+                this.fundoImg.fillStyle(0x120a08, 1);
+                this.fundoImg.fillRect(0, 0, W * 0.15, H);
+                this.fundoImg.fillRect(W * 0.85, 0, W * 0.15, H);
+                // Teto
+                this.fundoImg.fillRect(0, 0, W, H * 0.1);
+                // Janelas (retângulos mais claros sugerindo exterior)
+                this.fundoImg.fillStyle(0x2a1a15, 1);
+                for (let i = 0; i < 3; i++) {
+                    const wx = W * 0.2 + i * W * 0.25;
+                    this.fundoImg.fillRect(wx, H * 0.15, 60, 120);
+                }
+            }
+        } else {
+            // Fallback se textura não existe
+            this.fundoImg = this.add.graphics({ x: 0, y: 0 });
+            this.fundoImg.setDepth(-10);
+            this.fundoImg.fillStyle(0x120a08, 1);
+            this.fundoImg.fillRect(0, 0, W, H);
+        }
 
         const criarCeuFallback = (scene, W, H, depth) => {
             const graphics = scene.add.graphics({ x: 0, y: 0 });
@@ -94,7 +128,7 @@ class CasaScene extends Phaser.Scene {
             return graphics;
         };
 
-        const useFallback = isSamsung || !this.textures.exists("nuvens");
+        const useFallback = problematic || !this.textures.exists("nuvens");
 
         if (useFallback) {
             this.nuvens = criarCeuFallback(this, W, H, -100);
@@ -103,7 +137,7 @@ class CasaScene extends Phaser.Scene {
                 this.nuvens = this.add.tileSprite(0, 0, W, H, "nuvens");
                 this.nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-100);
                 this.nuvens.setTileScale(CASA_NUVENS_ESCALA, CASA_NUVENS_ESCALA);
-                if (!isSamsung) this.nuvens.setTint(CASA_NUVENS_TINT);
+                if (!problematic) this.nuvens.setTint(CASA_NUVENS_TINT);
             } catch (e) {
                 this.nuvens = criarCeuFallback(this, W, H, -100);
             }
