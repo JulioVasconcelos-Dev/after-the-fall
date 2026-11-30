@@ -1824,9 +1824,7 @@ function create() {
         repeat: 0
     });
 
-    nuvens = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "nuvens");
-    nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(-100);
-    nuvens.setTileScale(nuvensEscala, nuvensEscala).setTint(0xaa8866);
+    nuvens = criarNuvensComFallback(this, -100);
 
     mapaFundo = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "mapa_fundo");
     mapaFundo.setOrigin(0, 0).setScrollFactor(0).setDepth(-50);
@@ -4009,6 +4007,69 @@ function redimensionarTelaDoJogo(scene, largura, altura) {
 function jogoUsaControlesMobile() {
     return typeof MobileSupport !== "undefined" && MobileSupport &&
         typeof MobileSupport.detectar === "function" && !!MobileSupport.detectar();
+}
+
+function isSamsungInternet() {
+    return typeof navigator !== "undefined" &&
+        navigator.userAgent && /SamsungBrowser/i.test(navigator.userAgent);
+}
+
+function criarCeuFallback(scene, depth) {
+    // Céu gradiente simples como fallback para Samsung Internet e falhas de textura
+    const W = scene.scale.width;
+    const H = scene.scale.height;
+    const graphics = scene.add.graphics({ x: 0, y: 0 });
+    graphics.setDepth(depth);
+    graphics.setScrollFactor(0);
+    // Gradiente do topo (escuro) para o horizonte (mais claro/avermelhado)
+    const gradient = [
+        { color: 0x1a1020, alpha: 1 },   // Topo - noite profunda
+        { color: 0x2d1b3d, alpha: 1 },   // Meio superior
+        { color: 0x4a2c5a, alpha: 1 },   // Meio
+        { color: 0x6b3f6b, alpha: 1 },   // Horizonte - avermelhado sutil
+    ];
+    const steps = 60;
+    for (let i = 0; i < steps; i++) {
+        const t = i / (steps - 1);
+        const idx = t * (gradient.length - 1);
+        const i0 = Math.floor(idx);
+        const i1 = Math.min(i0 + 1, gradient.length - 1);
+        const localT = idx - i0;
+        const c0 = gradient[i0].color;
+        const c1 = gradient[i1].color;
+        const r = ((c0 >> 16) & 0xff) + (((c1 >> 16) & 0xff) - ((c0 >> 16) & 0xff)) * localT;
+        const g = ((c0 >> 8) & 0xff) + (((c1 >> 8) & 0xff) - ((c0 >> 8) & 0xff)) * localT;
+        const b = (c0 & 0xff) + (((c1 & 0xff) - (c0 & 0xff)) * localT);
+        const color = (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+        const y = (H / steps) * i;
+        const h = H / steps + 1;
+        graphics.fillStyle(color, 1);
+        graphics.fillRect(0, y, W, h);
+    }
+    return graphics;
+}
+
+function criarNuvensComFallback(scene, depth) {
+    // Tenta usar textura de nuvens; se falhar ou for Samsung Internet, usa fallback
+    const useFallback = isSamsungInternet() || !scene.textures.exists("nuvens");
+    
+    if (useFallback) {
+        return criarCeuFallback(scene, depth);
+    }
+    
+    try {
+        const nuvens = scene.add.tileSprite(0, 0, scene.scale.width, scene.scale.height, "nuvens");
+        nuvens.setOrigin(0, 0).setScrollFactor(0).setDepth(depth);
+        nuvens.setTileScale(1.8, 1.8);
+        // Sem tint no Samsung Internet - pode causar renderização preta
+        if (!isSamsungInternet()) {
+            nuvens.setTint(0xaa8866);
+        }
+        return nuvens;
+    } catch (e) {
+        // Falha ao criar tileSprite (textura corrompida, etc.) -> fallback
+        return criarCeuFallback(scene, depth);
+    }
 }
 
 function pauseMenuUsaToque() {
