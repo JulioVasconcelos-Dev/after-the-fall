@@ -181,6 +181,17 @@ const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "
 let _hudInitialized = false;
 let _hudIframeReady = false;
 let _pendingHudFadeCommands = [];
+let _hudIframeCache = null;
+
+// O iframe é estático; buscar no DOM a cada frame custa caro no celular.
+// Se o elemento sair do documento, a próxima chamada faz a busca novamente.
+function obterHudIframe() {
+    if (_hudIframeCache && _hudIframeCache.isConnected !== false) {
+        return _hudIframeCache;
+    }
+    _hudIframeCache = document.getElementById('hud-jogo') || null;
+    return _hudIframeCache;
+}
 
 function _isGameplayScene(sceneKey) {
     return HUD_GAMEPLAY_SCENES.has(sceneKey) && !HUD_HIDDEN_SCENES.has(sceneKey);
@@ -192,7 +203,7 @@ function _hudFadeSend(command, data = {}) {
         return;
     }
     try {
-        const iframe = document.getElementById("hud-jogo");
+        const iframe = obterHudIframe();
         if (iframe && iframe.contentWindow && typeof iframe.contentWindow.hudFadeCommand === "function") {
             iframe.contentWindow.hudFadeCommand(command, data);
         }
@@ -207,7 +218,7 @@ function _flushPendingHudCommands() {
 }
 
 function _markIframeReady() {
-    const iframe = document.getElementById("hud-jogo");
+    const iframe = obterHudIframe();
     if (iframe) {
         try { iframe.style.display = "block"; } catch (e) {}
     }
@@ -218,7 +229,7 @@ function _markIframeReady() {
 
 function _checkIframeReady() {
     try {
-        const iframe = document.getElementById("hud-jogo");
+        const iframe = obterHudIframe();
         if (iframe && iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
             if (iframe.contentWindow && typeof iframe.contentWindow.hudFadeCommand === "function") {
                 _markIframeReady();
@@ -235,7 +246,7 @@ let _hudIframeRetryTimer = null;
 
 function _setupHudIframe() {
     try {
-        const iframe = document.getElementById("hud-jogo");
+        const iframe = obterHudIframe();
         if (!iframe) return;
 
         iframe.addEventListener("load", _markIframeReady);
@@ -254,7 +265,7 @@ function _setupHudIframe() {
 
 function _initHudValues() {
     try {
-        const iframe = document.getElementById("hud-jogo");
+        const iframe = obterHudIframe();
         if (iframe && iframe.contentWindow) {
             const win = iframe.contentWindow;
             if (typeof win.atualizarVidaMaxima === "function") win.atualizarVidaMaxima(playerMaxHealth);
@@ -1666,7 +1677,7 @@ function create() {
         this.ventoAmbiente.play();
     }
 
-    let hudFrame = document.getElementById("hud-jogo");
+    let hudFrame = obterHudIframe();
     if (hudFrame) {
         hudFrame.style.display = InventarioManager.hudVisivel ? "block" : "none";
     }
@@ -2309,11 +2320,11 @@ if (typeof InventarioManager === 'undefined') {
         window.loucuraSystem = new LoucuraSystem({
             hud: {
                 setLoucuraPercent: function (percent) {
-                    let hudFrame = document.getElementById("hud-jogo");
+                    let hudFrame = obterHudIframe();
                     if (!hudFrame || !hudFrame.contentWindow) {
                         try {
                             window.setTimeout(() => {
-                                let hf = document.getElementById("hud-jogo");
+                                let hf = obterHudIframe();
                                 if (hf && hf.contentWindow && typeof hf.contentWindow.atualizarLoucura === "function") {
                                     hf.contentWindow.atualizarLoucura(percent);
                                 }
@@ -2655,7 +2666,7 @@ function update() {
             const p = window.loucuraSystem.getPercent();
             if (Math.round(p) !== update._lastLoucuraSync) {
                 update._lastLoucuraSync = Math.round(p);
-                const hudFrame = document.getElementById("hud-jogo");
+                const hudFrame = obterHudIframe();
                 if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
                     hudFrame.contentWindow.atualizarLoucura(p);
                 }
@@ -2774,7 +2785,7 @@ if (!isDodging) player.body.setVelocityX(0);
 
 
 
-    var hudFrame = document.getElementById("hud-jogo");
+    var hudFrame = obterHudIframe();
     if (hudFrame && hudFrame.contentDocument &&
         hudFrame.contentDocument.readyState === "complete" &&
         hudFrame.contentWindow.atualizarStamina) {
@@ -2914,7 +2925,7 @@ if (!isDodging) player.body.setVelocityX(0);
         LightingSystem.update(this, game.loop.delta);
     }
 
-    let hudFrameInicial = document.getElementById("hud-jogo");
+    let hudFrameInicial = obterHudIframe();
     if (hudFrameInicial && hudFrameInicial.contentWindow) {
         if (typeof update._lastHudHealth === 'undefined') update._lastHudHealth = -1;
         if (playerHealth !== update._lastHudHealth) {
@@ -3711,7 +3722,7 @@ function useCruz() {
         playerHealth + ITEM_DATA.cruz.healAmount
     );
 
-    let hudFrame = document.getElementById("hud-jogo");
+    let hudFrame = obterHudIframe();
 
     if (
         hudFrame &&
@@ -4899,7 +4910,7 @@ function executarLogicaDeRespawnReal() {
     playerHealth = (typeof playerMaxHealth === "number" && playerMaxHealth > 0) ? playerMaxHealth : 100;
     stamina = (typeof maxStamina === "number" && maxStamina > 0) ? maxStamina : 100;
 
-    let hudFrame = document.getElementById("hud-jogo");
+    let hudFrame = obterHudIframe();
     if (hudFrame && hudFrame.contentWindow) {
         if (hudFrame.contentWindow.atualizarVidaMaxima) {
             hudFrame.contentWindow.atualizarVidaMaxima(playerMaxHealth);
@@ -5649,7 +5660,7 @@ function iniciarTransicaoFase(scene) {
 
             overlay.remove(); 
 
-            let hud = document.getElementById("hud-jogo");
+            let hud = obterHudIframe();
             if (hud) {
                 hud.style.display = "block";
             }

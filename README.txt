@@ -1,4 +1,13 @@
 [29/11]
+    (23:13) Planejamento e primeiras otimizações mobile
+        -> Criado PLANO_OTIMIZACAO_MOBILE.md com diagnóstico, prioridades P0/P1/P2, critérios de aceite e rollback
+        -> main.js passa a cachear o iframe do HUD e invalida o cache apenas se o elemento sair do documento
+        -> Fase2Scene usa o mesmo cache e guarda a tecla L no create, sem addKey por frame
+        -> Resolução 1280x720, FIT e qualidade dos sprites permanecem intactas
+        -> Novo tests/integration/mobilePerformance.test.js com 6 testes de cache, HUD, Fase2 e escala
+        -> Cache do GitHub Pages versionado para ?v=20261129m
+        -> Suíte completa: 545 testes passando
+
     (22:49) Corrigido o clique do menu de pausa no mobile
         -> Causa: as areas invisiveis eram filhas de um container com scrollFactor 0, mas o hit test do Phaser usava o scrollFactor 1 das filhas
         -> Depois de andar na fase, o toque no menu caia deslocado e nenhuma opcao respondia

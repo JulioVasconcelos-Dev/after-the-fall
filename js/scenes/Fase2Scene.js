@@ -1,3 +1,10 @@
+// main.js mantém o cache do iframe; o fallback serve para testes isolados da cena.
+function obterHudIframeFase2() {
+    return typeof obterHudIframe === "function"
+        ? obterHudIframe()
+        : document.getElementById("hud-jogo");
+}
+
 class Fase2Scene extends Phaser.Scene {
     constructor() {
         super({ key: "Fase2Scene" });
@@ -444,8 +451,8 @@ class Fase2Scene extends Phaser.Scene {
             executarEsquiva(this);
         });
 
-        let teclaL = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L);
-        teclaL.on("down", () => {
+        this.teclaDefesa = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L);
+        this.teclaDefesa.on("down", () => {
             if (gamePaused || inventoryOpen || this.jogadorMorto) return;
             isDefending = true;
             isDefesaRelease = false;
@@ -456,7 +463,7 @@ class Fase2Scene extends Phaser.Scene {
                 if (player) player.anims.stop();
             }
         });
-        teclaL.on("up", () => {
+        this.teclaDefesa.on("up", () => {
             isDefending = false;
             if (player && player.anims.currentAnim?.key === "defesa_hold") {
                 isDefesaRelease = true;
@@ -674,7 +681,7 @@ try {
         if (this.scene.isActive("UIScene")) this.scene.stop("UIScene");
         if (this.scene.isActive("HUDScene")) this.scene.stop("HUDScene");
 
-        let hud = document.getElementById("hud-jogo");
+        let hud = obterHudIframeFase2();
         if (hud) hud.style.display = "none";
 
         const iniciar = () => {
@@ -877,7 +884,7 @@ try {
             const lp = window.loucuraSystem.getPercent();
             if (Math.round(lp) !== Fase2Scene._lastLoucuraSync) {
                 Fase2Scene._lastLoucuraSync = Math.round(lp);
-                const hudFrame = document.getElementById("hud-jogo");
+                const hudFrame = obterHudIframeFase2();
                 if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
                     hudFrame.contentWindow.atualizarLoucura(lp);
                 }
@@ -931,7 +938,9 @@ try {
                 if (player.anims.currentAnim?.key !== "defesa_hold") player.play("defesa_hold", true);
             }
             // Safety: se a tecla/botão não está mais pressionado, cancela defesa
-            if (!this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L).isDown && !this.input.activePointer.rightButtonDown()) {
+            const teclaDefesa = this.teclaDefesa ||
+                (this.teclaDefesa = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L));
+            if (!teclaDefesa.isDown && !this.input.activePointer.rightButtonDown()) {
                 isDefending = false;
             }
         } else if (!playerIsAttacking) {
@@ -981,7 +990,7 @@ try {
         }
 
         try {
-            let hudFrame = document.getElementById("hud-jogo");
+            let hudFrame = obterHudIframeFase2();
             if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStamina) {
                 if (typeof Fase2Scene._lastHudStamina === 'undefined') Fase2Scene._lastHudStamina = -1;
                 if (Math.round(stamina) !== Fase2Scene._lastHudStamina) {
