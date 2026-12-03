@@ -237,6 +237,15 @@ const SaveManager = {
             window.__hudValues.atualizarStamina(stamina);
         }
 
+        // Notifica o sistema de fade do HUD que a cena de gameplay está ativa
+        // e houve atividade (carregou save), para garantir que o HUD apareça.
+        // Isso é necessário porque aplicarEstadoPendente roda no create(),
+        // ANTES do evento "start" da cena disparar _handleHudSceneStart.
+        if (typeof window.__hudFadeManager !== 'undefined') {
+            window.__hudFadeManager.onSceneAllowsHud(true);
+            window.__hudFadeManager.onActivity();
+        }
+
         this.estadoPendente = null;
     },
 

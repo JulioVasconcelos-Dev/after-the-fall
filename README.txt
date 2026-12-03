@@ -18,6 +18,16 @@
         -> Arquivo alterado: main.js (função _attachHudSceneListeners).
         -> Suite completa: 585 testes passando
 
+    (17:30) Correção do HUD ao continuar save (clicar em "Continuar"): HUD sumia após carregar
+        -> Causa raiz: `SaveManager.aplicarEstadoPendente()` roda no `create()` da cena, ANTES do evento "start"
+           disparar `_handleHudSceneStart`. O HUD fade system tinha `sceneAllowsHud=false`, então `onActivity()`
+           (chamado ao atualizar vida/stamina) retornava cedo e o HUD não aparecia.
+        -> Solução: em `aplicarEstadoPendente()`, após atualizar valores do HUD, chamar
+           `window.__hudFadeManager.onSceneAllowsHud(true)` e `window.__hudFadeManager.onActivity()`.
+           Funciona porque sempre é chamado de cena de gameplay (CenaJogo, Fase2Scene, Fase3Scene).
+        -> Arquivo alterado: js/systems/SaveManager.js.
+        -> Suite completa: 585 testes passando
+
     (10:30) COOP Survival: esquiva (dash/dodge) corrigida e testada
         -> P1=Q, P2=Seta Baixo funcionando sem conflito com loja/DevMenu
         -> Bloqueia esquiva quando shopAtivo ou DevMenu.isOpen
