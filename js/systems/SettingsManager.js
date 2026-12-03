@@ -13,6 +13,30 @@ const SettingsManager = {
         reduceMotion: false,
         brightness: 1.0,
         settingsVersion: 2,
+
+        // Controles cooperativos - Jogador 1 (teclado)
+        coopP1Esquerda: 'KeyA',
+        coopP1Direita: 'KeyD',
+        coopP1Cima: 'KeyW',
+        coopP1Baixo: 'KeyS',
+        coopP1Ataque: 'KeyK',
+        coopP1Esquiva: 'KeyQ',
+        coopP1Pular: 'Space',
+        coopP1Corrida: 'ShiftLeft',
+        coopP1Defesa: 'KeyL',
+        coopP1Item: 'KeyE',
+        coopP1Slot1: 'Digit1',
+        coopP1Slot2: 'Digit2',
+        coopP1Slot3: 'Digit3',
+
+        // Controles cooperativos - Jogador 2 (setas + mouse)
+        coopP2Esquerda: 'ArrowLeft',
+        coopP2Direita: 'ArrowRight',
+        coopP2Cima: 'ArrowUp',
+        coopP2Baixo: 'ArrowDown',
+        coopP2Esquiva: 'ArrowDown',
+        coopP2Pular: 'ArrowUp',
+        coopP2Comprar: 'Enter',
     },
 
     _listeners: [],
@@ -286,5 +310,84 @@ const SettingsManager = {
 
     getEffectiveSfxVolume() {
         return this.get('masterVolume') * this.get('sfxVolume');
-    }
+    },
+
+    // Retorna objeto de keybinds do Jogador 1 no formato Phaser KeyCodes
+    getCoopP1Keys() {
+        const all = this.getAll();
+        return {
+            esquerda: Phaser.Input.Keyboard.KeyCodes[all.coopP1Esquerda] ?? Phaser.Input.Keyboard.KeyCodes.A,
+            direita: Phaser.Input.Keyboard.KeyCodes[all.coopP1Direita] ?? Phaser.Input.Keyboard.KeyCodes.D,
+            cima: Phaser.Input.Keyboard.KeyCodes[all.coopP1Cima] ?? Phaser.Input.Keyboard.KeyCodes.W,
+            baixo: Phaser.Input.Keyboard.KeyCodes[all.coopP1Baixo] ?? Phaser.Input.Keyboard.KeyCodes.S,
+            ataque: Phaser.Input.Keyboard.KeyCodes[all.coopP1Ataque] ?? Phaser.Input.Keyboard.KeyCodes.K,
+            esquiva: Phaser.Input.Keyboard.KeyCodes[all.coopP1Esquiva] ?? Phaser.Input.Keyboard.KeyCodes.Q,
+            pular: Phaser.Input.Keyboard.KeyCodes[all.coopP1Pular] ?? Phaser.Input.Keyboard.KeyCodes.SPACE,
+            corrida: Phaser.Input.Keyboard.KeyCodes[all.coopP1Corrida] ?? Phaser.Input.Keyboard.KeyCodes.SHIFT,
+            defesa: Phaser.Input.Keyboard.KeyCodes[all.coopP1Defesa] ?? Phaser.Input.Keyboard.KeyCodes.L,
+            item: Phaser.Input.Keyboard.KeyCodes[all.coopP1Item] ?? Phaser.Input.Keyboard.KeyCodes.E,
+            slot1: Phaser.Input.Keyboard.KeyCodes[all.coopP1Slot1] ?? Phaser.Input.Keyboard.KeyCodes.ONE,
+            slot2: Phaser.Input.Keyboard.KeyCodes[all.coopP1Slot2] ?? Phaser.Input.Keyboard.KeyCodes.TWO,
+            slot3: Phaser.Input.Keyboard.KeyCodes[all.coopP1Slot3] ?? Phaser.Input.Keyboard.KeyCodes.THREE,
+        };
+    },
+
+    // Retorna objeto de keybinds do Jogador 2 no formato Phaser KeyCodes
+    getCoopP2Keys() {
+        const all = this.getAll();
+        return {
+            esquerda: Phaser.Input.Keyboard.KeyCodes[all.coopP2Esquerda] ?? Phaser.Input.Keyboard.KeyCodes.LEFT,
+            direita: Phaser.Input.Keyboard.KeyCodes[all.coopP2Direita] ?? Phaser.Input.Keyboard.KeyCodes.RIGHT,
+            cima: Phaser.Input.Keyboard.KeyCodes[all.coopP2Cima] ?? Phaser.Input.Keyboard.KeyCodes.UP,
+            baixo: Phaser.Input.Keyboard.KeyCodes[all.coopP2Baixo] ?? Phaser.Input.Keyboard.KeyCodes.DOWN,
+            esquiva: Phaser.Input.Keyboard.KeyCodes[all.coopP2Esquiva] ?? Phaser.Input.Keyboard.KeyCodes.DOWN,
+            pular: Phaser.Input.Keyboard.KeyCodes[all.coopP2Pular] ?? Phaser.Input.Keyboard.KeyCodes.UP,
+            comprar: Phaser.Input.Keyboard.KeyCodes[all.coopP2Comprar] ?? Phaser.Input.Keyboard.KeyCodes.ENTER,
+        };
+    },
+
+    // Retorna códigos de tecla crus (strings) para exibição na UI
+    getCoopP1KeyStrings() {
+        const all = this.getAll();
+        return {
+            esquerda: all.coopP1Esquerda,
+            direita: all.coopP1Direita,
+            cima: all.coopP1Cima,
+            baixo: all.coopP1Baixo,
+            ataque: all.coopP1Ataque,
+            esquiva: all.coopP1Esquiva,
+            pular: all.coopP1Pular,
+            corrida: all.coopP1Corrida,
+            defesa: all.coopP1Defesa,
+            item: all.coopP1Item,
+            slot1: all.coopP1Slot1,
+            slot2: all.coopP1Slot2,
+            slot3: all.coopP1Slot3,
+        };
+    },
+
+    getCoopP2KeyStrings() {
+        const all = this.getAll();
+        return {
+            esquerda: all.coopP2Esquerda,
+            direita: all.coopP2Direita,
+            cima: all.coopP2Cima,
+            baixo: all.coopP2Baixo,
+            esquiva: all.coopP2Esquiva,
+            pular: all.coopP2Pular,
+            comprar: all.coopP2Comprar,
+        };
+    },
+
+    // Define keybind do Jogador 1
+    setCoopP1Key(action, keyCodeString) {
+        const key = `coopP1${action.charAt(0).toUpperCase() + action.slice(1)}`;
+        this.set(key, keyCodeString);
+    },
+
+    // Define keybind do Jogador 2
+    setCoopP2Key(action, keyCodeString) {
+        const key = `coopP2${action.charAt(0).toUpperCase() + action.slice(1)}`;
+        this.set(key, keyCodeString);
+    },
 };

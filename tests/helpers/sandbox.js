@@ -51,10 +51,11 @@ function normalize(value) {
 function createSandbox(options = {}) {
     const localStorage = createLocalStorage(options.localStorage || {});
     const document = createDocument();
-    const windowObject = {};
     const phaser = options.Phaser || createPhaserStub();
     const AudioClass = options.Audio || FakeAudio;
 
+    // Create the global object that will be the vm context's global scope
+    // This object also serves as 'window' for scripts that check typeof window
     const globals = {
         console,
         setTimeout,
@@ -64,7 +65,6 @@ function createSandbox(options = {}) {
         performance: { now: () => Date.now() },
         localStorage,
         document,
-        window: windowObject,
         location: { href: '', search: '', hash: '' },
         URLSearchParams,
         Phaser: phaser,
@@ -74,28 +74,17 @@ function createSandbox(options = {}) {
         cancelAnimationFrame: (id) => clearTimeout(id),
         ...(options.globals || {})
     };
+    globals.globalThis = globals;
+    globals.global = globals;
+    globals.window = globals;
+    globals.addEventListener = () => {};
+    globals.removeEventListener = () => {};
 
     const context = vm.createContext(globals);
 
-    windowObject.window = windowObject;
-    windowObject.document = document;
-    windowObject.localStorage = localStorage;
-    windowObject.location = globals.location;
-    windowObject.performance = globals.performance;
-    windowObject.setTimeout = setTimeout;
-    windowObject.clearTimeout = clearTimeout;
-    windowObject.setInterval = setInterval;
-    windowObject.clearInterval = clearInterval;
-    windowObject.requestAnimationFrame = globals.requestAnimationFrame;
-    windowObject.cancelAnimationFrame = globals.cancelAnimationFrame;
-    windowObject.Phaser = phaser;
-    windowObject.console = console;
-    windowObject.Math = vm.runInContext('Math', context);
-    windowObject.JSON = vm.runInContext('JSON', context);
-    windowObject.Audio = AudioClass;
-    windowObject.URLSearchParams = URLSearchParams;
-    windowObject.addEventListener = () => {};
-    windowObject.removeEventListener = () => {};
+    // Set Math and JSON on globals (which is also window)
+    globals.Math = vm.runInContext('Math', context);
+    globals.JSON = vm.runInContext('JSON', context);
 
     function load(relativePath) {
         const filename = path.resolve(ROOT, relativePath);
@@ -136,7 +125,7 @@ function createSandbox(options = {}) {
 
     return {
         context,
-        window: windowObject,
+        window: globals,
         document,
         localStorage,
         phaser,

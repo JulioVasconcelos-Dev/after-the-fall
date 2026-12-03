@@ -208,3 +208,147 @@ test('SettingsManager: resetDefaults restaura valores padrao', () => {
     assert.equal(sandbox.evaluate('SettingsManager.get("masterVolume")'), 0.7);
     assert.equal(sandbox.evaluate('SettingsManager.get("screenShake")'), true);
 });
+
+test('SettingsManager: getCoopP1Keys retorna keycodes Phaser padrao', () => {
+    const sandbox = setup();
+    // Mock Phaser.KeyCodes
+    sandbox.set('Phaser', {
+        Input: {
+            Keyboard: {
+                KeyCodes: {
+                    A: 65, D: 68, W: 87, S: 83, K: 75, Q: 81,
+                    SPACE: 32, SHIFT: 16, L: 76, E: 69,
+                    ONE: 49, TWO: 50, THREE: 51
+                }
+            }
+        }
+    });
+    const keys = sandbox.evaluate('SettingsManager.getCoopP1Keys()');
+    assert.equal(keys.esquerda, 65);  // A
+    assert.equal(keys.direita, 68);   // D
+    assert.equal(keys.cima, 87);      // W
+    assert.equal(keys.baixo, 83);     // S
+    assert.equal(keys.ataque, 75);    // K
+    assert.equal(keys.esquiva, 81);   // Q
+    assert.equal(keys.pular, 32);     // SPACE
+    assert.equal(keys.corrida, 16);   // SHIFT
+    assert.equal(keys.defesa, 76);    // L
+    assert.equal(keys.item, 69);      // E
+    assert.equal(keys.slot1, 49);     // 1
+    assert.equal(keys.slot2, 50);     // 2
+    assert.equal(keys.slot3, 51);     // 3
+});
+
+test('SettingsManager: getCoopP2Keys retorna keycodes Phaser padrao', () => {
+    const sandbox = setup();
+    sandbox.set('Phaser', {
+        Input: {
+            Keyboard: {
+                KeyCodes: {
+                    LEFT: 37, RIGHT: 39, UP: 38, DOWN: 40,
+                    ENTER: 13
+                }
+            }
+        }
+    });
+    const keys = sandbox.evaluate('SettingsManager.getCoopP2Keys()');
+    assert.equal(keys.esquerda, 37);   // LEFT
+    assert.equal(keys.direita, 39);    // RIGHT
+    assert.equal(keys.cima, 38);       // UP
+    assert.equal(keys.baixo, 40);      // DOWN
+    assert.equal(keys.esquiva, 40);    // DOWN
+    assert.equal(keys.pular, 38);      // UP
+    assert.equal(keys.comprar, 13);    // ENTER
+});
+
+test('SettingsManager: getCoopP1KeyStrings retorna strings de codigo padrao', () => {
+    const sandbox = setup();
+    const strings = sandbox.evaluate('SettingsManager.getCoopP1KeyStrings()');
+    assert.equal(strings.esquerda, 'KeyA');
+    assert.equal(strings.direita, 'KeyD');
+    assert.equal(strings.cima, 'KeyW');
+    assert.equal(strings.baixo, 'KeyS');
+    assert.equal(strings.ataque, 'KeyK');
+    assert.equal(strings.esquiva, 'KeyQ');
+    assert.equal(strings.pular, 'Space');
+    assert.equal(strings.corrida, 'ShiftLeft');
+    assert.equal(strings.defesa, 'KeyL');
+    assert.equal(strings.item, 'KeyE');
+    assert.equal(strings.slot1, 'Digit1');
+    assert.equal(strings.slot2, 'Digit2');
+    assert.equal(strings.slot3, 'Digit3');
+});
+
+test('SettingsManager: getCoopP2KeyStrings retorna strings de codigo padrao', () => {
+    const sandbox = setup();
+    const strings = sandbox.evaluate('SettingsManager.getCoopP2KeyStrings()');
+    assert.equal(strings.esquerda, 'ArrowLeft');
+    assert.equal(strings.direita, 'ArrowRight');
+    assert.equal(strings.cima, 'ArrowUp');
+    assert.equal(strings.baixo, 'ArrowDown');
+    assert.equal(strings.esquiva, 'ArrowDown');
+    assert.equal(strings.pular, 'ArrowUp');
+    assert.equal(strings.comprar, 'Enter');
+});
+
+test('SettingsManager: setCoopP1Key persiste nova tecla', () => {
+    const sandbox = setup();
+    sandbox.evaluate('SettingsManager.setCoopP1Key("ataque", "KeyJ")');
+    const saved = JSON.parse(sandbox.localStorage.getItem('atf_settings'));
+    assert.equal(saved.coopP1Ataque, 'KeyJ');
+    const strings = sandbox.evaluate('SettingsManager.getCoopP1KeyStrings()');
+    assert.equal(strings.ataque, 'KeyJ');
+});
+
+test('SettingsManager: setCoopP2Key persiste nova tecla', () => {
+    const sandbox = setup();
+    sandbox.evaluate('SettingsManager.setCoopP2Key("esquerda", "KeyA")');
+    const saved = JSON.parse(sandbox.localStorage.getItem('atf_settings'));
+    assert.equal(saved.coopP2Esquerda, 'KeyA');
+    const strings = sandbox.evaluate('SettingsManager.getCoopP2KeyStrings()');
+    assert.equal(strings.esquerda, 'KeyA');
+});
+
+test('SettingsManager: getCoopP1Keys usa save customizado', () => {
+    const sandbox = setup({ atf_settings: JSON.stringify({ coopP1Ataque: 'KeyJ', coopP1Esquerda: 'ArrowLeft' }) });
+    sandbox.set('Phaser', {
+        Input: {
+            Keyboard: {
+                KeyCodes: {
+                    KeyJ: 74, ArrowLeft: 37, KeyD: 68
+                }
+            }
+        }
+    });
+    const keys = sandbox.evaluate('SettingsManager.getCoopP1Keys()');
+    assert.equal(keys.ataque, 74);
+    assert.equal(keys.esquerda, 37);
+    // Outros permanecem padrao
+    assert.equal(keys.direita, 68);
+});
+
+test('SettingsManager: getCoopP2Keys usa save customizado', () => {
+    const sandbox = setup({ atf_settings: JSON.stringify({ coopP2Esquerda: 'KeyA', coopP2Comprar: 'Space' }) });
+    sandbox.set('Phaser', {
+        Input: {
+            Keyboard: {
+                KeyCodes: {
+                    KeyA: 65, Space: 32, ArrowRight: 39
+                }
+            }
+        }
+    });
+    const keys = sandbox.evaluate('SettingsManager.getCoopP2Keys()');
+    assert.equal(keys.esquerda, 65);
+    assert.equal(keys.comprar, 32);
+    assert.equal(keys.direita, 39);
+});
+
+test('SettingsManager: resetDefaults remove keybinds coop', () => {
+    const sandbox = setup();
+    sandbox.evaluate('SettingsManager.setCoopP1Key("ataque", "KeyJ"); SettingsManager.setCoopP2Key("esquerda", "KeyA"); SettingsManager.resetDefaults()');
+    const strings1 = sandbox.evaluate('SettingsManager.getCoopP1KeyStrings()');
+    const strings2 = sandbox.evaluate('SettingsManager.getCoopP2KeyStrings()');
+    assert.equal(strings1.ataque, 'KeyK');
+    assert.equal(strings2.esquerda, 'ArrowLeft');
+});

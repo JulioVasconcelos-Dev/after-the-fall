@@ -134,6 +134,11 @@ function createFakeAnims(overrides = {}) {
         resume() {
             anims.paused = false;
         },
+        play(key) {
+            anims.currentAnim = { key };
+            anims.isPlaying = true;
+            return anims;
+        },
         ...overrides
     };
     return anims;
@@ -440,6 +445,7 @@ function createFakeScene(overrides = {}) {
             container() {
                 const container = createFakeSprite();
                 container.add = () => {};
+                container.getBounds = () => ({ x: 0, y: 0, width: 800, height: 550 });
                 return container;
             },
             renderTexture(x, y, width, height) {

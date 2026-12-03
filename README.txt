@@ -1,9 +1,135 @@
+[02/12]
+    (14:20) COOP Survival reestruturado: 4 ondas normais + boss wave, timer de run, tela de vitória
+        -> Nova estrutura: ondas 1-4 normais (loja após cada uma), onda 5 = boss (sem loja após vitória)
+        -> Novos totais de almas por onda: onda 1≈320, onda 2≈400, onda 3≈490, onda 4≈590 (base*1.13^(onda-1) + bônus fixo 60/75/90/105)
+        -> Boss: sprite minotauro 2.5x, ~25k HP base * hpMult onda 5, 2 fases (transição a 50% vida), spawn de minions
+        -> Minions: fantasmas pequenos (30 HP, 8 dmg), grupos 3-5, máx 12 vivos, não dão almas
+        -> Timer de run: inicia na onda 1, pausa na loja/DevMenu/pausa/intervalos, mostra mm:ss no HUD
+        -> Barra de vida do boss substitui "ORDA x/y" durante a luta
+        -> Nova tela de vitória (js/ui/VictoryScreen.js): estilo dark+gold como Shop.js, mostra tempo total + por onda, salva melhor tempo, aviso "CHEATS USADOS" se dev cheats usados
+        -> _verificarFimOnda não dispara durante bossAtivo para evitar fim prematuro
+        -> 16 novos testes: timer, boss 2 fases, minions, vitória, multiplicador almas, bônus onda, cheats
+        -> Suite completa: 583 testes passando
+
+    (15:10) COOP Survival: almas por onda aumentadas + vida/stamina cheias no início de cada onda
+        -> ALMAS_BASE_FANTASMA: 26→38, ALMAS_BASE_MINOTAURO: 42→61, ALMAS_BASE_ARQUEIRO: 32→46
+        -> BONUS_FIM_ONDA_BASE: 60→70, BONUS_FIM_ONDA_INCREMENTO: 15→10
+        -> Novos totais por onda (inimigos + bônus fim de onda, 2 jogadores):
+            Onda 1: ~450 (fantasma 38×4.4 + minotauro 61×2.4 + arqueiro 46×1.2 + 70 bônus)
+            Onda 2: ~560 (×1.13 mult + 80 bônus)
+            Onda 3: ~680 (×1.28 mult + 90 bônus)
+            Onda 4: ~800 (×1.44 mult + 100 bônus)
+        -> Acumulado até loja: Onda 1=450, Onda 2=1010, Onda 3=1690, Onda 4=2490
+        -> Upgrades possíveis por loja (aprox., gastando otimizado):
+            Loja 1 (450): 7 níveis (ex: stamina 3, vida 2, cura 1, velocidade 1)
+            Loja 2 (660 restantes): 8 níveis (ex: vida 3, dano 2, stamina 2, velocidade 1)
+            Loja 3 (880 restantes): 9 níveis (ex: vida 3, dano 2, stamina 2, velocidade 2)
+            Loja 4 (1000 restantes): 10 níveis (ex: vida 3, dano 3, stamina 2, velocidade 2)
+        -> Vida e stamina cheias no início de cada onda (1 a 5, inclui boss), após fechar loja
+            -> Cura usa vidaMaxima já com upgrades de loja
+            -> Jogador morto com vidas restantes revive com vida cheia; 0 vidas = continua fora
+            -> Efeito visual: brilho verde ~0.5s em cada jogador
+            -> Não mexe no cronômetro da run nem no contador "VIDAS 3"
+        -> Teste adicionado: "COOP: vida e stamina cheias no início de cada onda (inclui boss)"
+        -> Suite completa: 584 testes passando
+
+    (01:45) DevMenu COOP implementado (Shift+9 para abrir, ESC para fechar)
+        -> Novas constantes no topo do COOP_CONFIG: ondaBaseInimigos=5, ondaInimigosMultiplicador=1.15, hordaBaseHP=800, hordaHPMultiplicador=1.30, almasBasePorOnda=210, almasMultiplicadorPorOnda=1.20
+        -> Quantidade de inimigos: base * 1.15^(onda-1) * 1.5 (2 jogadores) → 8, 9, 11, 12, 14
+        -> Vida total da horda: 800 * 1.30^(onda-1) → 800, 1040, 1352, 1758, 2285
+        -> hpMult dinâmico calculado por onda para bater a vida total alvo exata
+        -> Base HP inimigos ajustados: fantasma=100, minotauro=180 (era 620), arqueiro=110
+        -> Souls por inimigo ajustados: fantasma=20, minotauro=30 (era 150), arqueiro=22 (era 35)
+        -> Almas totais por onda: ~210, 239, 303, 374, 470 (alvo: 210, 252, 302, 363, 435)
+        -> Legado hpMultiplicadorPorOnda=1.08 mantido para compatibilidade de testes
+        -> 3 testes atualizados para novos valores base
+        -> Suite completa: 557 testes passando
+
+    (00:00) Loja COOP migrada para novo componente Shop.js (js/ui/Shop.js)
+        -> _abrirShop() mantido como wrapper fino criando `new Shop(this.scene, cfg)` para compatibilidade de testes
+        -> Shop.js usa layout fixo lógico 1000×~648 com computeLayout() como única fonte de verdade
+        -> Shop.js gerencia próprio overlay, container escalonado, bindings de input e ciclo de refresh
+        -> Itens expõem id, name, desc, color, glyph e getState() retornando {label, level, max, cost, now, next}
+        -> cfg.buy(item, playerIdx) debita almas, incrementa nível, aplica bônus
+        -> cfg.onClose() retoma física e inicia próxima onda
+        -> Carregamento de Shop.js adicionado em html/jogo.html (antes de TextStyle.js, após CoopSurvivalSystem.js)
+        -> Camada de compatibilidade _criarShopUICompat() mantida em CoopSurvivalSystem para mocks de teste
+        -> Sandbox de teste atualizado para expor globals corretamente para IIFE
+        -> Suite completa: 557 testes passando (zero regressão)
+
+[01/12]
+    (20:45) Loja COOP: escala uniforme 85%, overlay full-screen, cards 100px, detalhes sem corte
+        -> Base layout 1000×620, scale = min(1, 0.85*screenW/1000, 0.85*screenH/620)
+        -> Overlay preto 80% desenhado FORA do container escalado (cobre HUD "ORDA", HUDs P1/P2)
+        -> Cards: itemH=100, itemGap=10 → listH=540 (5×100 + 4×10), Y = listY + i*(itemH+itemGap)
+        -> Ícone 48px, botão custo 90×40, tudo cabe no card 100px
+        -> Detalhes: detailsX+detailsW ≤ baseW-padding (sem corte na borda direita)
+        -> Hit-test converte mouse: (pointer - panelCenter) / scale → coordenadas base
+        -> Auto-scale uniforme mantém proporções em qualquer resolução
+        -> Suite completa: 557 testes passando (zero regressão)
+
+    (20:15) Loja COOP: correção final dos cards — itemH=120, itemGap=10 (sem buracos)
+        -> Cards 120px altura + 10px gap = 640px lista (5×120 + 4×10)
+        -> Painel 1000×796 (padding 20, header 60, list 640, gap 12, footer 44)
+        -> Y do card = listY + i*(itemH+itemGap) — único cálculo em _abrirShop, _linhaShopPorPonto, layout
+        -> Ícone 56px, nome y-30, desc y-8, nível y-30, barra y+16, custo centrado y, selectores y
+        -> Auto-scale se panelH > screenH-40 (mantém proporções)
+        -> Suite completa: 557 testes passando (zero regressão)
+
+    (16:30) Loja COOP reescrita com layout limpo e calculado (correção visual completa)
+        -> Header fixo: título "LOJA — ONDA N" + contador de almas (◆ dourado animado) alinhados à direita
+        -> 5 cards uniformes (68px altura, 76px espaçamento): ícone circular padronizado (♥⚔⚡◆✚), nome, descrição legível (12px), nível/usos, barra segmentada visível (10 blocos, 12px altura), botão de custo padronizado (90×32px, borda verde/dourado se pode comprar, vermelho se não pode, cinza se max)
+        -> Painel de detalhes fixo no rodapé (90px altura, nunca sobrepõe itens), mostra próximo nível, bônus atual→próximo, custo, status almas
+        -> Rodapé de controles fixo com instruções P1/P2/MOUSE/ESC
+        -> Overlay escuro semitransparente (65%) atrás do painel, cantos dourados, divisórias sutis
+        -> Seleção dual: P1 (▶ dourado) e P2 (◆ ciano) com glow animado no card selecionado
+        -> Feedback de compra: partículas de alma voando para contador, shake, flash dourado, escala no texto
+        -> Feedback de erro: flash vermelho + shake no card + shake no texto
+        -> Animações de entrada/saída escalonadas (Back.out/Back.in)
+        -> Layout 100% calculado (sem posições absolutas soltas), painel dimensionado dinamicamente baseado na quantidade de itens
+        -> Suite completa: 557 testes passando (zero regressão)
+
+    (10:00) Loja COOP redesenhada: layout de painel único (760×520) sem preview separado
+        -> Todos os itens em cards com detalhes inline; card selecionado expande painel de detalhes abaixo (y=90)
+        -> Layout constants unificados: panelW 760, xMin -380, yInicial -120, espaco 64 (matcha _linhaShopPorPonto)
+        -> 5 itens: vidaMaxima, dano, velocidade, stamina (upgrades), curarEquipe (consumível)
+        -> Painel de detalhes mostra próximo nível, bônus atual→próximo, custo e status de almas
+        -> Animação de entrada escalonada (Back.out) e feedback visual de compra/erro
+        -> Suite completa: 557 testes passando
+
 [30/11]
+    (14:20) Loja entre ondas do modo cooperativo redesenhada
+        -> Layout em cards com icones, cores distintas por upgrade, barras de progresso visual
+        -> Titulo decorativo, contador de almas destacado (icone ◆ + numero dourado)
+        -> Descricoes claras do que cada upgrade faz (ex: "Aumenta a vida maxima de ambos em +20")
+        -> Seletores P1 (▶ dourado) e P2 (◆ ciano) com highlight animado no card
+        -> Feedback visual: hover/selecao muda cor da borda e brilho do icone
+        -> Compra anima contador de almas (scale up/down) e atualiza barras/custos em tempo real
+        -> "MAX" alterado para "MÁXIMO" (PT-BR); consumivel mostra usos restantes na descricao
+        -> Instrucoes de controle compactas com icones de teclas [W/S], [↑/↓], [ESC]
+        -> Suite completa: 557 testes passando
+
+    (16:00) Correção do highlight de seleção da loja COOP
+        -> _atualizarShopSelecao referenciava item.cardHighlight mas novo código cria item.cardGlow
+        -> Corrigido para usar cardGlow em setFillStyle e setStrokeStyle
+        -> Suite completa: 557 testes passando (zero regressão)
+
     (23:50) Botao de correr (mobile) reposicionado para o centro entre ◀ e ▶, logo acima deles
         -> Antes ficava no canto esquerdo alinhado com USAR (direita), fora do alcance natural do polegar
         -> Agora centralizado horizontalmente entre os botoes de movimento, logo acima: mao esquerda controla mover + correr sem esticar
         -> Cache do GitHub Pages versionado para ?v=20261130b
         -> Suite completa: 548 testes passando
+
+    (23:55) Controles cooperativos remapeaveis no menu de configuracoes
+        -> Nova secao "CONTROLES COOP" no overlay de Configuracoes (Pg_inicial.html)
+        -> Mostra controles do Jogador 1 (teclado: WASD, K, Q, Espaco, Shift, L, E, 1/2/3) e Jogador 2 (setas + mouse: setas, Enter, clique esquerdo/direito/meio, scroll)
+        -> Permite remapear qualquer tecla clicando no botao da tecla e pressionando a nova tecla
+        -> Detecta conflitos (mesma tecla para duas acoes do mesmo jogador) e impede atribuicao
+        -> SettingsManager estendido com getCoopP1Keys, getCoopP2Keys, getCoopP1KeyStrings, getCoopP2KeyStrings, setCoopP1Key, setCoopP2Key
+        -> CoopSurvivalSystem atualizado para ler keybinds do SettingsManager com fallback para padroes hardcoded
+        -> Reset de controles coop via botao "Restaurar Controles Coop" ou "Restaurar Padroes" geral
+        -> Persistencia em localStorage (chave atf_settings)
+        -> 9 novos testes em settingsManager.test.js; suite completa: 557 testes passando
 
     (10:45) Implementado botao de corrida toggle e contagem de itens nos botoes 1/2/3 (mobile)
         -> Botao "CORRER" acima dos botoes de andar funciona como toggle: clica uma vez = sempre corre (Shift pressionado), clica de novo = anda normal

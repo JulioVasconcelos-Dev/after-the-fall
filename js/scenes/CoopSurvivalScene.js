@@ -882,10 +882,20 @@ class CoopSurvivalScene extends Phaser.Scene {
     atualizarOnda(onda, inimigosRestantes) {
         if (this.hudElements.ondaText && this._ultimaOndaHUD !== onda) {
             this._ultimaOndaHUD = onda;
-            this.hudElements.ondaText.setText(`ONDA ${onda}`);
+            // Onda 5 = boss, mostra texto especial
+            if (onda >= 5) {
+                this.hudElements.ondaText.setText(`ONDA FINAL: BOSS`);
+            } else {
+                this.hudElements.ondaText.setText(`ONDA ${onda}`);
+            }
         }
         if (this.hudElements.inimigosText) {
-            this.hudElements.inimigosText.setText(`INIMIGOS: ${inimigosRestantes}`);
+            // Durante boss, não mostra contador de inimigos
+            if (onda >= 5) {
+                this.hudElements.inimigosText.setText('');
+            } else {
+                this.hudElements.inimigosText.setText(`INIMIGOS: ${inimigosRestantes}`);
+            }
         }
     }
 
@@ -1160,7 +1170,7 @@ class CoopSurvivalScene extends Phaser.Scene {
         });
         this.goParticles.setDepth(5000).setScrollFactor(0);
     }
-    
+
     _registrarBotaoGameOver(botao, texto, acao) {
         const aoClique = () => acao();
         const aoEntrar = () => texto.setAlpha(1);

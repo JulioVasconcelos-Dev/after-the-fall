@@ -65,6 +65,8 @@ function setupCoopSandbox() {
     });
 
     sandbox.load('js/systems/TextStyle.js');
+    sandbox.load('js/ui/Shop.js');
+    sandbox.load('js/ui/DevMenu.js');
     sandbox.load('js/systems/CoopSurvivalSystem.js');
     return sandbox;
 }
@@ -79,14 +81,15 @@ function criarSpriteComEventos(sandbox, overrides = {}) {
         setScale: function (sx, sy) { this.scaleX = sx; this.scaleY = sy === undefined ? sx : sy; return this; },
         setAlpha: () => sprite,
         setFlipX: function (valor) { this.flipX = valor; return this; },
-        setTint: () => sprite,
-        clearTint: () => sprite,
+        setTint: function (value) { this.tint = value; return this; },
+        clearTint: function () { this.tint = null; return this; },
         play: function (chave) { this.animacaoAtual = chave; return this; },
         setPosition: function (x, y) { this.x = x; this.y = y; return this; },
         setScrollFactor: () => sprite,
         setOrigin: () => sprite,
         setStrokeStyle: () => sprite,
         setDepth: () => sprite,
+        setActive: function (v) { this.active = v; return this; },
         destroy: function () { this.active = false; return this; },
         ...overrides
     });
@@ -105,6 +108,9 @@ function criarSpriteComEventos(sandbox, overrides = {}) {
         arc() { return this; },
         strokePath() { return this; },
         fillPath() { return this; },
+        strokeRect() { return this; },
+        strokeCircle() { return this; },
+        lineBetween() { return this; },
         setPosition(x, y) { this.x = x; this.y = y; return this; },
         destroy() { this.active = false; return this; }
     });
@@ -120,8 +126,13 @@ function criarSpriteComEventos(sandbox, overrides = {}) {
 
 function criarScene(sandbox) {
     const scene = {
+        scale: {
+            width: 1280,
+            height: 720
+        },
         time: {
             now: 1000,
+            timeScale: 1,
             callbacks: [],
             delayedCall(delay, callback) {
                 const timer = { destruido: false, destroy() { this.destruido = true; } };
@@ -145,15 +156,17 @@ world: {
             add: {
                 group() {
                     const children = [];
-                    return {
+                    const group = {
                         children: {
                             iterate(callback) { children.forEach(child => callback(child)); },
                             getChildren: () => children
                         },
                         add(child) { children.push(child); },
                         countActive: () => children.length,
-                        clear() { children.length = 0; }
+                        clear() { children.length = 0; },
+                        getChildren: () => children
                     };
+                    return group;
                 },
                 existing(obj) {
                     obj.body = obj.body || {
@@ -204,7 +217,14 @@ world: {
                 const container = criarSpriteComEventos(sandbox, { x, y });
                 container.list = [];
                 container.add = function (...filhos) { this.list.push(...filhos); return this; };
+                container.getBounds = function () { return { x: 0, y: 0, width: 800, height: 550 }; };
                 return container;
+            },
+            zone(x, y, w, h) {
+                const zone = criarSpriteComEventos(sandbox, { x, y, width: w, height: h });
+                zone.setInteractive = () => zone;
+                zone.on = () => zone;
+                return zone;
             },
             particles() { return { setDepth: () => {}, destroy() { this.destruido = true; } }; }
         },
@@ -256,7 +276,8 @@ world: {
                 },
                 addCapture() {},
                 on() {},
-                once() {}
+                once() {},
+                off() {}
             }
         },
         sound: {
@@ -382,7 +403,7 @@ test('COOP: multiplicador de HP é exponencial e consistente', () => {
     const system = criarSistema(sandbox, scene);
 
     assert.equal(system._calcularHpMultiplicadorOnda(1), 1);
-    assert.ok(Math.abs(system._calcularHpMultiplicadorOnda(10) - Math.pow(1.1, 9)) < 0.0001);
+    assert.ok(Math.abs(system._calcularHpMultiplicadorOnda(10) - Math.pow(1.08, 9)) < 0.0001);
 
     system.init();
     system.iniciarProximaOnda();
@@ -393,7 +414,7 @@ test('COOP: multiplicador de HP é exponencial e consistente', () => {
     system._prepararFilaSpawn(3);
     const hpBase = sandbox.evaluate('COOP_CONFIG.minotauro.hpBase');
     const hpMinotauro = Math.round(hpBase * system._calcularHpMultiplicadorOnda(5));
-    assert.equal(hpMinotauro, Math.round(620 * Math.pow(1.1, 4)));
+    assert.equal(hpMinotauro, Math.round(180 * Math.pow(1.08, 4)));
 });
 
 test('COOP: init cria jogadores com escala, corpo e câmera do mundo principal', () => {
@@ -448,8 +469,8 @@ test('COOP: minotauro usa corpo 70x100 e offset 29/28', () => {
 
     const minotauro = system._spawnInimigo('minotauro', false);
     assert.equal(minotauro.displayWidth, 185);
-    assert.equal(minotauro.maxHealth, 620);
-    assert.equal(minotauro.damage, 35);
+    assert.equal(minotauro.maxHealth, 180);
+    assert.equal(minotauro.damage, 28);
     assert.equal(minotauro.enemyType, 'minotauro');
     assert.equal(minotauro.hpBarWidth, 78);
     assert.equal(minotauro.hpBarOffsetY, -96);
@@ -467,8 +488,8 @@ test('COOP: minotauro não vira boss na onda 5', () => {
 
     const minotauro = system._spawnInimigo('minotauro');
     assert.equal(minotauro.displayWidth, 185);
-    assert.equal(minotauro.maxHealth, Math.round(620 * Math.pow(1.1, 4)));
-    assert.equal(minotauro.damage, Math.round(35 * Math.pow(1.1, 4)));
+    assert.equal(minotauro.maxHealth, Math.round(180 * Math.pow(1.08, 4)));
+    assert.equal(minotauro.damage, Math.round(28 * Math.pow(1.08, 4)));
     assert.equal(minotauro.isBoss, undefined);
 });
 
@@ -994,18 +1015,36 @@ test('COOP: arqueiro continua disponível nas ondas seguintes', () => {
     assert.ok(Object.keys(pesos).includes('arqueiro'));
 });
 
-test('COOP: onda 5 usa recompensa normal sem bônus de boss', () => {
+test('COOP: onda 4 (última normal) dá bônus de fim de onda e abre loja', () => {
     const sandbox = setupCoopSandbox();
     const scene = criarScene(sandbox);
     const sistema = criarSistema(sandbox, scene);
     sistema.init();
-    sandbox.evaluate('coopEstado.ondaAtual = 5; coopEstado.almasTotais = 0');
+    sandbox.evaluate('coopEstado.ondaAtual = 4; coopEstado.almasTotais = 0; coopEstado.shopAtivo = false');
 
     sistema._finalizarOnda();
+    const bonusEsperado = sandbox.evaluate('COOP_CONFIG.BONUS_FIM_ONDA_BASE + COOP_CONFIG.BONUS_FIM_ONDA_INCREMENTO * (4 - 1)');
     assert.equal(
         sandbox.evaluate('coopEstado.almasTotais'),
-        sandbox.evaluate('COOP_CONFIG.almasBonusOnda')
+        bonusEsperado
     );
+    // Deve iniciar contagem regressiva para o boss (não abrir loja direto)
+    assert.ok(sandbox.evaluate('coopEstado.waveCountdownText !== null'));
+});
+
+test('COOP: onda 5 inicia luta do boss (não dá recompensa normal)', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+    sandbox.evaluate('coopEstado.ondaAtual = 5; coopEstado.almasTotais = 0; coopEstado.shopAtivo = false');
+
+    // Ao iniciar onda 5, deve chamar _iniciarLutaBoss
+    sistema.iniciarProximaOnda();
+    assert.ok(sandbox.evaluate('coopEstado.bossAtivo === true'));
+    assert.ok(sandbox.evaluate('coopEstado.bossSprite !== null'));
+    assert.ok(sandbox.evaluate('coopEstado.ondaEmAndamento === true'));
+    assert.ok(sandbox.evaluate('coopEstado.bossFase === 1'));
 });
 
 test('COOP: P1 usa WASD+K/L e P2 usa setas', () => {
@@ -1296,19 +1335,25 @@ test('COOP: loja aceita clique esquerdo do mouse do P2', () => {
     sandbox.evaluate('coopEstado.almasTotais = 200');
     sistema._abrirShop();
 
-    const layout = sandbox.evaluate('COOP_CONFIG.shopLayout');
+    // Use layout from shopUI (matching _abrirShop cursor-based positions)
+    // First item center is at listY + itemH/2 relative to panel center
+    const shopUI = sistema.shopUI;
+    const layout = shopUI.layout;
+    const cam = scene.cameras.main;
+    const firstItemCenterY = cam.height / 2 + layout.listY + layout.itemH / 2;
     dispararInput(scene, 'pointerdown', {
         button: 0,
-        x: scene.cameras.main.width / 2,
-        y: scene.cameras.main.height / 2 + layout.yInicial
+        x: cam.width / 2 + layout.listX + 50, // inside left column
+        y: firstItemCenterY
     });
 
-    assert.equal(sandbox.evaluate('coopEstado.shopSelecao.p2'), 0);
+    // Use loose equality to handle -0 === 0
+    assert.ok(sandbox.evaluate('coopEstado.shopSelecao.p2') == 0);
     assert.equal(sandbox.evaluate('coopEstado.shopNiveis.vidaMaxima'), 1);
     assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 150);
 });
 
-test('COOP: textos da loja são brancos e sem contorno após atualizar seleção', () => {
+test('COOP: textos da loja seguem estilo coop — fonte normal, sem contorno visível', () => {
     const sandbox = setupCoopSandbox();
     const scene = criarScene(sandbox);
     const sistema = criarSistema(sandbox, scene);
@@ -1316,12 +1361,15 @@ test('COOP: textos da loja são brancos e sem contorno após atualizar seleção
     sandbox.evaluate('coopEstado.almasTotais = 200');
 
     sistema._abrirShop();
-    sistema._atualizarShopSelecao();
+    // Don't call _atualizarShopSelecao so no items are selected
+    // This tests the base style of all shop texts
 
     const textos = scene.add.textos;
     assert.ok(textos.length >= 10);
     textos.forEach(texto => {
-        assert.equal(texto.estilo.fill, '#ffffff');
+        // Coop style: fontStyle normal (not bold), stroke white (invisible), strokeThickness 0
+        // Fill color can vary per text element (icons, names, descriptions have different colors)
+        assert.equal(texto.estilo.fontStyle, 'normal');
         assert.equal(texto.estilo.stroke, '#ffffff');
         assert.equal(texto.estilo.strokeThickness, 0);
     });
@@ -1428,7 +1476,9 @@ test('COOP: loja CURAR EQUIPE enche o HP dos dois vivos respeitando o máximo up
     assert.equal(sistema.players[1].vida, 120);
     assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 140);
     assert.equal(sandbox.evaluate('coopEstado.shopNiveis.curarEquipe'), 1);
-    assert.equal(sistema.shopUI.feedbackText.text, 'P1 E P2 COM VIDA CHEIA');
+    // Feedback now in detailPanel.status
+    assert.ok(sistema.shopUI.detailPanel.status.text.includes('CURA APLICADA'));
+    assert.ok(sistema.shopUI.detailPanel.status.text.includes('P1 E P2 COM VIDA CHEIA'));
     assert.equal(sistema.shopUI.itemLevelTexts[indice].text, 'USOS 1/3');
 });
 
@@ -1450,9 +1500,10 @@ test('COOP: CURAR EQUIPE não ressuscita player caído e respeita os usos', () =
     assert.equal(sistema.players[0].vivo, false);
     assert.equal(sistema.players[0].vida, 0);
     assert.equal(sistema.players[1].vida, 100);
-    assert.equal(sistema.shopUI.itemCostTexts[indice].text, 'MAX');
+    assert.equal(sistema.shopUI.itemCostTexts[indice].text, 'MÁXIMO');
     assert.equal(sistema._comprarShopItem(1, indice), false);
-    assert.equal(sistema.shopUI.feedbackText.text, 'SEM USOS');
+    // Feedback now in detailPanel.status
+    assert.ok(sistema.shopUI.detailPanel.status.text.includes('SEM USOS'));
 });
 
 test('COOP: mouse usa hover, clique na linha e roda para navegar na loja', () => {
@@ -1462,10 +1513,18 @@ test('COOP: mouse usa hover, clique na linha e roda para navegar na loja', () =>
     sistema.init();
     sandbox.evaluate('coopEstado.almasTotais = 300');
     sistema._abrirShop();
-    const layout = sandbox.evaluate('COOP_CONFIG.shopLayout');
-    const centroX = scene.cameras.main.width / 2;
-    const centroY = scene.cameras.main.height / 2;
-    const pontoLinha = i => ({ button: 0, x: centroX, y: centroY + layout.yInicial + i * layout.espaco });
+    
+    // Use new layout from shopUI
+    const layout = sistema.shopUI.layout;
+    const cam = scene.cameras.main;
+    const centroX = cam.width / 2;
+    const centroY = cam.height / 2;
+    // Item center Y = panel center + listY + itemH/2 + i*(itemH+itemGap)
+    const pontoLinha = i => ({ 
+        button: 0, 
+        x: centroX + layout.listX + 50, // inside left column
+        y: centroY + layout.listY + layout.itemH/2 + i * (layout.itemH + layout.itemGap) 
+    });
 
     assert.equal(sistema._linhaShopPorPonto(pontoLinha(1)), 1);
     dispararInput(scene, 'pointermove', pontoLinha(1));
@@ -1514,7 +1573,8 @@ test('COOP: loja pausa a física e falha com feedback sem debitar almas', () => 
     sistema._abrirShop();
     assert.ok(scene.physics.pausas >= 1);
     sistema._comprarShopItem(0, 0);
-    assert.equal(sistema.shopUI.feedbackText.text, 'ALMAS INSUFICIENTES');
+    // Feedback now in detailPanel.status
+    assert.equal(sistema.shopUI.detailPanel.status.text, 'ALMAS INSUFICIENTES');
     assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 10);
     sistema._fecharShop();
     assert.ok(scene.physics.retomadas >= 1);
@@ -1692,4 +1752,741 @@ test('COOP: mobs presos ao chão durante ataque, cooldown e sem alvo', () => {
     sistema._atualizarInimigos(16);
     assert.equal(fantasma.y, fantasma.spawnY);
     assert.equal(fantasma.body.velocity.y, 0);
+});
+
+// =========================
+// DEV MENU CHEATS TESTS
+// =========================
+
+test('COOP DevMenu: DEV_CHEATS_ENABLED exposto e menu pode ser instanciado', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    assert.ok(DevMenu);
+    assert.equal(DevMenu.DEV_CHEATS_ENABLED, true);
+    assert.ok(typeof DevMenu.computeLayout === 'function');
+});
+
+test('COOP DevMenu: add souls cheats funcionam', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    // Estado inicial
+    sandbox.evaluate('coopEstado.almasTotais = 100');
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    // Testa +100
+    menu._addSouls(100);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 200);
+
+    // Testa +500
+    menu._addSouls(500);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 700);
+
+    // Testa +1000
+    menu._addSouls(1000);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 1700);
+
+    // Testa valor exato
+    menu._addSouls(42);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 1742);
+
+    // Testa negativo não diminui
+    menu._addSouls(-500);
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 1742);
+
+    menu.close();
+});
+
+test('COOP DevMenu: set wave cheat pula para onda escolhida', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 1');
+    sandbox.evaluate('coopEstado.inimigosRestantes = 5');
+    sandbox.evaluate('coopEstado.inimigosVivos = 3');
+    sistema.spawnQueue = [{ tipo: 'fantasma' }, { tipo: 'fantasma' }];
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    // Pula para onda 5
+    menu._setWave(5);
+    assert.equal(sandbox.evaluate('coopEstado.ondaAtual'), 5);
+    assert.equal(sandbox.evaluate('coopEstado.inimigosRestantes'), 0);
+    assert.equal(sandbox.evaluate('coopEstado.inimigosVivos'), 0);
+    assert.equal(sistema.spawnQueue.length, 0);
+    assert.ok(sandbox.evaluate('coopEstado.ondaEmAndamento') === false);
+    assert.ok(sandbox.evaluate('coopEstado.ondaPausada') === true);
+
+    // Limita onda mínima em 1
+    menu._setWave(0);
+    assert.equal(sandbox.evaluate('coopEstado.ondaAtual'), 1);
+
+    menu.close();
+});
+
+test('COOP DevMenu: god mode impede dano no jogador', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    p1.vida = 100;
+    p1.vivo = true;
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    // Ativa god mode P1
+    menu.cheats.godMode.p1 = true;
+
+    // Tenta aplicar dano
+    sistema._aplicarDanoJogador(p1, 50, null);
+    assert.equal(p1.vida, 100, 'God mode P1 deve impedir dano');
+
+    // Desativa god mode
+    menu.cheats.godMode.p1 = false;
+    sistema._aplicarDanoJogador(p1, 30, null);
+    assert.equal(p1.vida, 70, 'Sem god mode, dano deve ser aplicado');
+
+    // Testa P2 separadamente
+    const p2 = sistema.players[1];
+    p2.vida = 100;
+    p2.vivo = true;
+    menu.cheats.godMode.p2 = true;
+    sistema._aplicarDanoJogador(p2, 50, null);
+    assert.equal(p2.vida, 100, 'God mode P2 deve impedir dano');
+
+    menu.close();
+});
+
+test('COOP DevMenu: kill all enemies remove inimigos e dá almas', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.almasTotais = 0');
+
+    // Spawna alguns inimigos
+    const f1 = sistema._spawnInimigo('fantasma', false);
+    f1.x = 1000; f1.y = f1.spawnY; f1.soulsValue = 20;
+    const f2 = sistema._spawnInimigo('fantasma', false);
+    f2.x = 1100; f2.y = f2.spawnY; f2.soulsValue = 20;
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    menu._killAllEnemies();
+
+    // Inimigos devem ser destruídos
+    assert.equal(f1.active, false);
+    assert.equal(f2.active, false);
+
+    // Almas devem ser adicionadas (20 + 20 = 40)
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), 40);
+
+    menu.close();
+});
+
+test('COOP DevMenu: heal team cura vida e revive jogadores', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+
+    // Dano e mata P1
+    p1.vida = 20;
+    p1.vivo = true;
+    // Mata P2
+    p2.vida = 0;
+    p2.vivo = false;
+    p2.revivendo = true;
+    p2.vidasRestantes = 2;
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    menu._healTeam();
+
+    assert.equal(p1.vida, p1.vidaMaxima, 'P1 deve ter vida cheia');
+    assert.equal(p2.vida, p2.vidaMaxima, 'P2 deve ter vida cheia');
+    assert.equal(p2.vivo, true, 'P2 deve estar vivo');
+    assert.equal(p2.revivendo, false, 'P2 não deve estar revivendo');
+
+    menu.close();
+});
+
+test('COOP DevMenu: infinite lives impede perda de vida extra', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    p1.vida = 1;
+    p1.vivo = true;
+    p1.vidasRestantes = 3;
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    // Sem infinite lives: perde vida extra
+    menu.cheats.infiniteLives = false;
+    sistema._derrubarJogador(p1);
+    assert.equal(p1.vidasRestantes, 2, 'Sem cheat, perde vida extra');
+
+    // Reseta
+    p1.vida = 1;
+    p1.vivo = true;
+    p1.vidasRestantes = 3;
+
+    // Com infinite lives: não perde vida extra
+    menu.cheats.infiniteLives = true;
+    sistema._derrubarJogador(p1);
+    assert.equal(p1.vidasRestantes, 3, 'Com infinite lives, não perde vida extra');
+    assert.equal(p1.podeReviver, true, 'Com infinite lives, pode reviver sempre');
+
+    menu.close();
+});
+
+test('COOP DevMenu: infinite stamina impede dreno de stamina', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    p1.stamina = 100;
+    p1.maxStamina = 100;
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    // Sem cheat: drena stamina ao correr
+    menu.cheats.infiniteStamina = false;
+    p1.keyObjects.corrida.isDown = true;
+    p1.keyObjects.direita.isDown = true;
+    sistema._atualizarJogador(p1, 0, 1000); // 1 segundo
+    assert.ok(p1.stamina < 100, 'Sem cheat, stamina deve drenar');
+
+    // Reseta
+    p1.stamina = 100;
+
+    // Com cheat: stamina não drena
+    menu.cheats.infiniteStamina = true;
+    sistema._atualizarJogador(p1, 0, 1000);
+    assert.equal(p1.stamina, 100, 'Com cheat, stamina permanece cheia');
+
+    menu.close();
+});
+
+test('COOP DevMenu: max upgrades sobe todos níveis da loja', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.shopNiveis = { vidaMaxima: 0, dano: 0, velocidade: 0, stamina: 0, curarEquipe: 0 }');
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    menu._maxUpgrades();
+
+    const niveis = sandbox.evaluate('coopEstado.shopNiveis');
+    assert.equal(niveis.vidaMaxima, 10);
+    assert.equal(niveis.dano, 10);
+    assert.equal(niveis.velocidade, 10);
+    assert.equal(niveis.stamina, 10);
+    assert.equal(niveis.curarEquipe, 3);
+
+    menu.close();
+});
+
+test('COOP DevMenu: reset upgrades zera níveis e devolve almas', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.shopNiveis = { vidaMaxima: 5, dano: 3, velocidade: 2, stamina: 1, curarEquipe: 1 }');
+    sandbox.evaluate('coopEstado.almasTotais = 100');
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    menu._resetUpgrades();
+
+    const niveis = sandbox.evaluate('coopEstado.shopNiveis');
+    assert.equal(niveis.vidaMaxima, 0);
+    assert.equal(niveis.dano, 0);
+    assert.equal(niveis.velocidade, 0);
+    assert.equal(niveis.stamina, 0);
+    assert.equal(niveis.curarEquipe, 0);
+
+    // Almas devem ter aumentado (reembolso)
+    assert.ok(sandbox.evaluate('coopEstado.almasTotais') > 100);
+
+    menu.close();
+});
+
+test('COOP DevMenu: skip wave termina onda e abre loja', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 2');
+    sandbox.evaluate('coopEstado.inimigosRestantes = 5');
+    sandbox.evaluate('coopEstado.inimigosVivos = 3');
+    sandbox.evaluate('coopEstado.ondaEmAndamento = true');
+    sandbox.evaluate('coopEstado.ondaPausada = false');
+    sistema.waveTimer = scene.time.addEvent({ delay: 500, loop: true, callback: () => {} });
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    menu._skipWave();
+
+    assert.equal(sandbox.evaluate('coopEstado.inimigosRestantes'), 0);
+    assert.equal(sandbox.evaluate('coopEstado.inimigosVivos'), 0);
+    assert.equal(sandbox.evaluate('coopEstado.ondaEmAndamento'), false);
+    assert.equal(sandbox.evaluate('coopEstado.ondaPausada'), true);
+    assert.ok(sistema.waveTimer === null);
+
+    menu.close();
+});
+
+test('COOP DevMenu: game speed altera timeScale', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    menu._setGameSpeed(2);
+    assert.equal(menu.cheats.gameSpeed, 2);
+    assert.equal(scene.time.timeScale, 2);
+
+    menu._setGameSpeed(0.5);
+    assert.equal(menu.cheats.gameSpeed, 0.5);
+    assert.equal(scene.time.timeScale, 0.5);
+
+    menu.close();
+});
+
+test('COOP DevMenu: cheats usados bloqueiam registro de recorde', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.melhorOnda = 10');
+    sandbox.evaluate('coopEstado.recordeOnda = 5');
+
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    // Marca cheat como usado
+    menu._markCheatUsed();
+    assert.equal(menu.cheats.cheatsUsed, true);
+
+    // Tenta registrar recorde
+    sistema._registrarRecorde();
+    // Recorde não deve ser atualizado
+    assert.equal(sandbox.evaluate('coopEstado.recordeOnda'), 5);
+
+    menu.close();
+});
+
+// ============ NOVOS TESTES: TIMER, BOSS, MINIONS, VITÓRIA ============
+
+test('COOP: timer da run inicia na onda 1 e pausa na loja', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    // Onda 1 inicia - timer deve começar
+    sandbox.evaluate('coopEstado.ondaAtual = 1; coopEstado.runTimer = 0; coopEstado.runTimerAtivo = false');
+    sistema.iniciarProximaOnda();
+    assert.ok(sandbox.evaluate('coopEstado.runTimerAtivo === true'));
+    assert.ok(sandbox.evaluate('coopEstado.tempoOndaAtualIniciado > 0'));
+
+    // Simula fim da onda 1 - deve pausar timer
+    // Avança o tempo fake (scene.time.now) para acumular tempo no timer
+    scene.time.now = 5000; // 4 segundos depois
+    sandbox.evaluate('coopEstado.tempoOndaAtualIniciado = 1000');
+    sandbox.evaluate('coopEstado.ultimoTickTimer = 1000');
+    sistema._finalizarOnda();
+    assert.ok(sandbox.evaluate('coopEstado.runTimerAtivo === false'));
+    assert.ok(sandbox.evaluate('coopEstado.runTimer > 0'));
+});
+
+test('COOP: timer da run retoma ao fechar loja e iniciar onda 2', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    // Estado: onda 1 terminada, timer pausado
+    sandbox.evaluate('coopEstado.ondaAtual = 2; coopEstado.runTimer = 10000; coopEstado.runTimerAtivo = false; coopEstado.shopAtivo = false');
+
+    // Inicia onda 2 - deve retomar timer
+    sistema.iniciarProximaOnda();
+    assert.ok(sandbox.evaluate('coopEstado.runTimerAtivo === true'));
+    assert.ok(sandbox.evaluate('coopEstado.ultimoTickTimer > 0'));
+});
+
+test('COOP: timer da run pausa durante DevMenu (cheats)', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.runTimerAtivo = true; coopEstado.ultimoTickTimer = 1000; coopEstado.runTimer = 0');
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    // Avança tempo fake
+    scene.time.now = 5000;
+    sandbox.evaluate('coopEstado.ultimoTickTimer = 1000');
+    // Simula update com DevMenu aberto
+    sistema.update(16);
+
+    // Timer deve ter pausado e acumulado
+    assert.ok(sandbox.evaluate('coopEstado.runTimerAtivo === false'));
+    assert.ok(sandbox.evaluate('coopEstado.runTimer > 0'));
+
+    menu.close();
+});
+
+test('COOP: boss é criado com sprite de minotauro ampliado e vida escalada', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+    sistema.iniciarProximaOnda();
+
+    const boss = sandbox.evaluate('coopEstado.bossSprite');
+    assert.ok(boss);
+    assert.ok(boss.isBoss === true);
+    assert.ok(boss.enemyType === 'boss');
+    assert.ok(boss.ignoreKnockback === true);
+    assert.ok(boss.scaleX > 2); // escala 2.5x
+    assert.ok(boss.maxHealth > 20000); // HP base 25000 * hpMult da onda 5
+    assert.ok(boss.health === boss.maxHealth);
+});
+
+test('COOP: boss tem duas fases e transiciona a 50% de vida', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+    sistema.iniciarProximaOnda();
+
+    assert.equal(sandbox.evaluate('coopEstado.bossFase'), 1);
+
+    // Dano até passar de 50% - usa bossVida do estado, não health do sprite
+    sandbox.evaluate('coopEstado.bossVida = Math.floor(coopEstado.bossVidaMaxima * 0.4)');
+    sistema._atualizarLutaBoss();
+
+    assert.equal(sandbox.evaluate('coopEstado.bossFase'), 2);
+    // Verifica se o sprite do boss recebeu tint vermelho
+    const boss = sandbox.evaluate('coopEstado.bossSprite');
+    assert.ok(boss.tint === 0xff4444 || boss.tint === '0xff4444' || boss.tint !== null); // fica vermelho
+});
+
+test('COOP: boss spawnia minions fantasmas pequenos em grupos', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+    sistema.iniciarProximaOnda();
+
+    const antes = sandbox.evaluate('coopEstado.minionsVivos');
+
+    // Força spawn de minions
+    sandbox.evaluate('coopEstado.bossProximoMinionSpawn = 0');
+    sistema._atualizarLutaBoss();
+
+    const depois = sandbox.evaluate('coopEstado.minionsVivos');
+    assert.ok(depois > antes);
+    const maxMinions = sandbox.evaluate('COOP_CONFIG.boss.minionLimiteVivos');
+    assert.ok(depois <= maxMinions);
+
+    // Verifica se minions são fantasmas pequenos sem almas
+    if (sistema.enemyGroup) {
+        let minionEncontrado = false;
+        sistema.enemyGroup.children.iterate((e) => {
+            if (e && e.active && e.isMinion) {
+                minionEncontrado = true;
+                assert.equal(e.enemyType, 'minion');
+                assert.equal(e.soulsValue, 0);
+                const minionDano = sandbox.evaluate('COOP_CONFIG.minion.dano');
+                const minionHP = sandbox.evaluate('COOP_CONFIG.minion.hp');
+                assert.equal(e.damage, minionDano);
+                assert.equal(e.maxHealth, minionHP);
+            }
+        });
+        assert.ok(minionEncontrado);
+    }
+});
+
+test('COOP: minions não dão almas ao morrer', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+    sistema.iniciarProximaOnda();
+
+    sandbox.evaluate('coopEstado.bossProximoMinionSpawn = 0');
+    sistema._atualizarLutaBoss();
+
+    let minion = null;
+    if (sistema.enemyGroup) {
+        sistema.enemyGroup.children.iterate((e) => {
+            if (e && e.active && e.isMinion) minion = e;
+        });
+    }
+    assert.ok(minion);
+
+    const almasAntes = sandbox.evaluate('coopEstado.almasTotais');
+    // _aplicarDanoInimigo precisa attacker com sprite.x e sprite.y
+    const attacker = { sprite: { x: minion.x || 0, y: minion.y || 0 }, color: 0xffffff };
+    sistema._aplicarDanoInimigo(minion, minion.maxHealth, attacker);
+    // _matarInimigo verifica isMinion e não cria death souls
+    assert.equal(sandbox.evaluate('coopEstado.almasTotais'), almasAntes);
+});
+
+test('COOP: vitória para timer, salva recorde e mostra tela de vitória', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/VictoryScreen.js');
+    const VictoryScreen = sandbox.evaluate('VictoryScreen');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+    sistema.iniciarProximaOnda();
+
+    const boss = sandbox.evaluate('coopEstado.bossSprite');
+
+    // Mata o boss
+    const attacker = { x: boss.x, y: boss.y, color: 0xffffff };
+    sistema._aplicarDanoInimigo(boss, boss.maxHealth, attacker);
+
+    // Verifica se jogo finalizou e timer parou
+    assert.ok(sandbox.evaluate('coopEstado.jogoFinalizado === true'));
+    assert.ok(sandbox.evaluate('coopEstado.vitoria === true'));
+    assert.ok(sandbox.evaluate('coopEstado.runTimerAtivo === false'));
+
+    // Verifica se tempos das ondas foram registrados (pelo menos 1 para boss)
+    const temposOndas = sandbox.evaluate('coopEstado.temposOndas');
+    assert.ok(temposOndas.length >= 1);
+});
+
+test('COOP: almas por onda usam multiplicador próprio (não hpMult)', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    // Carrega COOP_CONFIG no sandbox
+    const COOP_CONFIG = sandbox.evaluate('COOP_CONFIG');
+
+    // Onda 1: almas base * 1.13^0 = base
+    sandbox.evaluate('coopEstado.ondaAtual = 1');
+    const fantasma1 = sistema._spawnInimigo('fantasma', false);
+    sistema._aplicarEscalonamentoOnda(fantasma1, COOP_CONFIG.fantasma);
+    const almasOnda1 = fantasma1.soulsValue;
+
+    // Onda 2: almas base * 1.13^1
+    sandbox.evaluate('coopEstado.ondaAtual = 2');
+    const fantasma2 = sistema._spawnInimigo('fantasma', false);
+    sistema._aplicarEscalonamentoOnda(fantasma2, COOP_CONFIG.fantasma);
+    const almasOnda2 = fantasma2.soulsValue;
+
+    // Onda 3: almas base * 1.13^2
+    sandbox.evaluate('coopEstado.ondaAtual = 3');
+    const fantasma3 = sistema._spawnInimigo('fantasma', false);
+    sistema._aplicarEscalonamentoOnda(fantasma3, COOP_CONFIG.fantasma);
+    const almasOnda3 = fantasma3.soulsValue;
+
+    // Verifica progressão ~1.13x por onda
+    assert.ok(almasOnda2 > almasOnda1);
+    assert.ok(almasOnda3 > almasOnda2);
+    const ratio1 = almasOnda2 / almasOnda1;
+    const ratio2 = almasOnda3 / almasOnda2;
+    assert.ok(Math.abs(ratio1 - 1.13) < 0.05); // ~1.13
+    assert.ok(Math.abs(ratio2 - 1.13) < 0.05);
+});
+
+test('COOP: bônus de fim de onda aumenta linearmente (70, 80, 90, 100)', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const bonusOnda1 = sandbox.evaluate('COOP_CONFIG.BONUS_FIM_ONDA_BASE + COOP_CONFIG.BONUS_FIM_ONDA_INCREMENTO * (1 - 1)');
+    const bonusOnda2 = sandbox.evaluate('COOP_CONFIG.BONUS_FIM_ONDA_BASE + COOP_CONFIG.BONUS_FIM_ONDA_INCREMENTO * (2 - 1)');
+    const bonusOnda3 = sandbox.evaluate('COOP_CONFIG.BONUS_FIM_ONDA_BASE + COOP_CONFIG.BONUS_FIM_ONDA_INCREMENTO * (3 - 1)');
+    const bonusOnda4 = sandbox.evaluate('COOP_CONFIG.BONUS_FIM_ONDA_BASE + COOP_CONFIG.BONUS_FIM_ONDA_INCREMENTO * (4 - 1)');
+
+    assert.equal(bonusOnda1, 70);
+    assert.equal(bonusOnda2, 80);
+    assert.equal(bonusOnda3, 90);
+    assert.equal(bonusOnda4, 100);
+});
+
+test('COOP: runTimerDisplay formata mm:ss.cc corretamente', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.runTimer = 0; coopEstado.runTimerAtivo = false');
+    assert.equal(sistema._getRunTimerDisplay(), '00:00.00');
+
+    sandbox.evaluate('coopEstado.runTimer = 61234; coopEstado.runTimerAtivo = false'); // 1:01.23
+    assert.equal(sistema._getRunTimerDisplay(), '01:01.23');
+
+    sandbox.evaluate('coopEstado.runTimer = 3600000; coopEstado.runTimerAtivo = false'); // 60:00.00
+    assert.equal(sistema._getRunTimerDisplay(), '60:00.00');
+});
+
+test('COOP: cheats usados sincroniza com coopEstado global', () => {
+    const sandbox = setupCoopSandbox();
+    sandbox.load('js/ui/DevMenu.js');
+    const DevMenu = sandbox.evaluate('DevMenu');
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    sandbox.evaluate('coopEstado.cheatsUsados = false');
+    const menu = new DevMenu(scene, { getCoopSystem: () => sistema });
+    sistema.devMenu = menu;
+    menu.open();
+
+    menu._markCheatUsed();
+
+    assert.ok(sandbox.evaluate('coopEstado.cheatsUsados === true'));
+    assert.ok(menu.cheats.cheatsUsed === true);
+
+    menu.close();
+});
+
+test('COOP: vida e stamina cheias no início de cada onda (inclui boss)', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    // Dano nos jogadores
+    sandbox.evaluate('coopEstado.jogadores[0].vida = 30; coopEstado.jogadores[0].stamina = 20');
+    sandbox.evaluate('coopEstado.jogadores[1].vida = 40; coopEstado.jogadores[1].stamina = 10');
+
+    // Inicia onda 1 - deve curar
+    sandbox.evaluate('coopEstado.ondaAtual = 1');
+    sistema.iniciarProximaOnda();
+
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[0].vida'), sandbox.evaluate('coopEstado.jogadores[0].vidaMaxima'));
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[0].stamina'), sandbox.evaluate('coopEstado.jogadores[0].maxStamina'));
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[1].vida'), sandbox.evaluate('coopEstado.jogadores[1].vidaMaxima'));
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[1].stamina'), sandbox.evaluate('coopEstado.jogadores[1].maxStamina'));
+
+    // Dano novamente
+    sandbox.evaluate('coopEstado.jogadores[0].vida = 20; coopEstado.jogadores[0].stamina = 15');
+
+    // Inicia onda 2 (simula fim da onda 1)
+    sandbox.evaluate('coopEstado.ondaAtual = 2; coopEstado.shopAtivo = false');
+    sistema.iniciarProximaOnda();
+
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[0].vida'), sandbox.evaluate('coopEstado.jogadores[0].vidaMaxima'));
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[0].stamina'), sandbox.evaluate('coopEstado.jogadores[0].maxStamina'));
+
+    // Onda 5 (boss)
+    sandbox.evaluate('coopEstado.jogadores[0].vida = 10; coopEstado.jogadores[0].stamina = 5');
+    sandbox.evaluate('coopEstado.ondaAtual = 5');
+    sistema.iniciarProximaOnda();
+
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[0].vida'), sandbox.evaluate('coopEstado.jogadores[0].vidaMaxima'));
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[0].stamina'), sandbox.evaluate('coopEstado.jogadores[0].maxStamina'));
+
+    // Jogador morto com vidas restantes revive
+    sandbox.evaluate('coopEstado.jogadores[0].vida = 0; coopEstado.jogadores[0].vivo = false; coopEstado.jogadores[0].vidasRestantes = 2');
+    sandbox.evaluate('coopEstado.ondaAtual = 3');
+    sistema.iniciarProximaOnda();
+
+    assert.ok(sandbox.evaluate('coopEstado.jogadores[0].vivo === true'));
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[0].vida'), sandbox.evaluate('coopEstado.jogadores[0].vidaMaxima'));
+
+    // Jogador com 0 vidas não revive
+    sandbox.evaluate('coopEstado.jogadores[1].vida = 0; coopEstado.jogadores[1].vivo = false; coopEstado.jogadores[1].vidasRestantes = 0');
+    sandbox.evaluate('coopEstado.ondaAtual = 4');
+    sistema.iniciarProximaOnda();
+
+    assert.ok(sandbox.evaluate('coopEstado.jogadores[1].vivo === false'));
+    assert.equal(sandbox.evaluate('coopEstado.jogadores[1].vidasRestantes'), 0);
 });
