@@ -9,6 +9,15 @@
         -> Atualizados 7 arquivos: Enemy.js, main.js, debug.js, inventario.js, SaveManager.js, Fase2Scene.js, Fase3Scene.js.
         -> Suite completa: 548 testes passando
 
+    (16:45) Correção do HUD no PC: barra de vida não aparecia ao iniciar gameplay
+        -> Causa raiz: sync inicial em `_attachHudSceneListeners` usava `activeScenes[length-1]` (última cena ativa),
+           mas Phaser retorna cenas ativas em ordem de registro, não "cena atual". Se a última ativa não fosse gameplay
+           (ex: CenaLoading, CenaCutscene), o HUD ficava com `sceneAllowsHud=false` e nunca aparecia.
+        -> Solução: iterar `activeScenes` e chamar `_handleHudSceneStart` na PRIMEIRA cena de gameplay encontrada
+           (CenaJogo, Fase2Scene, Fase3Scene). Fallback mantido para última ativa se nenhuma gameplay ativa.
+        -> Arquivo alterado: main.js (função _attachHudSceneListeners).
+        -> Suite completa: 585 testes passando
+
     (10:30) COOP Survival: esquiva (dash/dodge) corrigida e testada
         -> P1=Q, P2=Seta Baixo funcionando sem conflito com loja/DevMenu
         -> Bloqueia esquiva quando shopAtivo ou DevMenu.isOpen

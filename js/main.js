@@ -358,9 +358,20 @@ function _attachHudSceneListeners() {
     });
 
     // Sync inicial: aplica o estado da cena já ativa no momento do hook.
+    // Procura a PRIMEIRA cena ativa que seja de gameplay (CenaJogo, Fase2Scene, Fase3Scene).
     try {
         const activeScenes = game.scene.getScenes(true);
-        if (activeScenes.length) {
+        let foundGameplay = false;
+        for (const scene of activeScenes) {
+            if (scene && scene.sys && _isGameplayScene(scene.sys.settings.key)) {
+                _handleHudSceneStart(scene.sys.settings.key);
+                foundGameplay = true;
+                break;
+            }
+        }
+        if (!foundGameplay && activeScenes.length) {
+            // Fallback: se nenhuma cena de gameplay ativa, usa a última ativa
+            // (mantém comportamento anterior para cenas de transição/loading)
             _handleHudSceneStart(activeScenes[activeScenes.length - 1].sys.settings.key);
         }
     } catch (e) {}
