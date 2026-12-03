@@ -3987,6 +3987,14 @@ class CoopSurvivalSystem {
     _executarEsquiva(playerData) {
         const agora = this.scene.time.now;
         const infiniteStamina = this.devMenu && this.devMenu.cheats && this.devMenu.cheats.infiniteStamina;
+
+        // Bloqueia esquiva se loja ou DevMenu estiverem abertos
+        if (coopEstado.shopAtivo || (this.devMenu && this.devMenu.isOpen)) return;
+
+        // Proteção contra NaN/undefined na stamina
+        if (!Number.isFinite(playerData.stamina)) playerData.stamina = playerData.maxStamina || COOP_CONFIG.staminaMaxima;
+        if (!Number.isFinite(playerData.maxStamina)) playerData.maxStamina = COOP_CONFIG.staminaMaxima;
+
         if (playerData.isDodging || agora < playerData.dodgeReadyAt || (!infiniteStamina && playerData.stamina < COOP_CONFIG.esquivaCustoStamina)) return;
 
         if (playerData.isAttacking) {
@@ -4000,15 +4008,58 @@ class CoopSurvivalSystem {
         if (!infiniteStamina) playerData.stamina -= COOP_CONFIG.esquivaCustoStamina;
         playerData.counterWindow = agora + COOP_CONFIG.esquivaJanelaPerfeitaMs;
 
+        // Velocidade da esquiva inclui bônus do upgrade de Velocidade
+        const dodgeSpeed = COOP_CONFIG.esquivaVelocidade + (playerData.speedBonus || 0);
         const dir = playerData.sprite.flipX ? 1 : -1;
-        playerData.sprite.body.setVelocityX(dir * COOP_CONFIG.esquivaVelocidade);
+        playerData.sprite.body.setVelocityX(dir * dodgeSpeed);
+
+        // Feedback visual: tint amarelo + brilho branco piscante + rastro
         playerData.sprite.setTint(0xffcc44);
+        const flash = this.scene.tweens.add({
+            targets: playerData.sprite,
+            alpha: { from: 0.6, to: 1 },
+            duration: 60,
+            yoyo: true,
+            repeat: 2,
+            ease: 'Power2'
+        });
+
+        // Partículas de poeira/rastro
+        this._criarParticulasEsquiva(playerData.sprite, dir);
 
         this.scene.time.delayedCall(COOP_CONFIG.esquivaDuracaoMs, () => {
             playerData.isDodging = false;
             playerData.sprite.clearTint();
             playerData.sprite.body.setVelocityX(0);
         });
+    }
+
+    _criarParticulasEsquiva(sprite, dir) {
+        for (let i = 0; i < 4; i++) {
+            const delay = i * 30;
+            this.scene.time.delayedCall(delay, () => {
+                if (!sprite.active) return;
+                const p = this.scene.add.circle(
+                    sprite.x - dir * 8,
+                    sprite.y + 20 + Phaser.Math.Between(-8, 8),
+                    Phaser.Math.Between(4, 8),
+                    0xc8b880,
+                    0.8
+                );
+                p.setDepth(45);
+                this.scene.tweens.add({
+                    targets: p,
+                    x: p.x - dir * 25,
+                    y: p.y - 15,
+                    alpha: 0,
+                    scaleX: 2,
+                    scaleY: 2,
+                    duration: 200,
+                    ease: 'Power2',
+                    onComplete: () => p.destroy()
+                });
+            });
+        }
     }
 
     _ativarDefesa(playerData) {

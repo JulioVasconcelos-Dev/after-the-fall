@@ -1,3 +1,14 @@
+[03/12]
+    (10:30) COOP Survival: esquiva (dash/dodge) corrigida e testada
+        -> P1=Q, P2=Seta Baixo funcionando sem conflito com loja/DevMenu
+        -> Bloqueia esquiva quando shopAtivo ou DevMenu.isOpen
+        -> Stamina protegida contra NaN (usa maxStamina como fallback)
+        -> Velocidade da esquiva inclui speedBonus do upgrade de Velocidade (+8/nível)
+        -> Feedback visual: tint amarelo (0xffcc44), flash alpha + partículas de poeira/rastro
+        -> Cooldown 750ms, custo 30 stamina, janela contra-ataque 1200ms
+        -> Teste adicionado: "COOP: esquiva P1=Q e P2=Down consome stamina, move player e inclui speedBonus"
+        -> Suite completa: 585 testes passando
+
 [02/12]
     (14:20) COOP Survival reestruturado: 4 ondas normais + boss wave, timer de run, tela de vitória
         -> Nova estrutura: ondas 1-4 normais (loja após cada uma), onda 5 = boss (sem loja após vitória)

@@ -2490,3 +2490,82 @@ test('COOP: vida e stamina cheias no início de cada onda (inclui boss)', () => 
     assert.ok(sandbox.evaluate('coopEstado.jogadores[1].vivo === false'));
     assert.equal(sandbox.evaluate('coopEstado.jogadores[1].vidasRestantes'), 0);
 });
+
+test('COOP: esquiva P1=Q e P2=Down consome stamina, move player e inclui speedBonus', () => {
+    const sandbox = setupCoopSandbox();
+    const scene = criarScene(sandbox);
+    const sistema = criarSistema(sandbox, scene);
+    sistema.init();
+
+    const p1 = sistema.players[0];
+    const p2 = sistema.players[1];
+
+    // Setup inicial
+    p1.stamina = 100;
+    p1.maxStamina = 100;
+    p1.sprite.body.velocity.x = 0;
+    p1.sprite.flipX = false;
+
+    p2.stamina = 100;
+    p2.maxStamina = 100;
+    p2.sprite.body.velocity.x = 0;
+    p2.sprite.flipX = false;
+
+    // P1: tecla Q pressionada
+    p1.keyObjects.esquiva._justDown = true;
+    sistema._executarEsquiva(p1);
+
+    assert.equal(p1.isDodging, true);
+    assert.equal(p1.stamina, 70); // 100 - 30
+    assert.ok(p1.sprite.body.velocity.x < 0); // Move para esquerda (flipX = false)
+
+    const velBase = p1.sprite.body.velocity.x;
+    p1.isDodging = false;
+    p1.sprite.body.velocity.x = 0;
+    p1.stamina = 100;
+
+    // P2: tecla DOWN pressionada
+    p2.keyObjects.esquiva._justDown = true;
+    sistema._executarEsquiva(p2);
+
+    assert.equal(p2.isDodging, true);
+    assert.equal(p2.stamina, 70);
+    assert.ok(p2.sprite.body.velocity.x < 0);
+
+    // Com speedBonus, velocidade deve ser maior
+    p2.isDodging = false;
+    p2.sprite.body.velocity.x = 0;
+    p2.stamina = 100;
+    p2.speedBonus = 8; // Upgrade de velocidade nível 1
+    p2.dodgeReadyAt = 0; // Reset cooldown para testar speedBonus
+    p2.keyObjects.esquiva._justDown = true;
+    sistema._executarEsquiva(p2);
+
+    assert.ok(p2.sprite.body.velocity.x < velBase); // Mais rápido (mais negativo)
+
+    // Esquiva bloqueada quando loja aberta
+    p2.isDodging = false;
+    p2.sprite.body.velocity.x = 0;
+    p2.stamina = 100;
+    sandbox.evaluate('coopEstado.shopAtivo = true');
+    p2.keyObjects.esquiva._justDown = true;
+    sistema._executarEsquiva(p2);
+    assert.equal(p2.isDodging, false);
+    assert.equal(p2.stamina, 100);
+    sandbox.evaluate('coopEstado.shopAtivo = false');
+
+    // Esquiva bloqueada quando DevMenu aberto
+    p2.keyObjects.esquiva._justDown = true;
+    sistema.devMenu.isOpen = true;
+    sistema._executarEsquiva(p2);
+    assert.equal(p2.isDodging, false);
+    assert.equal(p2.stamina, 100);
+    sistema.devMenu.isOpen = false;
+
+    // Proteção contra NaN na stamina
+    p2.stamina = NaN;
+    p2.dodgeReadyAt = 0; // Reset cooldown
+    p2.keyObjects.esquiva._justDown = true;
+    sistema._executarEsquiva(p2);
+    assert.equal(p2.stamina, 70); // Deve ter sido corrigido para maxStamina - custo
+});
