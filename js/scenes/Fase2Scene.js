@@ -884,9 +884,8 @@ try {
             const lp = window.loucuraSystem.getPercent();
             if (Math.round(lp) !== Fase2Scene._lastLoucuraSync) {
                 Fase2Scene._lastLoucuraSync = Math.round(lp);
-                const hudFrame = obterHudIframeFase2();
-                if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
-                    hudFrame.contentWindow.atualizarLoucura(lp);
+                if (typeof window.__hudValues !== 'undefined') {
+                    window.__hudValues.atualizarLoucura(lp);
                 }
             }
         }
@@ -990,12 +989,11 @@ try {
         }
 
         try {
-            let hudFrame = obterHudIframeFase2();
-            if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStamina) {
-                if (typeof Fase2Scene._lastHudStamina === 'undefined') Fase2Scene._lastHudStamina = -1;
-                if (Math.round(stamina) !== Fase2Scene._lastHudStamina) {
-                    Fase2Scene._lastHudStamina = Math.round(stamina);
-                    hudFrame.contentWindow.atualizarStamina(stamina);
+            if (typeof Fase2Scene._lastHudStamina === 'undefined') Fase2Scene._lastHudStamina = -1;
+            if (Math.round(stamina) !== Fase2Scene._lastHudStamina) {
+                Fase2Scene._lastHudStamina = Math.round(stamina);
+                if (typeof window.__hudValues !== 'undefined') {
+                    window.__hudValues.atualizarStamina(stamina);
                 }
             }
         } catch(e) {}

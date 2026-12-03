@@ -1,4 +1,14 @@
 [03/12]
+    (14:20) Correção do bug mobile: HUD de vida sumindo e não reaparecendo ao atacar/levar dano
+        -> Causa raiz: iframe do HUD (hud-jogo) carrega assincronamente; no mobile/GitHub Pages demora mais.
+           Atualizações diretas a `hudFrame.contentWindow.atualizarVida()` etc. falhavam silenciosamente se iframe não pronto.
+           Além disso, HUD auto-escondia após 15s inatividade e mudanças de vida/stamina/loucura não forçavam reexibição.
+        -> Solução: sistema centralizado de fila em main.js (`_pendingHudValueUpdates`, `window.__hudValues` API).
+           - Atualizações enfileiradas se iframe não pronto; descarregadas no `load` do iframe.
+           - `window.__hudValues.atualizarVida/Stamina/Loucura(...)` chamam `window.__hudFadeManager.onActivity()` para garantir HUD visível.
+        -> Atualizados 7 arquivos: Enemy.js, main.js, debug.js, inventario.js, SaveManager.js, Fase2Scene.js, Fase3Scene.js.
+        -> Suite completa: 548 testes passando
+
     (10:30) COOP Survival: esquiva (dash/dodge) corrigida e testada
         -> P1=Q, P2=Seta Baixo funcionando sem conflito com loja/DevMenu
         -> Bloqueia esquiva quando shopAtivo ou DevMenu.isOpen

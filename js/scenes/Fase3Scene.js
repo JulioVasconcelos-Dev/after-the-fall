@@ -346,9 +346,8 @@ class Fase3Scene extends Phaser.Scene {
 
         // HUD stamina (DOM iframe)
         try {
-            let hudFrame = document.getElementById("hud-jogo");
-            if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarStamina) {
-                hudFrame.contentWindow.atualizarStamina(stamina);
+            if (typeof window.__hudValues !== 'undefined') {
+                window.__hudValues.atualizarStamina(stamina);
             }
         } catch (e) {}
 

@@ -227,26 +227,14 @@ const SaveManager = {
             atualizarPainelAtributos();
         }
 
-        let hudFrame = document.getElementById("hud-jogo");
-        if (hudFrame && hudFrame.contentWindow) {
-
+        if (typeof window.__hudValues !== 'undefined') {
             // Atualiza os máximos PRIMEIRO — senão a barra calcula errado
-            if (hudFrame.contentWindow.atualizarVidaMaxima) {
-                hudFrame.contentWindow.atualizarVidaMaxima(playerMaxHealth);
-            }
-
-            if (hudFrame.contentWindow.atualizarStaminaMaxima) {
-                hudFrame.contentWindow.atualizarStaminaMaxima(maxStamina);
-            }
+            window.__hudValues.atualizarVidaMaxima(playerMaxHealth);
+            window.__hudValues.atualizarStaminaMaxima(maxStamina);
 
             // Só depois atualiza os valores atuais
-            if (hudFrame.contentWindow.atualizarVida) {
-                hudFrame.contentWindow.atualizarVida(playerHealth);
-            }
-
-            if (hudFrame.contentWindow.atualizarStamina) {
-                hudFrame.contentWindow.atualizarStamina(stamina);
-            }
+            window.__hudValues.atualizarVida(playerHealth);
+            window.__hudValues.atualizarStamina(stamina);
         }
 
         this.estadoPendente = null;

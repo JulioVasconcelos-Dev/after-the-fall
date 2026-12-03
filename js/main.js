@@ -181,6 +181,7 @@ const HUD_HIDDEN_SCENES = new Set(["CenaLoading", "CenaCutscene", "CasaScene", "
 let _hudInitialized = false;
 let _hudIframeReady = false;
 let _pendingHudFadeCommands = [];
+let _pendingHudValueUpdates = [];
 let _hudIframeCache = null;
 
 // O iframe é estático; buscar no DOM a cada frame custa caro no celular.
@@ -217,6 +218,29 @@ function _flushPendingHudCommands() {
     _pendingHudFadeCommands = [];
 }
 
+function _flushPendingHudValueUpdates() {
+    _pendingHudValueUpdates.forEach(({ fn, args }) => {
+        try { fn(...args); } catch (e) {}
+    });
+    _pendingHudValueUpdates = [];
+}
+
+function _queueHudValueUpdate(fn, ...args) {
+    if (_hudIframeReady) {
+        try { fn(...args); } catch (e) {}
+    } else {
+        _pendingHudValueUpdates.push({ fn, args });
+    }
+}
+
+function _sendHudValueUpdate(methodName, ...args) {
+    _queueHudValueUpdate((iframe) => {
+        if (iframe && iframe.contentWindow && typeof iframe.contentWindow[methodName] === "function") {
+            iframe.contentWindow[methodName](...args);
+        }
+    }, obterHudIframe());
+}
+
 function _markIframeReady() {
     const iframe = obterHudIframe();
     if (iframe) {
@@ -225,6 +249,7 @@ function _markIframeReady() {
     _hudIframeReady = true;
     _initHudValues();
     _flushPendingHudCommands();
+    _flushPendingHudValueUpdates();
 }
 
 function _checkIframeReady() {
@@ -345,6 +370,38 @@ function _attachHudSceneListeners() {
 window.__hudController = {
     markIframeReady: _markIframeReady,
     setVisible: function() {} // no-op, handled by fade system
+};
+
+// Public HUD value update API - queues updates if iframe not ready,
+// and triggers HUD visibility (activity) so mobile doesn't lose the HUD.
+window.__hudValues = {
+    atualizarVida: function(vida) {
+        _sendHudValueUpdate('atualizarVida', vida);
+        if (typeof window.__hudFadeManager !== 'undefined') window.__hudFadeManager.onActivity();
+    },
+    atualizarVidaMaxima: function(max) {
+        _sendHudValueUpdate('atualizarVidaMaxima', max);
+    },
+    atualizarStamina: function(stamina) {
+        _sendHudValueUpdate('atualizarStamina', stamina);
+        if (typeof window.__hudFadeManager !== 'undefined') window.__hudFadeManager.onActivity();
+    },
+    atualizarStaminaMaxima: function(max) {
+        _sendHudValueUpdate('atualizarStaminaMaxima', max);
+    },
+    atualizarLoucura: function(loucura) {
+        _sendHudValueUpdate('atualizarLoucura', loucura);
+        if (typeof window.__hudFadeManager !== 'undefined') window.__hudFadeManager.onActivity();
+    },
+    atualizarLoucuraMaxima: function(max) {
+        _sendHudValueUpdate('atualizarLoucuraMaxima', max);
+    },
+    setLoucuraOverlayActive: function(enabled) {
+        _sendHudValueUpdate('setLoucuraOverlayActive', enabled);
+    },
+    setMobileMode: function(enabled) {
+        _sendHudValueUpdate('setMobileMode', enabled);
+    }
 };
 
 // =========================
@@ -2322,12 +2379,8 @@ if (typeof InventarioManager === 'undefined') {
                         return;
                     }
 
-                    if (
-                        hudFrame &&
-                        hudFrame.contentWindow &&
-                        hudFrame.contentWindow.atualizarLoucura
-                    ) {
-                        hudFrame.contentWindow.atualizarLoucura(percent);
+                    if (typeof window.__hudValues !== 'undefined') {
+                        window.__hudValues.atualizarLoucura(percent);
                     }
                 }
             },
@@ -2655,9 +2708,8 @@ function update() {
             const p = window.loucuraSystem.getPercent();
             if (Math.round(p) !== update._lastLoucuraSync) {
                 update._lastLoucuraSync = Math.round(p);
-                const hudFrame = obterHudIframe();
-                if (hudFrame && hudFrame.contentWindow && typeof hudFrame.contentWindow.atualizarLoucura === "function") {
-                    hudFrame.contentWindow.atualizarLoucura(p);
+                if (typeof window.__hudValues !== 'undefined') {
+                    window.__hudValues.atualizarLoucura(p);
                 }
             }
         }
@@ -2774,14 +2826,11 @@ if (!isDodging) player.body.setVelocityX(0);
 
 
 
-    var hudFrame = obterHudIframe();
-    if (hudFrame && hudFrame.contentDocument &&
-        hudFrame.contentDocument.readyState === "complete" &&
-        hudFrame.contentWindow.atualizarStamina) {
-        if (typeof update._lastHudStamina === 'undefined') update._lastHudStamina = -1;
-        if (Math.round(stamina) !== update._lastHudStamina) {
-            update._lastHudStamina = Math.round(stamina);
-            hudFrame.contentWindow.atualizarStamina(stamina);
+    if (typeof update._lastHudStamina === 'undefined') update._lastHudStamina = -1;
+    if (Math.round(stamina) !== update._lastHudStamina) {
+        update._lastHudStamina = Math.round(stamina);
+        if (typeof window.__hudValues !== 'undefined') {
+            window.__hudValues.atualizarStamina(stamina);
         }
     }
 
@@ -3708,14 +3757,8 @@ function useCruz() {
 
     playerHealth = playerMaxHealth;
 
-    let hudFrame = obterHudIframe();
-
-    if (
-        hudFrame &&
-        hudFrame.contentWindow &&
-        hudFrame.contentWindow.atualizarVida
-    ) {
-        hudFrame.contentWindow.atualizarVida(playerHealth);
+    if (typeof window.__hudValues !== 'undefined') {
+        window.__hudValues.atualizarVida(playerHealth);
     }
 
     // Efeito de luz da cruz: fade in/out
@@ -5067,20 +5110,11 @@ function executarLogicaDeRespawnReal() {
     playerHealth = (typeof playerMaxHealth === "number" && playerMaxHealth > 0) ? playerMaxHealth : 100;
     stamina = (typeof maxStamina === "number" && maxStamina > 0) ? maxStamina : 100;
 
-    let hudFrame = obterHudIframe();
-    if (hudFrame && hudFrame.contentWindow) {
-        if (hudFrame.contentWindow.atualizarVidaMaxima) {
-            hudFrame.contentWindow.atualizarVidaMaxima(playerMaxHealth);
-        }
-        if (hudFrame.contentWindow.atualizarVida) {
-            hudFrame.contentWindow.atualizarVida(playerHealth);
-        }
-        if (hudFrame.contentWindow.atualizarStaminaMaxima) {
-            hudFrame.contentWindow.atualizarStaminaMaxima(maxStamina);
-        }
-        if (hudFrame.contentWindow.atualizarStamina) {
-            hudFrame.contentWindow.atualizarStamina(stamina);
-        }
+    if (typeof window.__hudValues !== 'undefined') {
+        window.__hudValues.atualizarVidaMaxima(playerMaxHealth);
+        window.__hudValues.atualizarVida(playerHealth);
+        window.__hudValues.atualizarStaminaMaxima(maxStamina);
+        window.__hudValues.atualizarStamina(stamina);
     }
 
     let respawn = SaveManager.getRespawnPoint();

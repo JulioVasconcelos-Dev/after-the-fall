@@ -665,12 +665,11 @@ function atualizarHUDProgressao() {
         staminaRegen = bonus.staminaRegen;
     }
 
-    const hudFrame = document.getElementById('hud-jogo');
-    if (hudFrame && hudFrame.contentWindow) {
-        if (hudFrame.contentWindow.atualizarVidaMaxima) hudFrame.contentWindow.atualizarVidaMaxima(playerMaxHealth);
-        if (hudFrame.contentWindow.atualizarVida) hudFrame.contentWindow.atualizarVida(playerHealth);
-        if (hudFrame.contentWindow.atualizarStaminaMaxima) hudFrame.contentWindow.atualizarStaminaMaxima(maxStamina);
-        if (hudFrame.contentWindow.atualizarStamina) hudFrame.contentWindow.atualizarStamina(stamina);
+    if (typeof window.__hudValues !== 'undefined') {
+        window.__hudValues.atualizarVidaMaxima(playerMaxHealth);
+        window.__hudValues.atualizarVida(playerHealth);
+        window.__hudValues.atualizarStaminaMaxima(maxStamina);
+        window.__hudValues.atualizarStamina(stamina);
     }
 }
 

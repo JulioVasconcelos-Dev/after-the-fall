@@ -483,18 +483,16 @@ function debugZerarAlmas() {
 
 function debugCurarTotal() {
     playerHealth = playerMaxHealth;
-    let hudFrame = document.getElementById("hud-jogo");
-    if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
-        hudFrame.contentWindow.atualizarVida(playerHealth);
+    if (typeof window.__hudValues !== 'undefined') {
+        window.__hudValues.atualizarVida(playerHealth);
     }
     debugLog("Jogador curado completamente.");
 }
 
 function debugSetVida(valor) {
     playerHealth = valor;
-    let hudFrame = document.getElementById("hud-jogo");
-    if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
-        hudFrame.contentWindow.atualizarVida(playerHealth);
+    if (typeof window.__hudValues !== 'undefined') {
+        window.__hudValues.atualizarVida(playerHealth);
     }
     debugLog("Vida definida para " + valor + " HP.");
 }
@@ -687,9 +685,9 @@ function debugAddDano(quantidade) {
 function debugAddVida(quantidade) {
     playerMaxHealth += quantidade;
     playerHealth += quantidade;
-    let hudFrame = document.getElementById("hud-jogo");
-    if (hudFrame && hudFrame.contentWindow && hudFrame.contentWindow.atualizarVida) {
-        hudFrame.contentWindow.atualizarVida(playerHealth);
+    if (typeof window.__hudValues !== 'undefined') {
+        window.__hudValues.atualizarVidaMaxima(playerMaxHealth);
+        window.__hudValues.atualizarVida(playerHealth);
     }
     debugLog("Vida aumentada em +" + quantidade + ". Total: " + playerHealth + "/" + playerMaxHealth);
     let el = document.getElementById("debug-combat-info");
