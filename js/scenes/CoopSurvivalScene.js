@@ -897,6 +897,14 @@ class CoopSurvivalScene extends Phaser.Scene {
                 this.hudElements.inimigosText.setText(`INIMIGOS: ${inimigosRestantes}`);
             }
         }
+        // Durante boss, esconde "ORDA x / y" (a barra do boss substitui)
+        if (this.hudElements.hordaText) {
+            if (onda >= 5) {
+                this.hudElements.hordaText.setVisible(false);
+            } else {
+                this.hudElements.hordaText.setVisible(true);
+            }
+        }
     }
 
     // =========================

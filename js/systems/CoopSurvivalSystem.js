@@ -23,7 +23,8 @@ const COOP_CONFIG = {
     regeneracaoStamina: 10,
     puloForca: -500,
     puloDuploCustoStamina: 20,
-    esquivaVelocidade: 500,
+    esquivaDistancia: 2800,     // distância alvo do dash em px (era ~1400)
+    esquivaVelocidade: 10000,   // px/s — cobre esquivaDistancia em ~0.28s
     esquivaDuracaoMs: 280,
     esquivaCooldownMs: 750,
     esquivaCustoStamina: 30,
@@ -53,12 +54,12 @@ const COOP_CONFIG = {
     hordaBaseHP: 800,              // vida total da horda na onda 1
     hordaHPMultiplicador: 1.30,    // +30% vida total da horda por onda
     // Almas: novo sistema com base por inimigo + multiplicador por onda + bônus fixo fim de onda
-    ALMAS_BASE_FANTASMA: 38,
-    ALMAS_BASE_MINOTAURO: 61,
-    ALMAS_BASE_ARQUEIRO: 46,
+    ALMAS_BASE_FANTASMA: 57,       // era 38
+    ALMAS_BASE_MINOTAURO: 92,      // era 61
+    ALMAS_BASE_ARQUEIRO: 69,       // era 46
     ALMAS_MULTIPLICADOR_POR_ONDA: 1.13,
-    BONUS_FIM_ONDA_BASE: 70,
-    BONUS_FIM_ONDA_INCREMENTO: 10,
+    BONUS_FIM_ONDA_BASE: 80,       // era 70
+    BONUS_FIM_ONDA_INCREMENTO: 10, // era 10
     multiplicadorDoisJogadores: 1.5,
     maxInimigosVivos: 12,
     // Legado (mantido para compatibilidade, não usado na nova fórmula)
@@ -68,6 +69,14 @@ const COOP_CONFIG = {
     speedMultiplicadorPorOnda: 1.03,
     speedMultiplicadorTeto: 1.8,
     pauseEntreOndasMs: 8000,
+
+    // ── Boss (onda 5) ────────────────────────────────────────
+    // Vida fixa do boss (não escala com hpMult da onda)
+    BOSS_VIDA: 800,                // vida fixa do boss — para luta curta; fase 2 a 50% = 400
+    // Alinhamento dinâmico dos pés do boss ao chão: medido por animação via canvas+getImageData
+    // _analisarAnimacoesBoss() encontra feetRowMax (linha mais baixa com alpha>20) por animação
+    // _alinharBossAoChao() aplica offsetPx = (frameHeight-1-feetRowMax)*scale ao y do boss
+    // Origin(0.5, 1) no fundo do frame + y = groundLineY + offsetPx garante pés no chão exatos
 
     // ── Spawn ──────────────────────────────────────────────
     spawnMargemForaTelaMin: 220,
@@ -174,7 +183,7 @@ const COOP_CONFIG = {
 
     // ── Boss (Onda 5) ──────────────────────────────────────
     boss: {
-        hpBase: 25000,              // vida base do boss (escalada por hpMult da onda 5)
+        // Vida agora vem de COOP_CONFIG.BOSS_VIDA (fixa, não escala com hpMult)
         scale: 2.5,                 // escala visual do sprite (minotauro ampliado)
         danoMelee: 35,
         detectRange: 600,
@@ -192,6 +201,13 @@ const COOP_CONFIG = {
         minionGrupoMin: 3,
         minionGrupoMax: 5,
         minionLimiteVivos: 12,
+        // Animações do boss (para alinhamento dinâmico dos pés ao chão)
+        anims: {
+            idle:   { key: 'minotauro_idle_anim',   texture: 'minotauro_idle',   frameWidth: 128, frameHeight: 128, frameCount: 10 },
+            walk:   { key: 'minotauro_walk_anim',   texture: 'minotauro_walk',   frameWidth: 128, frameHeight: 128, frameCount: 12 },
+            attack: { key: 'minotauro_attack_anim', texture: 'minotauro_attack', frameWidth: 128, frameHeight: 128, frameCount: 5 },
+            dead:   { key: 'minotauro_dead_anim',   texture: 'minotauro_dead',   frameWidth: 128, frameHeight: 128, frameCount: 5 },
+        },
     },
 
     // ── Minions (fantasminhas do boss) ─────────────────────
@@ -233,11 +249,11 @@ const COOP_CONFIG = {
 
     // ── Loja entre ondas ───────────────────────────────────
     shopItens: {
-        vidaMaxima: { baseCost: 50, costScale: 1.5, maxLevel: 10, bonusPerLevel: 20 },
-        dano: { baseCost: 75, costScale: 1.6, maxLevel: 10, bonusPerLevel: 5 },
-        velocidade: { baseCost: 60, costScale: 1.5, maxLevel: 10, bonusPerLevel: 8 },
-        stamina: { baseCost: 40, costScale: 1.4, maxLevel: 10, bonusPerLevel: 10 },
-        curarEquipe: { baseCost: 60, costScale: 1.4, maxLevel: 3, bonusPerLevel: 0, tipo: 'consumivel' },
+        vidaMaxima: { baseCost: 30, costScale: 1.4, maxLevel: 10, bonusPerLevel: 20 },
+        dano: { baseCost: 45, costScale: 1.4, maxLevel: 10, bonusPerLevel: 5 },
+        velocidade: { baseCost: 36, costScale: 1.4, maxLevel: 10, bonusPerLevel: 8 },
+        stamina: { baseCost: 24, costScale: 1.3, maxLevel: 10, bonusPerLevel: 10 },
+        curarEquipe: { baseCost: 36, costScale: 1.3, maxLevel: 3, bonusPerLevel: 0, tipo: 'consumivel' },
     },
     // Layout constants for shop UI (single source of truth) — BASE 1000×620, SCALED TO FIT 85%
     // Base layout computed at 1000×620, then scaled uniformly to fit screen
@@ -457,28 +473,106 @@ class CoopSurvivalSystem {
     }
 
     _initDevMenu() {
-        if (typeof DevMenu === 'undefined' || !DevMenu.DEV_CHEATS_ENABLED) return;
+        if (typeof DevMenu === 'undefined' || !DevMenu.ENABLED) return;
 
         this.devMenu = new DevMenu(this.scene, {
-            getCoopSystem: () => this
+            addSouls: (n) => {
+                coopEstado.almasTotais += n;
+                if (this.opts.hud && typeof this.opts.hud.atualizarAlmas === 'function') {
+                    this.opts.hud.atualizarAlmas(coopEstado.almasTotais);
+                }
+                // Se a loja estiver aberta, atualiza a exibição de almas
+                if (this._shopInstance && typeof this._shopInstance.refresh === 'function') {
+                    this._shopInstance.refresh();
+                }
+            },
+            skipWave: () => {
+                // Mata todos os inimigos vivos como morte normal (dá almas)
+                if (this.enemyGroup) {
+                    this.enemyGroup.getChildren().forEach(enemy => {
+                        if (enemy.active && !enemy.isDying && !enemy.isBoss && !enemy.isMinion) {
+                            this._matarInimigo(enemy);
+                        }
+                    });
+                }
+                // Limpa a fila de spawn
+                this.spawnQueue = [];
+                if (this.spawnTimer) {
+                    this.spawnTimer.destroy();
+                    this.spawnTimer = null;
+                }
+                // Deixa _finalizarOnda fazer o resto (bônus de almas, contagem, loja)
+                if (coopEstado.ondaEmAndamento) {
+                    this._finalizarOnda();
+                }
+            },
+            healAll: () => {
+                this.players.forEach(p => {
+                    if (p.vivo) {
+                        p.vida = p.vidaMaxima;
+                    }
+                });
+                this._atualizarHUD();
+            },
+            setGodMode: (on) => {
+                // O god mode é verificado em _aplicarDanoJogador via this.devMenu.cheats.godMode
+                // Aqui apenas garantimos que o estado existe
+                if (!this.devMenu.cheats) this.devMenu.cheats = {};
+                this.devMenu.cheats.godMode = on ? { p1: true, p2: true } : false;
+            },
+            refillStamina: () => {
+                this.players.forEach(p => {
+                    p.stamina = p.maxStamina;
+                });
+                this._atualizarHUD();
+            },
+            setInfiniteStamina: (on) => {
+                if (!this.devMenu.cheats) this.devMenu.cheats = {};
+                this.devMenu.cheats.infiniteStamina = on;
+            },
+            setDamageMultiplier: (m) => {
+                const mult = [1, 2, 5, 10].includes(m) ? m : 1;
+                this.players.forEach(p => {
+                    p.danoBase = COOP_CONFIG.danoBaseJogador * mult;
+                });
+                if (!this.devMenu.cheats) this.devMenu.cheats = {};
+                this.devMenu.cheats.damageMultiplier = mult;
+            },
+            onOpen: () => {
+                // Congela gameplay sem pausar a scene
+                this._pausarRunTimer();
+                if (!this.hitstopAtivo) {
+                    this.scene.physics.world.pause();
+                    this.scene.tweens.pauseAll();
+                    this.scene.anims.pauseAll();
+                    this.scene.time.paused = true;
+                }
+                this._gameFrozen = true;
+            },
+            onClose: () => {
+                // Retoma gameplay
+                if (!this.hitstopAtivo) {
+                    this.scene.physics.world.resume();
+                    this.scene.tweens.resumeAll();
+                    this.scene.anims.resumeAll();
+                    this.scene.time.paused = false;
+                }
+                this._gameFrozen = false;
+                this._retomarRunTimer();
+            },
+            onCheatUsed: () => {
+                coopEstado.cheatsUsados = true;
+            },
         });
 
-        // Atalho Shift+9 (event.code === 'Digit9' && event.shiftKey)
-        const kb = this.scene.input.keyboard;
-        if (kb) {
-            this._devMenuKeyHandler = (e) => {
-                if (e.code === 'Digit9' && e.shiftKey) {
-                    e.preventDefault();
-                    if (this.devMenu) this.devMenu.toggle();
-                }
-                // ESC fecha se menu aberto
-                if (e.key === 'Escape' && this.devMenu && this.devMenu.isOpen) {
-                    e.preventDefault();
-                    this.devMenu.close();
-                }
-            };
-            window.addEventListener('keydown', this._devMenuKeyHandler);
-        }
+        // ESC fecha DevMenu se aberto (o DevMenu já trata Shift+9 internamente)
+        this._devMenuKeyHandler = (e) => {
+            if (e.key === 'Escape' && this.devMenu && this.devMenu.isOpen) {
+                e.preventDefault();
+                this.devMenu.close();
+            }
+        };
+        window.addEventListener('keydown', this._devMenuKeyHandler);
     }
 
     _carregarRecorde() {
@@ -492,7 +586,7 @@ class CoopSurvivalSystem {
 
     _registrarRecorde() {
         // Não salva recorde se cheats foram usados
-        if (this.devMenu && this.devMenu.cheats && this.devMenu.cheats.cheatsUsed) {
+        if (this.devMenu && this.devMenu.used) {
             return;
         }
         if (coopEstado.melhorOnda <= coopEstado.recordeOnda) return;
@@ -699,6 +793,7 @@ class CoopSurvivalSystem {
         coopEstado.inventarioLocal = { espada: 1, agua_benta: 0, cruz: 0 };
         coopEstado.itemSelecionado = { p1: 'espada', p2: 'espada' };
         coopEstado.tetherAtivo = true;
+        coopEstado.cheatsUsados = false;
         this.reviveTimers = {};
         this.spawnQueue = [];
         this._initialSpawnQueue = [];
@@ -706,6 +801,7 @@ class CoopSurvivalSystem {
         this.deathSoulParticles = [];
         this.shopUI = null;
         this.shopInputCooldown = { p1: 0, p2: 0 };
+        this._victoryScreenShown = false;
 
         // DevMenu cleanup
         if (this.devMenu) {
@@ -807,11 +903,69 @@ class CoopSurvivalSystem {
         sprite.body.setAllowGravity(true);
         sprite.body.setCollideWorldBounds(true);
         sprite.playerIndex = index;
+
+        // Skin diferente para P2: substituir cor da camisa (dourado #c89733) por verde
+        if (index === 1) {
+            this._aplicarPipelineCamisaVerde(sprite);
+        }
+
         sprite.play('idle');
 
         this.scene.physics.add.overlap(sprite, this.enemyGroup, () => {});
 
         return { sprite, index };
+    }
+
+    _aplicarPipelineCamisaVerde(sprite) {
+        const pipelineName = 'CamisaVerdePipeline';
+        const renderer = this.scene.game?.renderer;
+
+        if (!renderer || !renderer.pipelines) {
+            // Fallback para ambientes sem WebGL (testes): usa tint simples
+            sprite.setTint(0x00ff00);
+            return;
+        }
+
+        try {
+            if (!renderer.pipelines.has(pipelineName)) {
+                const ColorReplacePipeline = class extends Phaser.Renderer.WebGL.Pipelines.MultiPipeline {
+                    constructor(game) {
+                        super({
+                            game,
+                            fragShader: `
+                                precision mediump float;
+                                uniform sampler2D uMainSampler;
+                                uniform vec3 targetColor;
+                                uniform vec3 replacementColor;
+                                uniform float threshold;
+                                varying vec2 outTexCoord;
+
+                                void main() {
+                                    vec4 texColor = texture2D(uMainSampler, outTexCoord);
+                                    float dist = distance(texColor.rgb, targetColor);
+                                    if (dist < threshold && texColor.a > 0.1) {
+                                        texColor.rgb = replacementColor;
+                                    }
+                                    gl_FragColor = texColor;
+                                }
+                            `,
+                            uniforms: {
+                                'uMainSampler': 0,
+                                'targetColor': { value: [200/255, 151/255, 51/255] }, // #c89733 dourado
+                                'replacementColor': { value: [0.0, 1.0, 0.0] },       // verde
+                                'threshold': { value: 0.25 }
+                            }
+                        });
+                    }
+                };
+                renderer.pipelines.add(pipelineName, new ColorReplacePipeline(this.scene.game));
+            }
+
+            sprite.setPipeline(pipelineName);
+        } catch (e) {
+            // Fallback se pipeline falhar: usa tint
+            sprite.setTint(0x00ff00);
+        }
     }
 
     _getPlayerKeys(playerIndex) {
@@ -1137,9 +1291,9 @@ class CoopSurvivalSystem {
         const centerX = cam.scrollX + cam.width / 2;
         const groundY = COOP_CONFIG.groundLineY;
 
-        // Usa sprite de minotauro como base
+        // Usa sprite de minotauro como base (inicia no idle)
         const bossSprite = this.scene.add.sprite(centerX, groundY, 'minotauro_idle_anim');
-        bossSprite.setOrigin(0.5, 1);
+        bossSprite.setOrigin(0.5, 1);           // âncora no fundo do frame
         bossSprite.setScale(COOP_CONFIG.boss.scale);
         bossSprite.setDepth(20);
 
@@ -1156,9 +1310,8 @@ class CoopSurvivalSystem {
             -COOP_CONFIG.minotauro.corpoHeight * COOP_CONFIG.boss.scale * 0.9
         );
 
-        // Calcula vida do boss com hpMult da onda 5
-        const hpMult = this._getCurrentWaveHpMult();
-        const bossHP = Math.round(COOP_CONFIG.boss.hpBase * hpMult);
+        // Vida fixa do boss (não escala com hpMult)
+        const bossHP = COOP_CONFIG.BOSS_VIDA;
         
         bossSprite.maxHealth = bossHP;
         bossSprite.health = bossHP;
@@ -1175,6 +1328,20 @@ class CoopSurvivalSystem {
             this.enemyGroup.add(bossSprite);
         }
 
+        // Alinhamento dinâmico: analisa frames e alinha pés ao chão
+        this._analisarAnimacoesBoss(bossSprite);
+        this._alinharBossAoChao(bossSprite, 'idle');
+
+        // Listener para realinhar a cada troca de animação
+        bossSprite.on('animationstart', (anim) => {
+            const animKey = anim.key;
+            let animName = 'idle';
+            if (animKey === 'minotauro_walk_anim') animName = 'walk';
+            else if (animKey === 'minotauro_attack_anim') animName = 'attack';
+            else if (animKey === 'minotauro_dead_anim') animName = 'dead';
+            this._alinharBossAoChao(bossSprite, animName);
+        });
+
         coopEstado.bossSprite = bossSprite;
         coopEstado.bossVida = bossHP;
         coopEstado.bossVidaMaxima = bossHP;
@@ -1185,6 +1352,127 @@ class CoopSurvivalSystem {
         this._atualizarHUDBoss();
     }
 
+    /**
+     * Analisa todos os frames de todas as animações do boss para encontrar
+     * a linha mais baixa com alpha > 20 (onde ficam os pés).
+     * Guarda em boss.feetRowMax[animName] = feetRowMax (0-indexed, topo=0).
+     * Fallback: usa valores pré-calculados se texturas não estiverem disponíveis (ex: testes).
+     */
+    _analisarAnimacoesBoss(bossSprite) {
+        const scene = this.scene;
+        const cfg = COOP_CONFIG.boss.anims;
+
+        // Cache para não re-analisar
+        if (bossSprite.feetRowMax) return bossSprite.feetRowMax;
+
+        // Valores pré-calculados (análise do sprite: frame 128px, pés entre y=109-127)
+        // idle: pés no fundo (y=127) → feetRowMax=127
+        // walk: frame 9 tem pés em y=109 (margem 18px) → feetRowMax=109
+        // attack: pés no fundo → feetRowMax=127
+        // dead: pés no fundo → feetRowMax=127
+        const fallbackFeetRowMax = {
+            idle: 127,
+            walk: 109,
+            attack: 127,
+            dead: 127,
+        };
+
+        const feetRowMax = {};
+
+        // Tenta análise real se texturas e canvas estiverem disponíveis
+        const hasTextures = scene.textures && typeof scene.textures.get === 'function';
+        const hasCanvas = typeof document !== 'undefined' && typeof document.createElement === 'function';
+
+        if (hasTextures && hasCanvas) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            for (const [animName, animCfg] of Object.entries(cfg)) {
+                const texture = scene.textures.get(animCfg.texture);
+                if (!texture) {
+                    feetRowMax[animName] = fallbackFeetRowMax[animName] ?? animCfg.frameHeight - 1;
+                    continue;
+                }
+
+                const frames = texture.getFrameNames();
+                let maxRow = -1;
+
+                for (let i = 0; i < animCfg.frameCount; i++) {
+                    const frameName = frames[i] || `${animCfg.texture}_${i}`;
+                    const frame = texture.get(frameName);
+                    if (!frame) continue;
+
+                    const fw = animCfg.frameWidth;
+                    const fh = animCfg.frameHeight;
+                    canvas.width = fw;
+                    canvas.height = fh;
+
+                    const source = frame.source?.image;
+                    if (!source) continue;
+                    ctx.clearRect(0, 0, fw, fh);
+                    ctx.drawImage(source, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, fw, fh);
+
+                    const imgData = ctx.getImageData(0, 0, fw, fh);
+                    const data = imgData.data;
+                    for (let y = fh - 1; y >= 0; y--) {
+                        let hasPixel = false;
+                        for (let x = 0; x < fw; x++) {
+                            const idx = (y * fw + x) * 4 + 3;
+                            if (data[idx] > 20) { hasPixel = true; break; }
+                        }
+                        if (hasPixel) { maxRow = Math.max(maxRow, y); break; }
+                    }
+                }
+
+                feetRowMax[animName] = maxRow >= 0 ? maxRow : fallbackFeetRowMax[animName] ?? animCfg.frameHeight - 1;
+            }
+        } else {
+            // Fallback para ambiente de teste
+            for (const [animName, animCfg] of Object.entries(cfg)) {
+                feetRowMax[animName] = fallbackFeetRowMax[animName] ?? animCfg.frameHeight - 1;
+            }
+        }
+
+        bossSprite.feetRowMax = feetRowMax;
+        return feetRowMax;
+    }
+
+    /**
+     * Alinha o boss ao chão conforme a animação atual.
+     * offsetPx = (frameHeight - 1 - feetRowMax[animAtual]) * scale
+     * boss.y = groundLineY + offsetPx  (com origin 0.5, 1)
+     */
+    _alinharBossAoChao(bossSprite, animName) {
+        if (!bossSprite || !bossSprite.active) return;
+        const feetRowMax = bossSprite.feetRowMax;
+        if (!feetRowMax || feetRowMax[animName] === undefined) return;
+
+        const cfg = COOP_CONFIG.boss.anims[animName];
+        if (!cfg) return;
+
+        const scale = COOP_CONFIG.boss.scale;
+        const frameHeight = cfg.frameHeight;
+        const feetRow = feetRowMax[animName];
+        const offsetPx = (frameHeight - 1 - feetRow) * scale;
+
+        const groundY = COOP_CONFIG.groundLineY;
+
+        bossSprite.y = groundY + offsetPx;
+
+        // Ajusta body e aviso de ataque para acompanhar a nova altura
+        if (bossSprite.body && bossSprite.body.offset && typeof bossSprite.body.offset.x === 'number') {
+            bossSprite.body.setOffset(
+                bossSprite.body.offset.x,
+                offsetPx
+            );
+
+            bossSprite.body.updateFromGameObject();
+        }
+
+        // Debug log (remover depois se quiser)
+        // console.log(`[BOSS ALIGN] ${animName}: feetRow=${feetRow}, offsetPx=${offsetPx.toFixed(1)}, boss.y=${bossSprite.y.toFixed(1)}`);
+    }
+
     _criarHUDBoss() {
         const cam = this.scene.cameras.main;
         const centerX = cam.width / 2;
@@ -1192,7 +1480,7 @@ class CoopSurvivalSystem {
 
         // Nome do boss
         if (this.bossNameText) this.bossNameText.destroy();
-        this.bossNameText = this.scene.add.text(centerX, topY - 25, 'ANTICRISTO', estiloTextoCoop({
+        this.bossNameText = this.scene.add.text(centerX, topY - 25, 'MINOTAURO', estiloTextoCoop({
             fontSize: '20px',
             fontFamily: 'Courier New',
             color: '#ffcc00',
@@ -1211,24 +1499,34 @@ class CoopSurvivalSystem {
         this.bossHPBarFill = this.scene.add.rectangle(centerX - 200, topY, 400, 20, 0xcc3333)
             .setOrigin(0, 0.5).setDepth(1001).setScrollFactor(0);
 
-        // Timer da run no HUD (canto superior direito)
+        // Timer da run no HUD (canto superior direito, abaixo de ALMAS para não sobrepor)
         if (this.runTimerText) this.runTimerText.destroy();
-        this.runTimerText = this.scene.add.text(cam.width - 20, 20, '00:00.00', estiloTextoCoop({
+        this.runTimerText = this.scene.add.text(cam.width - 20, 52, '00:00.00', estiloTextoCoop({
             fontSize: '18px',
             fontFamily: 'Courier New',
             color: '#ffffff',
             stroke: '#000000',
             strokeThickness: 2
         })).setOrigin(1, 0).setDepth(1000).setScrollFactor(0);
+
+        // Ghost bar (traço escuro que fica para trás) — inicia invisível
+        if (this.bossHPBarGhost) this.bossHPBarGhost.destroy();
+        this.bossHPBarGhost = this.scene.add.rectangle(centerX - 200, topY, 400, 20, 0x660000)
+            .setOrigin(0, 0.5).setDepth(1000).setScrollFactor(0).setAlpha(0);
     }
 
     _atualizarHUDBoss() {
         if (!coopEstado.bossAtivo || !coopEstado.bossSprite) return;
 
         const pct = Math.max(0, coopEstado.bossVida / coopEstado.bossVidaMaxima);
+        const largura = 400 * pct;
         if (this.bossHPBarFill) {
-            this.bossHPBarFill.width = 400 * pct;
+            this.bossHPBarFill.width = largura;
             this.bossHPBarFill.x = this.scene.cameras.main.width / 2 - 200;
+        }
+        if (this.bossHPBarGhost) {
+            this.bossHPBarGhost.width = largura;
+            this.bossHPBarGhost.x = this.scene.cameras.main.width / 2 - 200;
         }
     }
 
@@ -1238,6 +1536,10 @@ class CoopSurvivalSystem {
         const agora = this.scene.time.now;
         const boss = coopEstado.bossSprite;
         if (!boss || !boss.active) return;
+
+        // Alinhamento dinâmico: garante pés no chão na animação atual
+        const animName = boss._currentAnimName || 'idle';
+        this._alinharBossAoChao(boss, animName);
 
         // Atualiza timer da run no HUD
         if (this.runTimerText) {
@@ -1281,7 +1583,7 @@ class CoopSurvivalSystem {
             this._aplicarShake(300, 0.005);
         }
         if (this.bossNameText) {
-            this.bossNameText.setText('ANTICRISTO — FÚRIA');
+            this.bossNameText.setText('MINOTAURO — FÚRIA');
             this.bossNameText.setColor('#ff4444');
         }
     }
@@ -2353,19 +2655,19 @@ class CoopSurvivalSystem {
         const self = this;
         if (!this.scene.input.listeners.pointermove) this.scene.input.listeners.pointermove = [];
         this.scene.input.listeners.pointermove.push((event) => {
-            if (!self.shopUI || !coopEstado.shopAtivo) return;
+            if (!self.shopUI || !coopEstado.shopAtivo || (self.devMenu && self.devMenu.isOpen)) return;
             self._processarHoverShop(event);
         });
 
         if (!this.scene.input.listeners.pointerdown) this.scene.input.listeners.pointerdown = [];
         this.scene.input.listeners.pointerdown.push((event) => {
-            if (!self.shopUI || !coopEstado.shopAtivo) return;
+            if (!self.shopUI || !coopEstado.shopAtivo || (self.devMenu && self.devMenu.isOpen)) return;
             self._processarCliqueShop(event);
         });
 
         if (!this.scene.input.listeners.wheel) this.scene.input.listeners.wheel = [];
         this.scene.input.listeners.wheel.push((event, ...args) => {
-            if (!self.shopUI || !coopEstado.shopAtivo) return;
+            if (!self.shopUI || !coopEstado.shopAtivo || (self.devMenu && self.devMenu.isOpen)) return;
             const deltaY = args[3] || 0;
             if (deltaY !== 0) {
                 // Simulate wheel by moving selection up/down
@@ -2816,6 +3118,8 @@ class CoopSurvivalSystem {
     }
 
     _atualizarShop(delta) {
+        // DevMenu aberto: não processa input da loja
+        if (this.devMenu && this.devMenu.isOpen) return;
         // Atualiza cooldowns de input
         this.shopInputCooldown.p1 = Math.max(0, this.shopInputCooldown.p1 - delta);
         this.shopInputCooldown.p2 = Math.max(0, this.shopInputCooldown.p2 - delta);
@@ -3063,6 +3367,12 @@ class CoopSurvivalSystem {
 
         enemy.health -= dano;
 
+        // Sincroniza vida do boss no estado global (para HUD)
+        if (enemy.isBoss) {
+            coopEstado.bossVida = Math.max(0, enemy.health);
+            this._atualizarHUDBossSuave();
+        }
+
         const hitStop = COOP_CONFIG.hitStopDuration;
         this._aplicarHitStop(hitStop, [enemy]);
 
@@ -3073,7 +3383,8 @@ class CoopSurvivalSystem {
             tint: attackerColor,
             duration: hitStop,
             yoyo: true,
-            onComplete: () => { if (enemy.active) enemy.clearTint(); }
+            onUpdate: (tween) => { if (!enemy || !enemy.active) { tween.stop(); return; } },
+            onComplete: () => { if (enemy && enemy.active) enemy.clearTint(); }
         });
 
         this._criarParticulasHit(enemy.x, enemy.y, attackerColor);
@@ -3107,13 +3418,54 @@ class CoopSurvivalSystem {
                 targets: enemy.hpBarGlow,
                 alpha: 0,
                 duration: 300,
-                ease: 'Power2'
+                ease: 'Power2',
+                onUpdate: (tween) => { if (!enemy || !enemy.active || !enemy.hpBarGlow || !enemy.hpBarGlow.active) { tween.stop(); return; } }
             });
         }
 
         if (enemy.health <= 0) {
             this._matarInimigo(enemy);
         }
+    }
+
+    _atualizarHUDBossSuave() {
+        if (!coopEstado.bossAtivo || !this.bossHPBarFill) return;
+
+        const pctAlvo = Math.max(0, coopEstado.bossVida / coopEstado.bossVidaMaxima);
+        const larguraAlvo = 400 * pctAlvo;
+
+        // Tween suave (~150ms) para a barra descer
+        this.scene.tweens.add({
+            targets: this.bossHPBarFill,
+            width: larguraAlvo,
+            duration: 150,
+            ease: 'Power2',
+            onUpdate: (tween) => {
+                // Guard: para se o objeto foi destruído
+                if (!this.bossHPBarFill || !this.bossHPBarFill.active) { tween.stop(); return; }
+                // Reposiciona o x para manter alinhado à esquerda
+                this.bossHPBarFill.x = this.scene.cameras.main.width / 2 - 200;
+            }
+        });
+
+        // Traço escuro "ghost" que fica para trás momentaneamente
+        if (!this.bossHPBarGhost) {
+            this.bossHPBarGhost = this.scene.add.rectangle(
+                this.scene.cameras.main.width / 2 - 200,
+                40, 400, 20, 0x660000
+            ).setOrigin(0, 0.5).setDepth(1000).setScrollFactor(0).setAlpha(0.5);
+        }
+        this.scene.tweens.add({
+            targets: this.bossHPBarGhost,
+            width: larguraAlvo,
+            duration: 300,
+            ease: 'Power2',
+            delay: 50,
+            onUpdate: (tween) => {
+                // Guard: para se o objeto foi destruído
+                if (!this.bossHPBarGhost || !this.bossHPBarGhost.active) { tween.stop(); return; }
+            }
+        });
     }
 
     _aplicarHitStop(duration, inimigos = []) {
@@ -3219,7 +3571,8 @@ class CoopSurvivalSystem {
                 alpha: 0,
                 duration: 400,
                 ease: 'Power2',
-                onComplete: () => this._limparInimigo(enemy)
+                onUpdate: (tween) => { if (!enemy || !enemy.active) { tween.stop(); return; } },
+                onComplete: () => { if (enemy && enemy.active) this._limparInimigo(enemy); }
             });
         }
 
@@ -3264,56 +3617,93 @@ class CoopSurvivalSystem {
             });
         }
 
-        // Animação de morte do boss
-        boss.play('minotauro_dead_anim');
-        boss.once('animationcomplete', (anim) => {
-            if (anim.key === 'minotauro_dead_anim') {
-                this._limparInimigo(boss);
-                // Mostra tela de vitória após 1.5s
-                this.scene.time.delayedCall(1500, () => this._mostrarTelaVitoria());
-            }
-        });
+        // Congela o jogo: pausa física, tweens, timers (não depende do loop do Phaser)
+        try {
+            if (this.scene.physics.world.isPaused === false) this.scene.physics.world.pause();
+            this.scene.tweens.pauseAll();
+            this.scene.anims.pauseAll();
+            this.scene.time.paused = true;
+        } catch (e) { console.error('[VITORIA] erro ao pausar jogo:', e); }
+
+        // Limpa flag de jogo congelado
+        this._gameFrozen = false;
+
+        // Para tweens do HUD do boss ANTES de destruir (evita erro no onUpdate)
+        if (this.bossHPBarFill) this.scene.tweens.killTweensOf(this.bossHPBarFill);
+        if (this.bossHPBarGhost) this.scene.tweens.killTweensOf(this.bossHPBarGhost);
+        if (this.bossNameText) this.scene.tweens.killTweensOf(this.bossNameText);
+        if (this.bossHPBarBg) this.scene.tweens.killTweensOf(this.bossHPBarBg);
+        if (this.runTimerText) this.scene.tweens.killTweensOf(this.runTimerText);
 
         // Limpa HUD do boss
         if (this.bossNameText) { this.bossNameText.destroy(); this.bossNameText = null; }
         if (this.bossHPBarBg) { this.bossHPBarBg.destroy(); this.bossHPBarBg = null; }
         if (this.bossHPBarFill) { this.bossHPBarFill.destroy(); this.bossHPBarFill = null; }
+        if (this.bossHPBarGhost) { this.bossHPBarGhost.destroy(); this.bossHPBarGhost = null; }
         if (this.runTimerText) { this.runTimerText.destroy(); this.runTimerText = null; }
+
+        // Animação de morte do boss (visual only, não afeta vitória)
+        if (boss && boss.active) {
+            boss.play('minotauro_dead_anim');
+        }
+
+        // Vitória NÃO depende de tween nem animação: setTimeout 1500ms
+        setTimeout(() => this._mostrarTelaVitoria(), 1500);
+
+        // Fallback extra: se por algum motivo não chamou, força aos 3s
+        setTimeout(() => {
+            if (coopEstado.jogoFinalizado && !this._victoryScreenShown) {
+                console.warn('[VITORIA] fallback: forçando tela de vitória');
+                this._mostrarTelaVitoria();
+            }
+        }, 3000);
     }
 
     _mostrarTelaVitoria() {
-        // Prepara dados para a tela de vitória
-        const tempoTotal = coopEstado.runTimer;
-        const temposOndas = [...coopEstado.temposOndas];
-        const cheatsUsados = coopEstado.cheatsUsados;
-        const almasTotais = coopEstado.almasTotais;
-        const melhorOnda = coopEstado.melhorOnda;
+        // Evita chamada duplicada
+        if (this._victoryScreenShown) return;
+        this._victoryScreenShown = true;
 
-        // Verifica se é novo recorde
-        let novoRecorde = false;
-        const tempoRecordeSalvo = Number(localStorage.getItem(COOP_CONFIG.tempoRecordeKey) || '0');
-        if (!cheatsUsados && (tempoRecordeSalvo === 0 || tempoTotal < tempoRecordeSalvo)) {
-            localStorage.setItem(COOP_CONFIG.tempoRecordeKey, String(tempoTotal));
-            novoRecorde = true;
-        }
+        // Callback para voltar ao lobby: limpa estado e navega para Pg_inicial.html
+        const onLobby = () => {
+            // Limpa estado da partida (cheats, flags, timers)
+            this._limparEstadoPartida();
+            // Navega para o lobby real
+            if (typeof window !== 'undefined') {
+                window.location.href = 'Pg_inicial.html';
+            }
+        };
 
-        // Carrega e mostra VictoryScreen
-        if (typeof VictoryScreen !== 'undefined') {
-            this._victoryScreen = new VictoryScreen(this.scene, {
-                tempoTotal,
-                temposOndas,
-                novoRecorde,
-                cheatsUsados,
-                almasTotais,
-                melhorOnda,
-                onReplay: () => this._reiniciarCoop(),
-                onMenu: () => this._voltarAoMenu()
-            });
-            this._victoryScreen.open();
-        } else {
-            // Fallback se VictoryScreen não carregou
-            this._reiniciarCoop();
+        // Mostra tela de vitória simples (HTML puro, não depende do Phaser)
+        try {
+            if (typeof VictoryScreen !== 'undefined') {
+                VictoryScreen.show({ onLobby });
+            } else {
+                throw new Error('VictoryScreen não está definido (script não carregou)');
+            }
+        } catch (e) {
+            console.error('[VITORIA] Erro ao mostrar VictoryScreen:', e);
+            // Fallback: navega direto para o lobby
+            onLobby();
         }
+    }
+
+    _limparEstadoPartida() {
+        // Limpa cheats
+        coopEstado.cheatsUsados = false;
+        if (this.devMenu && typeof this.devMenu.destroy === 'function') {
+            this.devMenu.destroy();
+            this.devMenu = null;
+        }
+        
+        // Limpa timers de revive
+        Object.values(this.reviveTimers || {}).forEach(t => {
+            if (t && typeof t.remove === 'function') t.remove();
+        });
+        this.reviveTimers = {};
+
+        // Limpa estado do jogo
+        this._resetarEstadoCoop();
     }
 
     _reiniciarCoop() {
@@ -3713,8 +4103,9 @@ class CoopSurvivalSystem {
         if (this.devMenu && this.devMenu.isOpen) {
             // Pausa timer da run
             this._pausarRunTimer();
-            // Atualiza timeScale se mudou via cheat
-            if (this.scene.time.timeScale !== this.devMenu.cheats.gameSpeed) {
+            // Atualiza timeScale se mudou via cheat (se existir)
+            if (this.devMenu.cheats && this.devMenu.cheats.gameSpeed !== undefined &&
+                this.scene.time.timeScale !== this.devMenu.cheats.gameSpeed) {
                 this.scene.time.timeScale = this.devMenu.cheats.gameSpeed;
             }
             return;
@@ -3875,6 +4266,9 @@ class CoopSurvivalSystem {
     }
 
     _atualizarJogador(playerData, index, delta) {
+        // Ignora input do jogo se DevMenu estiver aberto
+        if (this.devMenu && this.devMenu.isOpen) return;
+
         const sprite = playerData.sprite;
         const teclas = playerData.keyObjects;
         const usaMouse = index === 1;

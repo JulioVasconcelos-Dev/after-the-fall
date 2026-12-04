@@ -1,4 +1,92 @@
+[04/12]
+    (10:30) COOP Survival: skin P2 diferenciada — apenas camisa verde
+        -> _aplicarPipelineCamisaVerde: WebGL pipeline (ColorReplace) troca cor #c89733 (dourado) por #00ff00 (verde) só na camisa
+        -> Mantém pele, calça, cabelo inalterados; mesmas animações e sprite base
+        -> Fallback setTint(0x00ff00) para testes/ambientes sem WebGL
+        -> 584 testes passando
+
 [03/12]
+    (23:55) COOP Survival: boss Minotauro — alinhamento dinâmico por animação + testes passando
+        -> _analisarAnimacoesBoss: mede feetRowMax real de cada frame via canvas+getImageData no load da textura
+        -> Fallback pré-calculado (idle=127, walk=109, attack=127, dead=127) para ambiente de teste sem texturas
+        -> _alinharBossAoChao: aplica offsetPx = (frameHeight-1-feetRowMax[animAtual])*scale na criação, animationstart e update
+        -> Origin(0.5, 1) no fundo do frame; boss.y = groundLineY + offsetPx → pés encostam no chão por animação
+        -> Tabela de offsets (scale 2.5, frame 128px):
+            -> idle: feetRowMax=127 → offsetPx=0.0 → boss.y=680.0
+            -> walk: feetRowMax=109 → offsetPx=45.0 → boss.y=725.0
+            -> attack: feetRowMax=127 → offsetPx=0.0 → boss.y=680.0
+            -> dead: feetRowMax=127 → offsetPx=0.0 → boss.y=680.0
+        -> Body/aviso de ataque/minions usam boss.y + offset dinâmico (não groundLineY fixo)
+        -> BOSS_VIDA = 800 fixa, fase 2 a 50% = 400 HP
+        -> 584 testes passando (fallback garante testes sem canvas/texturas reais)
+
+    (23:45) COOP Survival: boss Minotauro — correções finais (vida, barra, pés, vitória)
+        -> PROBLEMA 1: jogo travava ao matar boss (cheats ativos pausavam tempo/física)
+            -> _vitoriaBoss: retoma física/tweens/anims/time antes de agendar vitória
+            -> Espera usa setTimeout (não scene.time.delayedCall) — imune a time.paused
+            -> Fallback 2.5s força vitória se animação não completar
+            -> _mostrarTelaVitoria: try/catch + fallback visual robusto (VITÓRIA + botões) se VictoryScreen falhar
+            -> Caminho com cheats: mostra "CHEATS USADOS", não salva recorde
+        -> PROBLEMA 2: boss flutuava ~50px acima do chão
+            -> Análise do sprite (minotauro_idle/walk/attack/dead, 128px frames): pés variam entre y=109-127 (margem 0-18px do fundo do frame)
+            -> Maior margem no walk (frame 9: pés em y=109, 18px do fundo) → 18*2.5=45px visual
+            -> Correção: BOSS_OFFSET_Y = 0 (era 50), origin(0.5, 1) no fundo do frame (y=127), y = groundLineY
+            -> Pés encostam no chão nos frames onde estão no fundo; no walk flutuam até ~45px (limite da arte, não corrigível por código)
+            -> Body/aviso de ataque/minions já usam groundLineY — alinhados
+        -> BOSS_VIDA = 800 fixa, fase 2 a 50% = 400 HP
+        -> Barra de vida suave: sync em _aplicarDanoInimigo + tween 150ms + ghost trail 300ms
+        -> 584 testes passando
+
+    (22:15) COOP Survival: integração com VictoryScreen novo (HTML puro)
+        -> VictoryScreen.js reescrito: mostra "VITÓRIA!" + botão "VOLTAR AO LOBBY" (sem tempo/recorde/ondas)
+        -> jogo.html carrega novo VictoryScreen (?v=20261130c)
+        -> _vitoriaBoss reescrito: pausa jogo (física/tweens/anims/time), mata tweens do HUD boss antes de destruir
+        -> Vitória agendada com setTimeout 1500ms + fallback 3s — NÃO depende de tween/animação/loop Phaser
+        -> _mostrarTelaVitoria chama VictoryScreen.show({ onLobby }) com try/catch + fallback direto ao lobby
+        -> onLobby limpa estado da partida (cheats, flags, timers) e navega para Pg_inicial.html
+        -> Guards if (!alvo || !alvo.active) { tween.stop(); return; } em todos onUpdate de tweens do arquivo
+        -> killTweensOf antes de destruir objetos (bossHPBarFill, bossHPBarGhost, bossNameText, bossHPBarBg, runTimerText, inimigos)
+        -> 584 testes passando
+
+    (21:30) COOP Survival: boss final, economia e HUD ajustados
+        -> Boss renomeado: "ANTICRISTO" → "MINOTAURO" (CoopSurvivalSystem.js, teste)
+        -> Nova constante BOSS_VIDA = 10000 (era hpBase 25000 * hpMult ~1.36 ≈ 34000)
+            -> Luta alvo: 40-60s com 2 jogadores sem upgrades (base dano 50 DPS, combo 1.5x, fúria 1.5x → ~100-150 DPS)
+        -> Boss alinhado ao chão: origin(0.5, 1), y = groundLineY + BOSS_OFFSET_Y (0 por padrão)
+            -> Hitbox ajustada (body.setOffset negativo para compensar anchor bottom)
+        -> Almas por onda aumentadas para alvos O1≈650, O2≈800, O3≈950, O4≈1100 (2 jogadores):
+            -> ALMAS_BASE_FANTASMA: 38→57, ALMAS_BASE_MINOTAURO: 61→92, ALMAS_BASE_ARQUEIRO: 46→69
+            -> BONUS_FIM_ONDA_BASE: 70→80
+        -> Preços da loja reduzidos ~40% e costScale reduzido:
+            -> vidaMaxima: 50→30 (1.5→1.4), dano: 75→45 (1.6→1.4), velocidade: 60→36 (1.5→1.4)
+            -> stamina: 40→24 (1.4→1.3), curarEquipe: 60→36 (1.4→1.3)
+        -> HUD boss wave: "ORDA x/y" escondido na onda 5; timer movido para y=52 (abaixo de ALMAS no topo-direito)
+        -> 583 testes passando
+
+    (16:45) COOP Survival: DevMenu (cheats) integrado e testado
+        -> DevMenu.js carregado em jogo.html (após Shop.js)
+        -> _initDevMenu em CoopSurvivalSystem cria instância com todos os callbacks:
+           addSouls, skipWave, healAll, setGodMode, refillStamina, setInfiniteStamina, setDamageMultiplier,
+           onOpen, onClose, onCheatUsed
+        -> onOpen pausa física, inimigos e timer de run; onClose retoma
+        -> Input de jogo (movimento, ataque, dash) ignorado enquanto DevMenu.isOpen
+        -> Input da loja bloqueado enquanto DevMenu.isOpen
+        -> DevMenu.ENABLED usado para gating do menu
+        -> Cheats marcam coopEstado.cheatsUsados = true via onCheatUsed/_markUsed
+        -> Recorde não salvo se cheats usados (verifica this.devMenu.used)
+        -> 11 novos testes DevMenu passando (todas as funcionalidades cobertas)
+
+    (18:30) DevMenu: migração para HTML puro + correções
+        -> DevMenu.js reescrito: botões são elementos <button> nativos sobre o jogo (sem Phaser zones)
+        -> Removidos listeners Phaser antigos (pointermove/pointerdown/mousedown/touchstart do menu)
+        -> Removido pointer-events: none no HUD e document.body.style.cursor do código antigo
+        -> Shift+9 tratado internamente pela nova classe (sem handlers duplicados)
+        -> skipWave corrigido: chama _finalizarOnda() (dá bônus de almas, inicia contagem e abre loja)
+        -> Todos os cheats valem para P1 e P2 (healAll, godMode, refillStamina, infiniteStamina, damageMultiplier)
+        -> Estados de cheat persistem entre ondas e após fechar loja (god mode, stamina infinita, multiplicador)
+        -> _curarJogadoresInicioOnda respeita stamina infinita (não consome)
+        -> 583 testes passando
+
     (14:20) Correção do bug mobile: HUD de vida sumindo e não reaparecendo ao atacar/levar dano
         -> Causa raiz: iframe do HUD (hud-jogo) carrega assincronamente; no mobile/GitHub Pages demora mais.
            Atualizações diretas a `hudFrame.contentWindow.atualizarVida()` etc. falhavam silenciosamente se iframe não pronto.

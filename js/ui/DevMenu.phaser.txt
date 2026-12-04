@@ -1,0 +1,395 @@
+/**
+ * DevMenu.js - Menu de cheats para desenvolvedores (Phaser 3).
+ * Abre/fecha com SHIFT+9.
+ *
+ * Cheats: pular onda, almas, vida, stamina, dano.
+ *
+ * REGRAS:
+ *  - Layout num espaco logico fixo, calculado por UMA funcao computeLayout().
+ *  - Tudo dentro de um container com scale + centralizacao.
+ *  - Teclas: so escuta 'keydown' do teclado e remove SO o proprio listener
+ *    (nunca usa removeAllListeners/removeKey, para nao quebrar as teclas do jogo).
+ *  - Mouse: usa window.addEventListener na fase de captura para hover/clique,
+ *    faz hit-test manual contra os retangulos dos botoes.
+ *
+ * USO (na scene, no create()):
+ *   this.devMenu = new DevMenu(this, {
+ *     addSouls:            (n)  => { ... },
+ *     skipWave:            ()   => { ... },
+ *     healAll:             ()   => { ... },   // enche a vida de P1 e P2
+ *     setGodMode:          (on) => { ... },   // vida infinita
+ *     refillStamina:       ()   => { ... },
+ *     setInfiniteStamina:  (on) => { ... },
+ *     setDamageMultiplier: (m)  => { ... },   // 1, 2, 5 ou 10
+ *     onOpen:  () => { this.physics.world.pause(); this.tweens.pauseAll(); this.anims.pauseAll(); this.time.paused = true; this._gameFrozen = true; },
+ *     onClose: () => { this.physics.world.resume(); this.tweens.resumeAll(); this.anims.resumeAll(); this.time.paused = false; this._gameFrozen = false; },
+ *     onCheatUsed: () => { this.cheatsUsados = true; },
+ *   });
+ *   // no shutdown da scene: this.devMenu.destroy();
+ *
+ * O jogo deve ignorar as teclas de jogo enquanto this.devMenu.isOpen === true.
+ * No update() da scene: if (this._gameFrozen) return;
+ */
+(function (global) {
+  'use strict';
+
+  const L = {
+    W: 560, PAD: 16, HEADER_H: 44, GAP: 12, ROW_H: 56, ROW_GAP: 8,
+    LABEL_W: 120, BTN_W: 96, BTN_H: 36, BTN_GAP: 8, FOOTER_H: 28,
+  };
+  const COL = { gold: 0xc9a24a, red: 0xe05a5a, bg: 0x0d0b0a, row: 0x120f0c,
+                line: 0x2a2218, btn: 0x16120f, on: 0x1d3a1d, ok: 0x4caf50 };
+  const SERIF = 'Georgia, "Times New Roman", serif';
+  const MONO = '"Courier New", monospace';
+  const css = (n) => '#' + n.toString(16).padStart(6, '0');
+
+  // ---------- UNICA fonte de posicoes ----------
+  function computeLayout(rows) {
+    const innerW = L.W - L.PAD * 2;
+    const header = { x: L.PAD, y: L.PAD, w: innerW, h: L.HEADER_H };
+    const listY = header.y + header.h + L.GAP;
+    const rowRects = rows.map((row, i) => {
+      const r = { x: L.PAD, y: listY + i * (L.ROW_H + L.ROW_GAP), w: innerW, h: L.ROW_H };
+      const btns = row.buttons.map((b, j) => ({
+        x: L.PAD + L.LABEL_W + j * (L.BTN_W + L.BTN_GAP),
+        y: r.y + (L.ROW_H - L.BTN_H) / 2, w: L.BTN_W, h: L.BTN_H,
+      }));
+      return { row: r, btns };
+    });
+    const listH = rows.length * L.ROW_H + (rows.length - 1) * L.ROW_GAP;
+    const footer = { x: L.PAD, y: listY + listH + L.GAP, w: innerW, h: L.FOOTER_H };
+    const panel = { x: 0, y: 0, w: L.W, h: footer.y + footer.h + L.PAD };
+    return { panel, header, rows: rowRects, footer };
+  }
+
+  class DevMenu {
+    constructor(scene, cfg) {
+      this.scene = scene;
+      this.cfg = cfg || {};
+      this.isOpen = false;
+      this.used = false;
+      this.state = { godMode: false, infStamina: false, dmg: 1 };
+      this.btns = [];
+      this._selectedRow = 0;
+      this._selectedCol = 0;
+      this._lastClickTime = 0;
+      if (!DevMenu.ENABLED) return;
+
+      // Teclado: SHIFT+9 abre/fecha
+      this._onKey = (e) => {
+        if (e && e.shiftKey && e.code === 'Digit9' && !e.repeat) this.toggle();
+      };
+      scene.input.keyboard.on('keydown', this._onKey);
+
+      // Mouse/touch: listeners na JANELA em captura
+      this._winPointerMove = this._onWindowPointerMove.bind(this);
+      this._winPointerDown = this._onWindowPointerDown.bind(this);
+      this._winKeyDown = this._onWindowKeyDown.bind(this);
+    }
+
+    toggle() { this.isOpen ? this.close() : this.open(); }
+
+    open() {
+      if (!DevMenu.ENABLED || this.isOpen) return;
+      this.isOpen = true;
+      this._selectedRow = 0;
+      this._selectedCol = 0;
+      this._build();
+      this.refresh();
+      // Listeners globais de mouse/teclado (captura)
+      window.addEventListener('pointermove', this._winPointerMove, true);
+      window.addEventListener('pointerdown', this._winPointerDown, true);
+      window.addEventListener('mousedown', this._winPointerDown, true);
+      window.addEventListener('touchstart', this._winPointerDown, { capture: true, passive: false });
+      window.addEventListener('keydown', this._winKeyDown, true);
+      if (this.cfg.onOpen) this.cfg.onOpen();
+    }
+
+    close() {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      // Remove listeners globais
+      window.removeEventListener('pointermove', this._winPointerMove, true);
+      window.removeEventListener('pointerdown', this._winPointerDown, true);
+      window.removeEventListener('mousedown', this._winPointerDown, true);
+      window.removeEventListener('touchstart', this._winPointerDown, true);
+      window.removeEventListener('keydown', this._winKeyDown, true);
+      if (this.overlay && this.overlay.destroy) this.overlay.destroy();
+      if (this.root && this.root.destroy) this.root.destroy();
+      this.btns = [];
+      if (this.cfg.onClose) this.cfg.onClose();
+    }
+
+    destroy() {
+      if (this._onKey && this.scene.input && this.scene.input.keyboard) {
+        this.scene.input.keyboard.off('keydown', this._onKey);
+      }
+      if (this.isOpen) this.close();
+      if (this.tag && this.tag.destroy) this.tag.destroy();
+    }
+
+    // ---------- chamada segura dos callbacks do jogo ----------
+    _call(name, ...args) {
+      const fn = this.cfg[name];
+      if (typeof fn !== 'function') { console.warn('[DevMenu] callback ausente:', name); return; }
+      fn(...args);
+    }
+
+    // ---------- definicao dos cheats (dados) ----------
+    _rows() {
+      const s = this.state;
+      return [
+        { label: 'ALMAS', buttons: [
+          { text: () => '+100', run: () => this._call('addSouls', 100) },
+          { text: () => '+500', run: () => this._call('addSouls', 500) },
+          { text: () => '+1000', run: () => this._call('addSouls', 1000) },
+        ] },
+        { label: 'VIDA', buttons: [
+          { text: () => 'ENCHER', run: () => this._call('healAll') },
+          { text: () => 'INFINITA ' + (s.godMode ? 'ON' : 'OFF'), on: () => s.godMode,
+            run: () => { s.godMode = !s.godMode; this._call('setGodMode', s.godMode); } },
+        ] },
+        { label: 'STAMINA', buttons: [
+          { text: () => 'ENCHER', run: () => this._call('refillStamina') },
+          { text: () => 'INFINITA ' + (s.infStamina ? 'ON' : 'OFF'), on: () => s.infStamina,
+            run: () => { s.infStamina = !s.infStamina; this._call('setInfiniteStamina', s.infStamina); } },
+        ] },
+        { label: 'DANO', buttons: [1, 2, 5, 10].map((m) => ({
+          text: () => 'x' + m, on: () => s.dmg === m,
+          run: () => { s.dmg = m; this._call('setDamageMultiplier', m); },
+        })) },
+        { label: 'ONDA', buttons: [
+          { text: () => 'PULAR ONDA', run: () => this._call('skipWave') },
+        ] },
+      ];
+    }
+
+    // ---------- helpers ----------
+    _t(x, y, str, size, color, family, origin) {
+      const o = this.scene.add.text(x, y, str, {
+        fontFamily: family || SERIF, fontSize: size + 'px', color: color || '#e8dcc0',
+      });
+      if (origin) o.setOrigin(origin[0], origin[1]);
+      this.root.add(o);
+      return o;
+    }
+
+    _g() {
+      const g = this.scene.add.graphics();
+      this.root.add(g);
+      return g;
+    }
+
+    _markUsed() {
+      this.used = true;
+      if (this.cfg.onCheatUsed) this.cfg.onCheatUsed();
+      if (!this.tag) {
+        const sw = this.scene.scale.width;
+        this.tag = this.scene.add.text(sw - 14, 60, 'CHEATS ATIVOS', {
+          fontFamily: MONO, fontSize: '13px', color: css(COL.red),
+        }).setOrigin(1, 0).setScrollFactor(0).setDepth(7001);
+      }
+    }
+
+    // Converte coordenadas de tela para espaco do painel (layout local)
+    _screenToPanel(e) {
+      const lay = this.lay;
+      const scale = this.root ? this.root.scaleX : 1;
+      const rootX = this.root ? this.root.x : 0;
+      const rootY = this.root ? this.root.y : 0;
+      const clientX = e.clientX || (e.touches && e.touches[0] && e.touches[0].clientX) || 0;
+      const clientY = e.clientY || (e.touches && e.touches[0] && e.touches[0].clientY) || 0;
+      // canvas offset
+      const canvas = this.scene.game.canvas;
+      const rect = canvas.getBoundingClientRect();
+      const x = (clientX - rect.left - rootX) / scale;
+      const y = (clientY - rect.top - rootY) / scale;
+      return { x, y };
+    }
+
+    // Hit-test manual: retorna { rowIndex, colIndex, btn } ou null
+    _hitTest(x, y) {
+      const rows = this.lay.rows;
+      for (let i = 0; i < rows.length; i++) {
+        const rr = rows[i];
+        rr.btns.forEach((r, j) => {
+          if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+            return { rowIndex: i, colIndex: j, btn: this.btns[i * rr.btns.length + j] || null };
+          }
+        });
+      }
+      return null;
+    }
+
+    // ---------- Window event handlers (captura) ----------
+    _onWindowPointerMove(e) {
+      if (!this.isOpen) return;
+      const pt = this._screenToPanel(e);
+      const hit = this._hitTest(pt.x, pt.y);
+      let changed = false;
+      this.btns.forEach(b => { if (b.hover) { b.hover = false; changed = true; } });
+      if (hit && hit.btn) {
+        hit.btn.hover = true;
+        changed = true;
+      }
+      if (changed) this.refresh();
+    }
+
+    _onWindowPointerDown(e) {
+      if (!this.isOpen) return;
+      const now = Date.now();
+      if (now - this._lastClickTime < 200) return; // debounce
+      this._lastClickTime = now;
+
+      const pt = this._screenToPanel(e);
+      const hit = this._hitTest(pt.x, pt.y);
+      if (hit && hit.btn) {
+        console.log('[DEV] pointerdown', hit.btn.def.text());
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        this._markUsed();
+        hit.btn.def.run();
+        this.refresh();
+      }
+    }
+
+    _onWindowKeyDown(e) {
+      if (!this.isOpen) return;
+      const rows = this.lay.rows;
+      const maxRow = rows.length - 1;
+      let changed = false;
+
+      switch (e.code) {
+        case 'ArrowUp':
+        case 'KeyW':
+          this._selectedRow = Math.max(0, this._selectedRow - 1);
+          this._selectedCol = Math.min(this._selectedCol, rows[this._selectedRow].btns.length - 1);
+          changed = true;
+          break;
+        case 'ArrowDown':
+        case 'KeyS':
+          this._selectedRow = Math.min(maxRow, this._selectedRow + 1);
+          this._selectedCol = Math.min(this._selectedCol, rows[this._selectedRow].btns.length - 1);
+          changed = true;
+          break;
+        case 'ArrowLeft':
+        case 'KeyA':
+          this._selectedCol = Math.max(0, this._selectedCol - 1);
+          changed = true;
+          break;
+        case 'ArrowRight':
+        case 'KeyD':
+          this._selectedCol = Math.min(rows[this._selectedRow].btns.length - 1, this._selectedCol + 1);
+          changed = true;
+          break;
+        case 'Enter':
+        case 'Space':
+        case 'KeyK':
+          const btn = this.btns[this._selectedRow * rows[this._selectedRow].btns.length + this._selectedCol];
+          if (btn) {
+            console.log('[DEV] keydown', btn.def.text());
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            this._markUsed();
+            btn.def.run();
+            this.refresh();
+          }
+          break;
+        case 'Escape':
+          e.preventDefault();
+          this.close();
+          break;
+      }
+      if (changed) {
+        this.refresh();
+      }
+    }
+
+    // ---------- construcao ----------
+    _build() {
+      const s = this.scene;
+      const sw = s.scale.width, sh = s.scale.height;
+      const rows = this._rows();
+      const lay = (this.lay = computeLayout(rows));
+
+      this.overlay = s.add.rectangle(0, 0, sw, sh, 0x000000, 0.7)
+        .setOrigin(0).setScrollFactor(0).setDepth(7000); // NAO setInteractive
+
+      const scale = Math.min((sw * 0.5) / lay.panel.w, (sh * 0.7) / lay.panel.h, 1.3);
+      this.root = s.add.container((sw - lay.panel.w * scale) / 2, (sh - lay.panel.h * scale) / 2)
+        .setScale(scale).setScrollFactor(0).setDepth(7002);
+
+      // fundo + moldura vermelha
+      const bg = this._g();
+      bg.fillStyle(COL.bg, 1).fillRect(0, 0, lay.panel.w, lay.panel.h);
+      bg.lineStyle(2, COL.red, 1).strokeRect(1, 1, lay.panel.w - 2, lay.panel.h - 2);
+
+      // header
+      const h = lay.header;
+      const hg = this._g();
+      hg.fillStyle(COL.row, 1).fillRect(h.x, h.y, h.w, h.h);
+      hg.lineStyle(1, COL.line, 1).strokeRect(h.x, h.y, h.w, h.h);
+      this._t(h.x + 14, h.y + h.h / 2, 'DEV — CHEATS', 22, css(COL.red), SERIF, [0, 0.5]);
+      this._t(h.x + h.w - 14, h.y + h.h / 2, 'SOMENTE DESENVOLVEDORES', 10, '#8a7a5a', MONO, [1, 0.5]);
+
+      // linhas + botoes (sem zones Phaser - hit-test manual)
+      this.btns = [];
+      let flatIndex = 0;
+      rows.forEach((row, i) => {
+        const rr = lay.rows[i];
+        const rg = this._g();
+        rg.fillStyle(COL.row, 1).fillRect(rr.row.x, rr.row.y, rr.row.w, rr.row.h);
+        rg.lineStyle(1, COL.line, 1).strokeRect(rr.row.x, rr.row.y, rr.row.w, rr.row.h);
+        this._t(rr.row.x + 12, rr.row.y + rr.row.h / 2, row.label, 14, css(COL.gold), MONO, [0, 0.5]);
+
+        row.buttons.forEach((def, j) => {
+          const r = rr.btns[j];
+          const b = { def, r, g: this._g(), hover: false, selected: false };
+          b.t = this._t(r.x + r.w / 2, r.y + r.h / 2, '', 13, '#e8dcc0', MONO, [0.5, 0.5]);
+          this.btns.push(b);
+          flatIndex++;
+        });
+      });
+
+      // footer
+      const f = lay.footer;
+      const fg = this._g();
+      fg.lineStyle(1, COL.line, 1).lineBetween(f.x, f.y, f.x + f.w, f.y);
+      this._t(f.x + f.w / 2, f.y + f.h / 2 + 2, '[SHIFT+9] Fechar | Setas/WASD navega | Enter/Espaco/K executa', 11, '#8a7a5a', MONO, [0.5, 0.5]);
+    }
+
+    // ---------- atualizacao ----------
+    refresh() {
+      if (!this.isOpen) return;
+      const rowsDef = this._rows(); // definicoes originais com .buttons
+      this.btns.forEach((b, idx) => {
+        // Calcula row/col do botao
+        let row = 0, col = 0, count = 0;
+        for (let i = 0; i < rowsDef.length; i++) {
+          if (idx < count + rowsDef[i].buttons.length) {
+            row = i;
+            col = idx - count;
+            break;
+          }
+          count += rowsDef[i].buttons.length;
+        }
+        const isSelected = (row === this._selectedRow && col === this._selectedCol);
+        b.selected = isSelected;
+        const on = b.def.on ? b.def.on() : false;
+        const { r } = b;
+        b.g.clear();
+        const fill = on ? COL.on : COL.btn;
+        b.g.fillStyle(fill, 1).fillRect(r.x, r.y, r.w, r.h);
+        const lineWidth = (b.hover || isSelected) ? 2 : 1;
+        const lineColor = on ? COL.ok : (b.hover || isSelected ? COL.gold : COL.line);
+        b.g.lineStyle(lineWidth, lineColor, 1).strokeRect(r.x, r.y, r.w, r.h);
+        b.t.setText(b.def.text()).setColor(on ? css(COL.ok) : (isSelected ? css(COL.gold) : '#e8dcc0'));
+      });
+    }
+  }
+
+  DevMenu.ENABLED = true; // false = desliga o menu (use antes de lancar o jogo)
+  DevMenu.computeLayout = computeLayout;
+  global.DevMenu = DevMenu;
+  if (typeof module !== 'undefined' && module.exports) module.exports = DevMenu;
+})(typeof window !== 'undefined' ? window : globalThis);
